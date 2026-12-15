@@ -1,0 +1,11 @@
+import { CreateBackdropForm } from "@/components/create-backdrop-form";
+
+export default function CreatePage() {
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-semibold">Create a backdrop</h1>
+      <p className="max-w-lg text-sm text-neutral-600">Tell us about your brand and we will make a free watermarked sample you can look at before you buy.</p>
+      <CreateBackdropForm />
+    </div>
+  );
+}

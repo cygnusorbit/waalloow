@@ -1,0 +1,40 @@
+import { randomUUID } from "node:crypto";
+import { and, eq } from "drizzle-orm";
+import { headers } from "next/headers";
+import { NextResponse } from "next/server";
+import { getAuth } from "@/core/auth";
+import { getRequestTenant } from "@/core/auth/request-context";
+import { parseSecretsKey } from "@/core/crypto/secrets";
+import { getDb } from "@/core/db/client";
+import { tenantUsers } from "@/core/db/schema";
+import { confirmOptin } from "@/core/email/optins";
+import { resolveGhl } from "@/core/ghl/config";
+import { syncOptinToGhl } from "@/core/ghl/sync";
+
+const SAFE_NEXT = /^\/(?!\/)[A-Za-z0-9/_\-?=&.%]*$/;
+
+/**
+ * Where a magic link lands. The person is signed in now: make them a member of this site's tenant (open sign-up
+ * sites only), confirm the marketing opt-in they ticked (this click proves the address is theirs), then continue.
+ */
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  const { tenant, origin } = await getRequestTenant();
+  const session = await getAuth().api.getSession({ headers: await headers() });
+  if (!session) return NextResponse.redirect(new URL("/login", origin));
+  const db = getDb();
+  const [member] = await db.select({ id: tenantUsers.id }).from(tenantUsers).where(and(eq(tenantUsers.tenantId, tenant.id), eq(tenantUsers.userId, session.user.id))).limit(1);
+  if (!member) {
+    if (tenant.type !== "platform" && tenant.type !== "direct") return NextResponse.redirect(new URL("/login?error=not-allowed", origin));
+    await db.insert(tenantUsers).values({ id: randomUUID(), tenantId: tenant.id, userId: session.user.id, role: "member" }).catch(() => undefined); // a parallel request may have added it
+  }
+
+  const next = SAFE_NEXT.test(url.searchParams.get("next") ?? "") ? (url.searchParams.get("next") as string) : "/app";
+  const key = parseSecretsKey(process.env.SECRETS_KEY);
+  if (await confirmOptin(db, tenant.id, session.user.email, session.user.id)) {
+    await syncOptinToGhl(db, { tenantId: tenant.id, moduleKey: "backscreen", email: session.user.email, name: session.user.name, key });
+    const cfg = await resolveGhl(db, tenant.id, "backscreen", key).catch(() => null);
+    if (cfg?.enabled && cfg.redirectUrl) return NextResponse.redirect(cfg.redirectUrl); // the GHL funnel continues the journey
+  }
+  return NextResponse.redirect(new URL(next, origin));
+}

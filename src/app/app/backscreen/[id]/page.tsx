@@ -1,0 +1,80 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { buttonClass } from "@/components/auth-form-styles";
+import { requireCustomer } from "@/core/auth/request-context";
+import { buyBackdropAction, createLoopAction } from "@/modules/backscreen/actions";
+import { buildDeps } from "@/modules/backscreen/deps";
+import { hasLoop, LOOP_CREDIT_COST } from "@/modules/backscreen/loop";
+import { getBalance } from "@/core/payments/ledger";
+import { BackscreenError, getOwnedProject, getSettings } from "@/modules/backscreen/service";
+import { orders } from "@/core/db/schema";
+import { scoped } from "@/core/db/scoped";
+import { eq } from "drizzle-orm";
+
+export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ loop?: string }> }) {
+  const { id } = await params;
+  const { loop: loopMessage } = await searchParams;
+  const { session, tenant, origin, db } = await requireCustomer();
+  let project;
+  try {
+    project = await getOwnedProject(db, tenant.id, session.user.id, id);
+  } catch (e) {
+    if (e instanceof BackscreenError) notFound();
+    throw e;
+  }
+  const deps = buildDeps(origin);
+  const settings = await getSettings(deps, tenant.id);
+  const [order] = project.orderId ? await scoped(db, { tenantId: tenant.id }).select(orders, eq(orders.id, project.orderId)).limit(1) : [];
+  const price = new Intl.NumberFormat("en", { style: "currency", currency: settings.price.currency }).format(settings.price.amount / 100);
+  const loopMade = project.status === "purchased" ? await hasLoop(deps, tenant.id, project.id) : false;
+  const credits = project.status === "purchased" ? await getBalance(db, tenant.id, session.user.id) : 0;
+  const makeLoop = createLoopAction.bind(null, project.id);
+  const buy = buyBackdropAction.bind(null, project.id);
+
+  return (
+    <div className="max-w-3xl space-y-5">
+      <h1 className="text-2xl font-semibold">{project.brandName}</h1>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/app/backscreen/${project.id}/file?kind=sample`} alt={`Sample backdrop for ${project.brandName}`} className="w-full rounded-lg border border-neutral-200" />
+
+      <a href={`/app/backscreen/${project.id}/live`} className="inline-block text-sm underline">Try it live with your camera</a>
+
+      {project.status === "purchased" ? (
+        <div className="space-y-2">
+          <a href={`/app/backscreen/${project.id}/file?kind=final`} className={`${buttonClass} inline-block w-auto text-center`}>Download full-quality backdrop (1920×1080 JPG)</a>
+          <p className="text-sm text-neutral-600">Zoom shows your own video mirrored, so wall text looks backwards to you. Leave &ldquo;Mirror my video&rdquo; on and use this normal file. If you turn mirroring off, use the <a className="underline" href={`/app/backscreen/${project.id}/file?kind=final&mirror=1`}>mirror-corrected version</a>.</p>
+        </div>
+      ) : project.status === "awaiting_payment" ? (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm">
+          <p className="font-medium">Waiting for your payment</p>
+          <p className="mt-1 whitespace-pre-line">{settings.manualInstructions}</p>
+          <p className="mt-1">Reference: <code>{order?.id ?? project.orderId}</code></p>
+          <p className="mt-1 text-neutral-600">We will email you when it is confirmed.</p>
+        </div>
+      ) : (
+        <form action={buy}>
+          <button type="submit" className={`${buttonClass} w-auto`}>Buy full-quality backdrop · {price}</button>
+        </form>
+      )}
+    
+      {project.status === "purchased" ? (
+        <section aria-labelledby="loop" className="space-y-2 rounded-lg border border-neutral-200 p-4">
+          <h2 id="loop" className="font-semibold">Loop video</h2>
+          {loopMade ? (
+            <a href={`/app/backscreen/${project.id}/loop`} className="text-sm font-medium underline">Download loop video (MP4)</a>
+          ) : deps.loop ? (
+            <form action={makeLoop} className="space-y-2">
+              <p className="text-sm text-neutral-600">A short looping version for apps that accept video backgrounds. Costs {LOOP_CREDIT_COST} credits. You have {credits}.</p>
+              <button type="submit" className={`${buttonClass} w-auto`}>Make my loop video</button>
+            </form>
+          ) : (
+            <p className="text-sm text-neutral-600">Loop videos are coming soon.</p>
+          )}
+          {loopMessage ? <p role="alert" className="text-sm text-red-600">{loopMessage.slice(0, 200)}</p> : null}
+        </section>
+      ) : null}
+
+      <Link href={`/app/backscreen/${project.id}/help`} className="inline-block text-sm underline">Help setting it up in Zoom, Teams or Meet</Link>
+    </div>
+  );
+}

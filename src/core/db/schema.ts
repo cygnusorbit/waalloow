@@ -1,0 +1,448 @@
+import { boolean, index, int, json, mysqlEnum, mysqlTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
+
+const id = () => varchar("id", { length: 36 });
+const tenantId = () => varchar("tenant_id", { length: 36 }).notNull();
+const workspaceId = () => varchar("workspace_id", { length: 36 }).notNull();
+const createdAt = () => timestamp("created_at", { mode: "date" }).notNull().defaultNow();
+
+export const tenants = mysqlTable("tenants", {
+  id: id().primaryKey(),
+  type: mysqlEnum("type", ["platform", "direct", "enterprise", "white_label"]).notNull(),
+  status: mysqlEnum("status", ["active", "suspended", "terminated"]).notNull().default("active"),
+  name: varchar("name", { length: 191 }).notNull(),
+  parentId: varchar("parent_id", { length: 36 }),
+  createdAt: createdAt(),
+});
+
+export const tenantDomains = mysqlTable(
+  "tenant_domains",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    host: varchar("host", { length: 253 }).notNull(),
+    verifiedAt: timestamp("verified_at", { mode: "date" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("tenant_domains_host_uq").on(t.host), index("tenant_domains_tenant_idx").on(t.tenantId)],
+);
+
+export const workspaces = mysqlTable(
+  "workspaces",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    name: varchar("name", { length: 191 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("workspaces_tenant_idx").on(t.tenantId)],
+);
+
+export const tenantSettings = mysqlTable("tenant_settings", {
+  tenantId: varchar("tenant_id", { length: 36 }).primaryKey(),
+  businessName: varchar("business_name", { length: 191 }),
+  legalName: varchar("legal_name", { length: 191 }),
+  contactEmail: varchar("contact_email", { length: 191 }),
+  country: varchar("country", { length: 2 }),
+  region: varchar("region", { length: 100 }),
+  taxId: varchar("tax_id", { length: 64 }),
+  currency: varchar("currency", { length: 3 }),
+  timezone: varchar("timezone", { length: 64 }),
+  language: varchar("language", { length: 16 }),
+  taxMode: mysqlEnum("tax_mode", ["inclusive", "exclusive"]),
+  invoicePrefix: varchar("invoice_prefix", { length: 16 }),
+  extra: json("extra"),
+  updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow().onUpdateNow(),
+});
+
+export const tenantContracts = mysqlTable(
+  "tenant_contracts",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    startsAt: timestamp("starts_at", { mode: "date" }),
+    renewsAt: timestamp("renews_at", { mode: "date" }),
+    termMonths: int("term_months"),
+    limitOverrides: json("limit_overrides"),
+    notes: varchar("notes", { length: 2000 }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("tenant_contracts_tenant_idx").on(t.tenantId)],
+);
+
+export const auditLog = mysqlTable(
+  "audit_log",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    actorId: varchar("actor_id", { length: 36 }).notNull(),
+    impersonatorId: varchar("impersonator_id", { length: 36 }),
+    action: varchar("action", { length: 100 }).notNull(),
+    target: varchar("target", { length: 191 }),
+    detail: json("detail"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("audit_log_tenant_idx").on(t.tenantId, t.createdAt)],
+);
+
+export const menuOrder = mysqlTable(
+  "menu_order",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    surface: mysqlEnum("surface", ["app", "tenant", "admin"]).notNull(),
+    parentKey: varchar("parent_key", { length: 100 }).notNull().default(""),
+    itemKey: varchar("item_key", { length: 100 }).notNull(),
+    position: int("position").notNull(),
+  },
+  (t) => [uniqueIndex("menu_order_uq").on(t.tenantId, t.surface, t.parentKey, t.itemKey)],
+);
+
+/* ---------------------------------------------------------------------------
+ * Auth (Better Auth: core + admin + two-factor plugins). Column names follow
+ * Better Auth's expected model so the Drizzle adapter works without mapping.
+ * ------------------------------------------------------------------------- */
+export const user = mysqlTable("user", {
+  id: varchar("id", { length: 191 }).primaryKey(),
+  name: varchar("name", { length: 191 }).notNull(),
+  email: varchar("email", { length: 191 }).notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  role: varchar("role", { length: 50 }).default("user"),
+  banned: boolean("banned").default(false),
+  banReason: text("ban_reason"),
+  banExpires: timestamp("ban_expires", { mode: "date" }),
+  twoFactorEnabled: boolean("two_factor_enabled").default(false),
+  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow().onUpdateNow(),
+});
+
+export const session = mysqlTable(
+  "session",
+  {
+    id: varchar("id", { length: 191 }).primaryKey(),
+    expiresAt: timestamp("expires_at", { mode: "date" }).notNull(),
+    token: varchar("token", { length: 191 }).notNull().unique(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: varchar("user_id", { length: 191 }).notNull(),
+    impersonatedBy: varchar("impersonated_by", { length: 191 }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow().onUpdateNow(),
+  },
+  (t) => [index("session_user_idx").on(t.userId)],
+);
+
+export const account = mysqlTable(
+  "account",
+  {
+    id: varchar("id", { length: 191 }).primaryKey(),
+    accountId: varchar("account_id", { length: 191 }).notNull(),
+    providerId: varchar("provider_id", { length: 191 }).notNull(),
+    userId: varchar("user_id", { length: 191 }).notNull(),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at", { mode: "date" }),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { mode: "date" }),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow().onUpdateNow(),
+  },
+  (t) => [index("account_user_idx").on(t.userId)],
+);
+
+export const verification = mysqlTable(
+  "verification",
+  {
+    id: varchar("id", { length: 191 }).primaryKey(),
+    identifier: varchar("identifier", { length: 191 }).notNull(),
+    value: text("value").notNull(),
+    expiresAt: timestamp("expires_at", { mode: "date" }).notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow().onUpdateNow(),
+  },
+  (t) => [index("verification_identifier_idx").on(t.identifier)],
+);
+
+export const twoFactor = mysqlTable(
+  "two_factor",
+  {
+    id: varchar("id", { length: 191 }).primaryKey(),
+    secret: text("secret").notNull(),
+    backupCodes: text("backup_codes").notNull(),
+    userId: varchar("user_id", { length: 191 }).notNull(),
+    verified: boolean("verified").default(true),
+    failedVerificationCount: int("failed_verification_count").default(0),
+    lockedUntil: timestamp("locked_until", { mode: "date" }),
+  },
+  (t) => [index("two_factor_user_idx").on(t.userId)],
+);
+
+/** Which tenant(s) a user belongs to, and with what role inside that tenant. */
+export const tenantUsers = mysqlTable(
+  "tenant_users",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    userId: varchar("user_id", { length: 191 }).notNull(),
+    role: mysqlEnum("role", ["owner", "admin", "staff", "member"]).notNull().default("member"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("tenant_users_uq").on(t.tenantId, t.userId), index("tenant_users_user_idx").on(t.userId)],
+);
+
+/* ---------------------------------------------------------------------------
+ * Plans and entitlements
+ * ------------------------------------------------------------------------- */
+export const plans = mysqlTable("plans", {
+  id: id().primaryKey(),
+  key: varchar("key", { length: 64 }).notNull().unique(),
+  name: varchar("name", { length: 191 }).notNull(),
+  status: mysqlEnum("status", ["active", "hidden", "retired"]).notNull().default("active"),
+  sortOrder: int("sort_order").notNull().default(0),
+  /** List price in the currency's minor unit (cents). 0 means free. */
+  priceAmount: int("price_amount").notNull().default(0),
+  priceCurrency: varchar("price_currency", { length: 3 }).notNull().default("USD"),
+  /** How often a paid plan renews. */
+  billingInterval: mysqlEnum("billing_interval", ["month", "year"]).notNull().default("month"),
+  createdAt: createdAt(),
+});
+
+/** What a plan unlocks: a module key ("bs") or a feature key ("bs.video_export"), with an optional numeric limit. */
+export const planEntitlements = mysqlTable(
+  "plan_entitlements",
+  {
+    id: id().primaryKey(),
+    planId: varchar("plan_id", { length: 36 }).notNull(),
+    key: varchar("key", { length: 100 }).notNull(),
+    limitValue: int("limit_value"),
+  },
+  (t) => [uniqueIndex("plan_entitlements_uq").on(t.planId, t.key)],
+);
+
+export const tenantSubscriptions = mysqlTable(
+  "tenant_subscriptions",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    planId: varchar("plan_id", { length: 36 }).notNull(),
+    status: mysqlEnum("status", ["trialing", "active", "past_due", "canceled", "expired"]).notNull(),
+    currentPeriodEnd: timestamp("current_period_end", { mode: "date" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("tenant_subscriptions_tenant_idx").on(t.tenantId)],
+);
+
+/** A customer's own plan. The tenant's plan above decides which modules exist; this decides what one person gets. */
+export const userSubscriptions = mysqlTable(
+  "user_subscriptions",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    userId: varchar("user_id", { length: 191 }).notNull(),
+    planId: varchar("plan_id", { length: 36 }).notNull(),
+    status: mysqlEnum("status", ["active", "canceled", "expired"]).notNull().default("active"),
+    source: mysqlEnum("source", ["manual", "stripe"]).notNull(),
+    /** The payment provider's subscription id, used to match renewals and cancellations. */
+    externalId: varchar("external_id", { length: 191 }),
+    currentPeriodEnd: timestamp("current_period_end", { mode: "date" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("user_subscriptions_user_idx").on(t.tenantId, t.userId), index("user_subscriptions_ext_idx").on(t.tenantId, t.externalId)],
+);
+
+/** Master/parent switch per tenant and module. A missing row means "follow the plan". */
+export const tenantModules = mysqlTable(
+  "tenant_modules",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    moduleKey: varchar("module_key", { length: 64 }).notNull(),
+    enabled: boolean("enabled").notNull(),
+  },
+  (t) => [uniqueIndex("tenant_modules_uq").on(t.tenantId, t.moduleKey)],
+);
+
+/** Per-tenant config by namespace ("theme", "email", "ghl"). Secrets are stored encrypted. */
+export const tenantConfig = mysqlTable(
+  "tenant_config",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    namespace: varchar("namespace", { length: 64 }).notNull(),
+    value: text("value").notNull(),
+    encrypted: boolean("encrypted").notNull().default(false),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow().onUpdateNow(),
+  },
+  (t) => [uniqueIndex("tenant_config_uq").on(t.tenantId, t.namespace)],
+);
+
+/* ---------------------------------------------------------------------------
+ * Payments (section 7a): gateway adapter per tenant, prices per currency,
+ * orders, payments, invoices, one credits ledger, webhook idempotency.
+ * Amounts are integers in the currency's minor unit.
+ * ------------------------------------------------------------------------- */
+export const paymentGateways = mysqlTable(
+  "payment_gateways",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    provider: varchar("provider", { length: 32 }).notNull(),
+    mode: mysqlEnum("mode", ["test", "live"]).notNull().default("test"),
+    configEnc: text("config_enc"),
+    enabled: boolean("enabled").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index("payment_gateways_tenant_idx").on(t.tenantId)],
+);
+
+export const prices = mysqlTable(
+  "prices",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    planId: varchar("plan_id", { length: 36 }),
+    currency: varchar("currency", { length: 3 }).notNull(),
+    amount: int("amount").notNull(),
+    interval: mysqlEnum("interval", ["one_time", "month", "year"]).notNull(),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [index("prices_tenant_idx").on(t.tenantId, t.planId)],
+);
+
+export const orders = mysqlTable(
+  "orders",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    userId: varchar("user_id", { length: 191 }).notNull(),
+    status: mysqlEnum("status", ["pending", "paid", "failed", "refunded", "canceled"]).notNull().default("pending"),
+    /** What the order buys: one backdrop, or a pack of credits (then `credits` says how many). */
+    kind: mysqlEnum("kind", ["backdrop", "credits"]).notNull().default("backdrop"),
+    credits: int("credits"),
+    currency: varchar("currency", { length: 3 }).notNull(),
+    subtotal: int("subtotal").notNull(),
+    tax: int("tax").notNull().default(0),
+    total: int("total").notNull(),
+    taxMode: mysqlEnum("tax_mode", ["inclusive", "exclusive"]).notNull().default("exclusive"),
+    idempotencyKey: varchar("idempotency_key", { length: 128 }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("orders_tenant_idx").on(t.tenantId, t.createdAt), uniqueIndex("orders_idem_uq").on(t.tenantId, t.idempotencyKey)],
+);
+
+export const payments = mysqlTable(
+  "payments",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    orderId: varchar("order_id", { length: 36 }).notNull(),
+    gatewayId: varchar("gateway_id", { length: 36 }),
+    provider: varchar("provider", { length: 32 }).notNull(),
+    providerRef: varchar("provider_ref", { length: 191 }),
+    method: varchar("method", { length: 32 }),
+    status: mysqlEnum("status", ["pending", "succeeded", "failed", "refunded"]).notNull().default("pending"),
+    amount: int("amount").notNull(),
+    currency: varchar("currency", { length: 3 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("payments_order_idx").on(t.orderId), uniqueIndex("payments_ref_uq").on(t.provider, t.providerRef)],
+);
+
+export const invoices = mysqlTable(
+  "invoices",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    orderId: varchar("order_id", { length: 36 }).notNull(),
+    number: varchar("number", { length: 64 }).notNull(),
+    status: mysqlEnum("status", ["draft", "issued", "void"]).notNull().default("issued"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("invoices_number_uq").on(t.tenantId, t.number)],
+);
+
+/** Append-only. Balance = sum(delta). The idempotency key makes retries and double webhooks harmless. */
+export const creditLedger = mysqlTable(
+  "credit_ledger",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    userId: varchar("user_id", { length: 191 }).notNull(),
+    delta: int("delta").notNull(),
+    reason: varchar("reason", { length: 64 }).notNull(),
+    refType: varchar("ref_type", { length: 32 }),
+    refId: varchar("ref_id", { length: 64 }),
+    idempotencyKey: varchar("idempotency_key", { length: 128 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("credit_ledger_idem_uq").on(t.tenantId, t.idempotencyKey), index("credit_ledger_user_idx").on(t.tenantId, t.userId)],
+);
+
+export const webhookEvents = mysqlTable(
+  "webhook_events",
+  {
+    id: id().primaryKey(),
+    provider: varchar("provider", { length: 32 }).notNull(),
+    eventId: varchar("event_id", { length: 191 }).notNull(),
+    receivedAt: createdAt(),
+  },
+  (t) => [uniqueIndex("webhook_events_uq").on(t.provider, t.eventId)],
+);
+
+/* ---------------------------------------------------------------------------
+ * Email opt-in (consent record kept per tenant and address)
+ * ------------------------------------------------------------------------- */
+export const emailOptins = mysqlTable(
+  "email_optins",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    email: varchar("email", { length: 191 }).notNull(),
+    userId: varchar("user_id", { length: 191 }),
+    source: varchar("source", { length: 64 }).notNull(),
+    consentText: varchar("consent_text", { length: 500 }).notNull(),
+    /** Double opt-in: set when the person proves they own the address (clicks the emailed link). Marketing only goes to confirmed rows. */
+    confirmedAt: timestamp("confirmed_at", { mode: "date" }),
+    optedOutAt: timestamp("opted_out_at", { mode: "date" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("email_optins_uq").on(t.tenantId, t.email)],
+);
+
+/* Pages built with the page builder (Puck). `data` is Puck's JSON document. */
+export const sitePages = mysqlTable(
+  "site_pages",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    slug: varchar("slug", { length: 100 }).notNull(),
+    title: varchar("title", { length: 200 }).notNull(),
+    data: json("data").notNull(),
+    published: boolean("published").notNull().default(false),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow().onUpdateNow(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("site_pages_uq").on(t.tenantId, t.slug)],
+);
+
+/* ---------------------------------------------------------------------------
+ * BackScreen module (tables start with bs_)
+ * ------------------------------------------------------------------------- */
+export const bsProjects = mysqlTable(
+  "bs_projects",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    userId: varchar("user_id", { length: 191 }).notNull(),
+    brandName: varchar("brand_name", { length: 80 }).notNull(),
+    brandColor: varchar("brand_color", { length: 7 }).notNull(),
+    style: varchar("style", { length: 32 }).notNull(),
+    status: mysqlEnum("status", ["draft", "sample_ready", "awaiting_payment", "purchased"]).notNull().default("draft"),
+    orderId: varchar("order_id", { length: 36 }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("bs_projects_user_idx").on(t.tenantId, t.userId, t.createdAt)],
+);

@@ -1,0 +1,26 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: waalloow-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: waalloow_dev
+      MYSQL_DATABASE: waalloow
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - waalloow_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pwaalloow_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: waalloow-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"   # SMTP (catches every email, sends nothing out)
+      - "127.0.0.1:8025:8025"   # web inbox: http://localhost:8025
+volumes:
+  waalloow_mysql:
