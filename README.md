@@ -21,6 +21,7 @@ Hostinger Node.js app, deployed from the GitHub `main` branch (Node 22.x, Next.j
 1. Environment variables (form): `DATABASE_URL`, `BETTER_AUTH_SECRET`, `SECRETS_KEY`, `BETTER_AUTH_URL` (the site URL), `PLATFORM_HOSTS` (the site host name), `EMAIL_FROM`. `.env.example` lists every setting.
    - `DATABASE_URL` must be a full URL: `mysql://USER:PASSWORD@HOST:3306/DB_NAME`. URL-encode special characters in the password (`@` becomes `%40`, `|` becomes `%7C`). Use `127.0.0.1` as the host inside Hostinger; `srvNNNN.hstgr.io` is only for connections from outside. Replace only the host inside the full URL: a value that is just `127.0.0.1` fails the build with "not a valid URL".
    - Do not fill unused optional settings with a placeholder such as `#`. A `#` in `AI_IMAGE_PROVIDER`, `SMTP_HOST`, `SMTP_PORT` or `STORAGE_DIR` breaks requests or email. Delete the row, or set `AI_IMAGE_PROVIDER=mock`. Port 465 needs `SMTP_SECURE=true`.
+   - Email (sign-up links and the delivery email): sign in at `/admin`, open Integrations > SMTP and sender, enter the mailbox and use the test email. Alternative: the variables `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `EMAIL_FROM` in the Hostinger form, then Save and Redeploy; they are used when nothing is saved on that page. Without either, email is off: customers cannot sign up by email link and no delivery email is sent. Password sign-in for the Master still works. A mailbox on your own domain gives the best delivery; the temporary `hostingersite.com` address cannot have one.
 2. Build: `next.config.ts` sets `turbopackPluginRuntimeStrategy: "workerThreads"` because the Hostinger build sandbox blocks loopback connections.
 3. Create the tables and the Master account once, from your own computer (hPanel > Databases > Remote MySQL: turn on External connections and add your public IP; turn it off again afterwards):
 
@@ -37,7 +38,7 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 
 - Data layer: every tenant table is read and written through `scoped()` (src/core/db), so a tenant id is always applied.
 - Auth: Better Auth with email + password (12+ characters), two-factor, and the admin plugin. The sign-in form has a "Remember me" slide switch (on by default; off ends the session when the browser closes). The Master is a user with role `admin` who is also owner/admin of the platform tenant (src/core/auth).
-- Admin area `/admin` (Master only): dashboard, audit log, security (2FA set-up). The menu is built from module manifests and the saved `menu_order`.
+- Admin area `/admin` (Master only): dashboard, audit log, security (2FA set-up), SMTP and sender (email settings). The menu is built from module manifests and the saved `menu_order`.
 - Tenancy: host to tenant resolution (verified domains only, suspended tenants never resolve), entitlement chain (platform, parent ceiling, plan, module switches).
 - Payments foundations: gateway adapter interface plus a manual adapter, price/order/payment/invoice tables, one credits ledger with idempotency and no-overdraft spending, tax maths. Stripe and the other gateways come in phase 4.
 - Per-tenant config (theme, email, GHL) stored by namespace, secrets encrypted with `SECRETS_KEY`.
@@ -52,7 +53,12 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 <!-- changelog:start -->
 <!-- Generated from CHANGELOG.md by .patch-backups/sync_readme_changelog.py. Do not edit between these markers. -->
 
-Latest release: **0.0.7**. Full history: [CHANGELOG.md](CHANGELOG.md).
+Latest release: **0.0.8**. Full history: [CHANGELOG.md](CHANGELOG.md).
+
+### [0.0.8] - 2026-12-15
+
+- New admin page **SMTP and sender** (Master only, menu group Integrations, `/admin/smtp-sender`): enter the mailbox (host, port, secure-connection slide switch, username, password, sender name and address) and send a test email. Saved encrypted in `tenant_config` (namespace `email`), logged in the audit log without secrets. Mail is sent with this tenant's saved settings, then the platform's, then the `SMTP_*` variables (plan 3a item 10). Files: new `src/core/email/settings.ts`, `actions.ts`, `src/components/smtp-sender-form.tsx`, `src/app/admin/smtp-sender/page.tsx`; changed `src/core/auth/index.ts` (sign-up link), `src/modules/backscreen/deps.ts` and `service.ts` (delivery email, new `getMailer`), `src/core/modules/core.ts` (menu), `src/core/email/send.ts` (connection timeouts so a wrong host cannot hang a page). Tests: `settings.test.ts`, `settings.integration.test.ts`.
+- Email set-up: `.env.example` now lists `SMTP_SECURE`; the README Hostinger steps say which variables turn email on and what stays off without them. New `src/core/email/smtp-env.test.ts` (4 tests for `smtpFromEnv`: off without a host, defaults, port 465 with TLS, empty login).
 
 ### [0.0.7] - 2026-12-15
 
@@ -73,10 +79,6 @@ Latest release: **0.0.7**. Full history: [CHANGELOG.md](CHANGELOG.md).
 ### [0.0.4] - 2026-12-15
 
 - Fix Hostinger build failure `ERR_INVALID_URL` when `AI_MCP_URL` holds a placeholder such as `#`: new `src/core/ai/mcp-url.ts` (`readMcpUrl`) is used by `src/core/ai/mcp-provider.ts` and `src/core/ai/mcp-extras.ts`. An unusable value now switches the optional AI server off with a warning instead of crashing the build and every request that builds the app dependencies. `http` on a public host still throws. Tests in `src/core/ai/mcp-url.test.ts`.
-
-### [0.0.3] - 2026-12-15
-
-- Database client now checks `DATABASE_URL` and fails with a clear message (what to enter: `mysql://USER:PASSWORD@HOST:3306/DB_NAME`) instead of `ERR_INVALID_URL`. Cause of the failed Hostinger build: the variable held only a host name. New `src/core/db/database-url.ts` with tests.
 <!-- changelog:end -->
 
 ## Known gaps

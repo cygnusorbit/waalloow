@@ -18,6 +18,7 @@ export const platformManifest: ModuleManifest = {
     { key: "admin.notice", label: "Customer banner", href: "/admin/notice", surface: "admin", group: "Marketing", defaultPosition: 40 },
     { key: "admin.payments", label: "Payments", href: "/admin/payments", surface: "admin", group: "Sales", defaultPosition: 22 },
     { key: "admin.ghl", label: "GoHighLevel", href: "/admin/ghl", surface: "admin", group: "Marketing", defaultPosition: 35 },
+    { key: "admin.smtp-sender", label: "SMTP and sender", href: "/admin/smtp-sender", surface: "admin", group: "Integrations", defaultPosition: 60 },
     { key: "admin.optins", label: "Email opt-ins", href: "/admin/optins", surface: "admin", group: "Marketing", defaultPosition: 30 },
     { key: "admin.menu-order", label: "Menu order", href: "/admin/menu-order", surface: "admin", group: "System", defaultPosition: 80 },
     { key: "admin.audit", label: "Audit log", href: "/admin/audit", surface: "admin", group: "System", defaultPosition: 90 },

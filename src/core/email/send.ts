@@ -25,6 +25,9 @@ export const createMailer = (cfg: SmtpConfig): Mailer => {
     port: cfg.port,
     secure: cfg.secure ?? false,
     auth: cfg.user ? { user: cfg.user, pass: cfg.pass } : undefined,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
   });
   return {
     async send(mail) {

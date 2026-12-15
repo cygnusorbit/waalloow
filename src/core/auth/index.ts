@@ -1,6 +1,9 @@
 import { nextCookies } from "better-auth/next-js";
 import { getDb } from "../db/client.ts";
-import { composeMagicLinkEmail, createMailer, smtpFromEnv } from "../email/send.ts";
+import { parseSecretsKey } from "../crypto/secrets.ts";
+import { composeMagicLinkEmail } from "../email/send.ts";
+import { resolveMailer } from "../email/settings.ts";
+import { getPlatformTenantId } from "../tenancy/platform.ts";
 import { type Auth, createAuth, MAGIC_LINK_MINUTES } from "./auth.ts";
 
 let instance: Auth | undefined;
@@ -20,9 +23,10 @@ export const getAuth = (): Auth => {
     trustedOrigins: (process.env.TRUSTED_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
     plugins: [nextCookies()],
     sendMagicLink: async ({ email, url }) => {
-      const smtp = smtpFromEnv();
-      if (!smtp) throw new Error("Email sending is not set up (SMTP_HOST).");
-      await createMailer(smtp).send(composeMagicLinkEmail({ to: email, url, minutes: MAGIC_LINK_MINUTES }));
+      const db = getDb();
+      const mailer = await resolveMailer(db, await getPlatformTenantId(db), parseSecretsKey(process.env.SECRETS_KEY));
+      if (!mailer) throw new Error("Email sending is not set up (admin: SMTP and sender, or SMTP_HOST).");
+      await mailer.send(composeMagicLinkEmail({ to: email, url, minutes: MAGIC_LINK_MINUTES }));
     },
   });
   return instance;

@@ -31,6 +31,8 @@ export type Deps = {
   storage: TenantStorage;
   provider: ImageProvider;
   mailer: Mailer | null;
+  /** Finds the mailer for a tenant: its saved SMTP settings, the platform's, then the environment. Used when set; `mailer` is the fallback. */
+  getMailer?: (tenantId: string) => Promise<Mailer | null>;
   secretsKey: Buffer;
   /** e.g. https://app.example.com, used in emails */
   baseUrl: string;
@@ -258,9 +260,15 @@ export const markOrderPaid = async (deps: Deps, args: { tenantId: string; orderI
     .innerJoin(user, eq(user.id, bsProjects.userId))
     .where(and(eq(bsProjects.orderId, args.orderId), eq(bsProjects.tenantId, args.tenantId)))
     .limit(1);
-  if (row && deps.mailer) {
+  let mailer = deps.mailer;
+  try {
+    if (deps.getMailer) mailer = await deps.getMailer(args.tenantId);
+  } catch (e) {
+    console.error("mailer lookup failed", e);
+  }
+  if (row && mailer) {
     try {
-      await deps.mailer.send(composeDeliveryEmail({ to: row.email, brandName: row.brandName, projectUrl: `${deps.baseUrl}/app/backscreen/${row.projectId}` }));
+      await mailer.send(composeDeliveryEmail({ to: row.email, brandName: row.brandName, projectUrl: `${deps.baseUrl}/app/backscreen/${row.projectId}` }));
       emailSent = true;
     } catch (e) {
       console.error("delivery email failed", e);

@@ -4,7 +4,7 @@ import { getAssistant, getLoopProvider } from "../../core/ai/mcp-extras.ts";
 import { registerMcpProviderFromEnv } from "../../core/ai/mcp-provider.ts";
 import { parseSecretsKey } from "../../core/crypto/secrets.ts";
 import { getDb } from "../../core/db/client.ts";
-import { createMailer, smtpFromEnv } from "../../core/email/send.ts";
+import { resolveMailer } from "../../core/email/settings.ts";
 import { getStorage } from "../../core/storage/local.ts";
 import { getGatewaySettings } from "../../core/payments/settings.ts";
 import { createStripeGateway } from "../../core/payments/stripe.ts";
@@ -14,7 +14,6 @@ registerMcpProviderFromEnv(); // makes the "mcp" provider available when AI_MCP_
 
 /** Real dependencies for the running app. `origin` is this request's own address, used in emails. */
 export const buildDeps = (origin: string): Deps => {
-  const smtp = smtpFromEnv();
   const secretsKey = parseSecretsKey(process.env.SECRETS_KEY);
   const db = getDb();
   return {
@@ -23,7 +22,8 @@ export const buildDeps = (origin: string): Deps => {
     provider: getImageProvider(),
     loop: getLoopProvider(),
     assistant: getAssistant(),
-    mailer: smtp ? createMailer(smtp) : null,
+    mailer: null,
+    getMailer: (tenantId) => resolveMailer(db, tenantId, secretsKey),
     secretsKey,
     baseUrl: origin,
     onlineGateway: async (tenantId) => {
