@@ -36,7 +36,7 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 ## What Phase 1 contains
 
 - Data layer: every tenant table is read and written through `scoped()` (src/core/db), so a tenant id is always applied.
-- Auth: Better Auth with email + password (12+ characters), two-factor, and the admin plugin. The Master is a user with role `admin` who is also owner/admin of the platform tenant (src/core/auth).
+- Auth: Better Auth with email + password (12+ characters), two-factor, and the admin plugin. The sign-in form has a "Remember me" slide switch (on by default; off ends the session when the browser closes). The Master is a user with role `admin` who is also owner/admin of the platform tenant (src/core/auth).
 - Admin area `/admin` (Master only): dashboard, audit log, security (2FA set-up). The menu is built from module manifests and the saved `menu_order`.
 - Tenancy: host to tenant resolution (verified domains only, suspended tenants never resolve), entitlement chain (platform, parent ceiling, plan, module switches).
 - Payments foundations: gateway adapter interface plus a manual adapter, price/order/payment/invoice tables, one credits ledger with idempotency and no-overdraft spending, tax maths. Stripe and the other gateways come in phase 4.
@@ -52,7 +52,12 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 <!-- changelog:start -->
 <!-- Generated from CHANGELOG.md by .patch-backups/sync_readme_changelog.py. Do not edit between these markers. -->
 
-Latest release: **0.0.6**. Full history: [CHANGELOG.md](CHANGELOG.md).
+Latest release: **0.0.7**. Full history: [CHANGELOG.md](CHANGELOG.md).
+
+### [0.0.7] - 2026-12-15
+
+- Sign-in form: new "Remember me" slide switch (on by default). On keeps the 7-day session; off ends the session when the browser closes (Better Auth `rememberMe`). Files: `src/components/login-form.tsx`, new reusable `src/components/toggle-switch.tsx` (native checkbox with `role="switch"`, keyboard and screen-reader friendly, no motion with reduced-motion). The magic-link sign-in is unchanged.
+- README: Auth bullet mentions the switch.
 
 ### [0.0.6] - 2026-12-15
 
@@ -72,11 +77,6 @@ Latest release: **0.0.6**. Full history: [CHANGELOG.md](CHANGELOG.md).
 ### [0.0.3] - 2026-12-15
 
 - Database client now checks `DATABASE_URL` and fails with a clear message (what to enter: `mysql://USER:PASSWORD@HOST:3306/DB_NAME`) instead of `ERR_INVALID_URL`. Cause of the failed Hostinger build: the variable held only a host name. New `src/core/db/database-url.ts` with tests.
-
-### [0.0.2] - 2026-12-15
-
-- Fix Hostinger build failure (ECONNREFUSED 127.0.0.1 in Turbopack): `next.config.ts` now sets `experimental.turbopackPluginRuntimeStrategy: "workerThreads"`, so the `@tailwindcss/turbopack` PostCSS loader and the `@puckeditor/core` CSS run in worker threads instead of child processes that need loopback TCP.
-- Master admin sidebar now shows the app version (`v0.0.2`) at the bottom, read from `package.json` so `update_version.py` keeps it current.
 <!-- changelog:end -->
 
 ## Known gaps

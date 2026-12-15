@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/core/auth/client";
 import { buttonClass, inputClass } from "./auth-form-styles";
+import { ToggleSwitch } from "./toggle-switch";
 
 export function LoginForm({ notice }: { notice?: string }) {
   const router = useRouter();
@@ -18,6 +19,7 @@ export function LoginForm({ notice }: { notice?: string }) {
     const { data, error: err } = await authClient.signIn.email({
       email: String(form.get("email") ?? ""),
       password: String(form.get("password") ?? ""),
+      rememberMe: form.get("rememberMe") === "on",
     });
     setBusy(false);
     if (err) return setError("Email or password is not right.");
@@ -37,6 +39,7 @@ export function LoginForm({ notice }: { notice?: string }) {
         Password
         <input name="password" type="password" required autoComplete="current-password" className={`${inputClass} mt-1`} />
       </label>
+      <ToggleSwitch name="rememberMe" label="Remember me" defaultChecked />
       {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null}
       <button type="submit" disabled={busy} className={buttonClass}>
         {busy ? "Signing in…" : "Sign in"}
