@@ -2,6 +2,10 @@
 
 All notable changes to WaallooW are listed here, newest first.
 
+## [0.0.9] - 2026-12-15
+
+- **Connect to Gmail** on the SMTP and sender admin page (`/admin/smtp-sender`): save a Google Cloud OAuth client (Client ID and Client secret), click Connect to Gmail, approve on Google's screen, and mail is sent through the Gmail API with no app password. Shows Connected as the address, with Disconnect (revokes the permission at Google). A test email goes to the Master after connecting. The refresh token and client secret are saved encrypted (config namespace `email_google`) and the audit log records connect, disconnect and client changes without secrets. At each level a connected Gmail account wins over saved SMTP settings; then the platform, then the `SMTP_*` variables. Files: new `src/core/email/google.ts`, `google-actions.ts`, `src/components/gmail-connect-form.tsx`, `src/app/admin/smtp-sender/connect/route.ts`, `callback/route.ts`; changed `src/core/email/settings.ts` (`resolveMailerWithSource`, `composeTestEmail`), `src/core/config/tenant-config.ts` (secret namespace), `src/app/admin/smtp-sender/page.tsx`. Tests: `google.test.ts`, `google.integration.test.ts`.
+
 ## [0.0.8] - 2026-12-15
 
 - New admin page **SMTP and sender** (Master only, menu group Integrations, `/admin/smtp-sender`): enter the mailbox (host, port, secure-connection slide switch, username, password, sender name and address) and send a test email. Saved encrypted in `tenant_config` (namespace `email`), logged in the audit log without secrets. Mail is sent with this tenant's saved settings, then the platform's, then the `SMTP_*` variables (plan 3a item 10). Files: new `src/core/email/settings.ts`, `actions.ts`, `src/components/smtp-sender-form.tsx`, `src/app/admin/smtp-sender/page.tsx`; changed `src/core/auth/index.ts` (sign-up link), `src/modules/backscreen/deps.ts` and `service.ts` (delivery email, new `getMailer`), `src/core/modules/core.ts` (menu), `src/core/email/send.ts` (connection timeouts so a wrong host cannot hang a page). Tests: `settings.test.ts`, `settings.integration.test.ts`.

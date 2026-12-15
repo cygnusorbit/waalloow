@@ -1,7 +1,8 @@
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import { getTenantConfig, setTenantConfig } from "../config/tenant-config.ts";
 import { getPlatformTenantId } from "../tenancy/platform.ts";
-import { createMailer, smtpFromEnv, type Mailer, type SmtpConfig } from "./send.ts";
+import { createGmailMailer, getGoogleSettings, isGoogleConnected } from "./google.ts";
+import { createMailer, smtpFromEnv, type Mail, type Mailer, type SmtpConfig } from "./send.ts";
 
 type Db = MySql2Database<Record<string, unknown>>;
 
@@ -12,7 +13,7 @@ const NAMESPACE = "email";
 export type EmailSettings = { host: string; port: number; secure: boolean; user: string; pass: string; fromName: string; fromAddress: string };
 
 /** Where the settings in use come from. */
-export type EmailSource = "saved" | "platform" | "environment" | "none";
+export type EmailSource = "google" | "saved" | "platform-google" | "platform" | "environment" | "none";
 
 /** Saved settings of one tenant, or null when nothing usable is saved (or the saved value cannot be decrypted). */
 export const getEmailSettings = async (db: Db, tenantId: string, key: Buffer): Promise<EmailSettings | null> => {
@@ -82,20 +83,49 @@ export const resolveSmtpWithSource = async (
   return fromEnv ? { config: fromEnv, source: "environment" } : { config: null, source: "none" };
 };
 
-export const resolveMailer = async (db: Db, tenantId: string | null, key: Buffer): Promise<Mailer | null> => {
-  const { config } = await resolveSmtpWithSource(db, tenantId, key);
-  return config ? createMailer(config) : null;
+/**
+ * The mailer to send with. At each level (this tenant, then the platform) a connected Gmail account wins over saved SMTP settings;
+ * the SMTP_* environment variables come last.
+ */
+export const resolveMailerWithSource = async (
+  db: Db,
+  tenantId: string | null,
+  key: Buffer,
+  opts: { env?: Record<string, string | undefined>; platformTenantId?: string | null; fetch?: (input: string | URL, init?: RequestInit) => Promise<Response> } = {},
+): Promise<{ mailer: Mailer | null; source: EmailSource }> => {
+  const platformId = opts.platformTenantId === undefined ? await getPlatformTenantId(db) : opts.platformTenantId;
+  const levels: { id: string | null; google: EmailSource; smtp: EmailSource }[] = [
+    { id: tenantId, google: "google", smtp: "saved" },
+    { id: platformId && platformId !== tenantId ? platformId : null, google: "platform-google", smtp: "platform" },
+  ];
+  for (const level of levels) {
+    if (!level.id) continue;
+    const smtp = await getEmailSettings(db, level.id, key);
+    const google = await getGoogleSettings(db, level.id, key);
+    if (isGoogleConnected(google)) {
+      const from = formatSender(smtp?.fromName ?? "", google.address);
+      return { mailer: createGmailMailer({ settings: google, from, fetchFn: opts.fetch }), source: level.google };
+    }
+    if (smtp) return { mailer: createMailer(toSmtpConfig(smtp)), source: level.smtp };
+  }
+  const fromEnv = smtpFromEnv(opts.env ?? process.env);
+  return fromEnv ? { mailer: createMailer(fromEnv), source: "environment" } : { mailer: null, source: "none" };
 };
+
+export const resolveMailer = async (db: Db, tenantId: string | null, key: Buffer): Promise<Mailer | null> => (await resolveMailerWithSource(db, tenantId, key)).mailer;
+
+/** The message sent to the Master to prove the mailbox works. */
+export const composeTestEmail = (to: string): Mail => ({
+  to,
+  subject: "WaallooW test email",
+  text: "This is a test from the SMTP and sender page. If you can read it, sign-up links and delivery emails will work.\n",
+  html: "<p>This is a test from the SMTP and sender page. If you can read it, sign-up links and delivery emails will work.</p>",
+});
 
 /** Sends one message to check the mailbox works. Never throws; the message is safe to show (no password in it). */
 export const sendTestEmail = async (config: SmtpConfig, to: string): Promise<{ ok: boolean; message: string }> => {
   try {
-    await createMailer(config).send({
-      to,
-      subject: "WaallooW test email",
-      text: "This is a test from the SMTP and sender page. If you can read it, sign-up links and delivery emails will work.\n",
-      html: "<p>This is a test from the SMTP and sender page. If you can read it, sign-up links and delivery emails will work.</p>",
-    });
+    await createMailer(config).send(composeTestEmail(to));
     return { ok: true, message: `Test email sent to ${to}. Check the inbox, and the spam folder.` };
   } catch (e) {
     const reason = e instanceof Error ? e.message : String(e);
