@@ -30,7 +30,12 @@ export function GmailConnectForm({ clientId, hasSecret, address, redirectUri }: 
         </div>
       ) : ready ? (
         <a href="/admin/smtp-sender/connect" className={`${buttonClass} inline-block w-auto text-center`}>Connect to Gmail</a>
-      ) : null}
+      ) : (
+        <div className="space-y-2">
+          <button type="button" disabled className={`${buttonClass} w-auto`}>Connect to Gmail</button>
+          <p className="text-sm text-neutral-600">Save the Client ID and Client secret first.</p>
+        </div>
+      )}
     </div>
   );
 }

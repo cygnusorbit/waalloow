@@ -53,7 +53,11 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 <!-- changelog:start -->
 <!-- Generated from CHANGELOG.md by .patch-backups/sync_readme_changelog.py. Do not edit between these markers. -->
 
-Latest release: **0.0.9**. Full history: [CHANGELOG.md](CHANGELOG.md).
+Latest release: **0.0.10**. Full history: [CHANGELOG.md](CHANGELOG.md).
+
+### [0.0.10] - 2026-12-15
+
+- The **Connect to Gmail** button on the SMTP and sender admin page (`/admin/smtp-sender`) is now always visible. Before the Client ID and Client secret are saved it is greyed out with the line "Save the Client ID and Client secret first."; it was hidden before, so it looked missing. Changed `src/components/gmail-connect-form.tsx`.
 
 ### [0.0.9] - 2026-12-15
 
@@ -73,12 +77,6 @@ Latest release: **0.0.9**. Full history: [CHANGELOG.md](CHANGELOG.md).
 
 - Database errors now log their real cause. Drizzle only reports "Failed query", so the Hostinger runtime log never showed why a query failed. New `src/core/db/describe-db-error.ts` (with tests in `describe-db-error.test.ts`) builds a one-line, secret-free summary (code, errno, sqlState, address, port, message; never SQL or values), and `src/core/db/client.ts` logs it as `[db] query failed: ...` for `query`, `execute` and `getConnection`.
 - README: Hostinger section now says to replace only the host inside the full `DATABASE_URL` (a value that is only `127.0.0.1` fails the build with "not a valid URL"), and how to read the new `[db]` log lines.
-
-### [0.0.5] - 2026-12-15
-
-- README: new "Deploying to Hostinger (dev test site)" section: environment variables, `DATABASE_URL` format and encoding, why `#` placeholders break the app, the `workerThreads` build setting, and the one-time `db:migrate` and `db:seed` steps.
-- Moved the four Mac launcher scripts (`Start WaallooW.command`, `Run WaallooW check.command`, `Probe Docker.command`, `Restart Docker and run check.command`) from the project root into `.patch-backups/` (not tracked by git); each now changes to the project root first. No app code change.
-- README now has a "Changelog" section (latest 5 entries, between markers) and a link to `CHANGELOG.md` at the top. New `.patch-backups/sync_readme_changelog.py` is run by `.patch-backups/update_version.py` on every release, so the README copy updates itself.
 <!-- changelog:end -->
 
 ## Known gaps

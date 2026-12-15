@@ -2,6 +2,10 @@
 
 All notable changes to WaallooW are listed here, newest first.
 
+## [0.0.10] - 2026-12-15
+
+- The **Connect to Gmail** button on the SMTP and sender admin page (`/admin/smtp-sender`) is now always visible. Before the Client ID and Client secret are saved it is greyed out with the line "Save the Client ID and Client secret first."; it was hidden before, so it looked missing. Changed `src/components/gmail-connect-form.tsx`.
+
 ## [0.0.9] - 2026-12-15
 
 - **Connect to Gmail** on the SMTP and sender admin page (`/admin/smtp-sender`): save a Google Cloud OAuth client (Client ID and Client secret), click Connect to Gmail, approve on Google's screen, and mail is sent through the Gmail API with no app password. Shows Connected as the address, with Disconnect (revokes the permission at Google). A test email goes to the Master after connecting. The refresh token and client secret are saved encrypted (config namespace `email_google`) and the audit log records connect, disconnect and client changes without secrets. At each level a connected Gmail account wins over saved SMTP settings; then the platform, then the `SMTP_*` variables. Files: new `src/core/email/google.ts`, `google-actions.ts`, `src/components/gmail-connect-form.tsx`, `src/app/admin/smtp-sender/connect/route.ts`, `callback/route.ts`; changed `src/core/email/settings.ts` (`resolveMailerWithSource`, `composeTestEmail`), `src/core/config/tenant-config.ts` (secret namespace), `src/app/admin/smtp-sender/page.tsx`. Tests: `google.test.ts`, `google.integration.test.ts`.
