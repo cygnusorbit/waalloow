@@ -4,7 +4,9 @@ import { getRequestTenant } from "../../core/auth/request-context.ts";
 import { getDb } from "../../core/db/client.ts";
 import { recordPendingOptin } from "../../core/email/optins.ts";
 import { hitRateLimit } from "../../core/ratelimit/limit.ts";
-import { OPTIN_TEXT } from "./optin.ts";
+import { parseSecretsKey } from "../../core/crypto/secrets.ts";
+import { getLimits } from "../../core/settings/limits.ts";
+import { getLegalSettings } from "../../core/settings/platform-settings.ts";
 import type { MagicState } from "./signup-action.ts";
 
 const SAFE_NEXT = /^\/(?!\/)[A-Za-z0-9/_\-?=&.%]*$/;
@@ -30,11 +32,12 @@ export const sendSignInLink = async (args: {
 
   const ip = (h.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || "local";
   const db = getDb();
-  const byEmail = await hitRateLimit(db, tenant.id, `magic:e:${email}`, 5, 3_600_000);
-  if (byEmail.limited || (await hitRateLimit(db, tenant.id, `magic:i:${ip}`, 30, 3_600_000)).limited) return { error: "Too many requests. Please try again later." };
+  const limits = await getLimits(db, tenant.id, parseSecretsKey(process.env.SECRETS_KEY));
+  const byEmail = await hitRateLimit(db, tenant.id, `magic:e:${email}`, limits.signupPerEmailPerHour, 3_600_000);
+  if (byEmail.limited || (await hitRateLimit(db, tenant.id, `magic:i:${ip}`, limits.signupPerIpPerHour, 3_600_000)).limited) return { error: "Too many requests. Please try again later." };
 
   await args.beforeSend?.({ tenantId: tenant.id, email });
-  if (args.optin) await recordPendingOptin(db, tenant.id, { email, consentText: OPTIN_TEXT, source: "signup" });
+  if (args.optin) await recordPendingOptin(db, tenant.id, { email, consentText: (await getLegalSettings(db, tenant.id)).consentText, source: "signup" });
   try {
     await getAuth().api.signInMagicLink({ body: { email, name, callbackURL: `/welcome?next=${encodeURIComponent(next)}` }, headers: h });
   } catch (e) {

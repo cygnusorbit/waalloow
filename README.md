@@ -40,7 +40,7 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 
 - Data layer: every tenant table is read and written through `scoped()` (src/core/db), so a tenant id is always applied.
 - Auth: Better Auth with email + password (12+ characters), two-factor, and the admin plugin. The sign-in form has a "Remember me" slide switch (on by default; off ends the session when the browser closes). The Master is a user with role `admin` who is also owner/admin of the platform tenant (src/core/auth).
-- Admin area `/admin` (Master only): dashboard, audit log, security (2FA set-up), SMTP and sender (email settings). The menu is built from module manifests and the saved `menu_order`.
+- Admin area `/admin` (Master only): dashboard, audit log, security (2FA set-up), platform settings (business details, consent wording and links, rate limits, CAPTCHA keys), SMTP and sender (email settings). The menu is built from module manifests and the saved `menu_order`.
 - Tenancy: host to tenant resolution (verified domains only, suspended tenants never resolve), entitlement chain (platform, parent ceiling, plan, module switches).
 - Payments foundations: gateway adapter interface plus a manual adapter, price/order/payment/invoice tables, one credits ledger with idempotency and no-overdraft spending, tax maths. Stripe and the other gateways come in phase 4.
 - Per-tenant config (theme, email, GHL) stored by namespace, secrets encrypted with `SECRETS_KEY`.
@@ -55,7 +55,11 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 <!-- changelog:start -->
 <!-- Generated from CHANGELOG.md by .patch-backups/sync_readme_changelog.py. Do not edit between these markers. -->
 
-Latest release: **0.0.12**. Full history: [CHANGELOG.md](CHANGELOG.md).
+Latest release: **0.0.13**. Full history: [CHANGELOG.md](CHANGELOG.md).
+
+### [0.0.13] - 2026-12-15
+
+- **Platform settings** admin page (Master only, menu group System, `/admin/platform-settings`; files in `src/core/settings/`, `src/components/platform-settings-forms.tsx`, `src/app/admin/platform-settings/page.tsx`). **General** edits the business details in the existing `tenant_settings` table (business and legal name, contact email, country, region, tax or VAT ID, currency, time zone, language, prices include or exclude tax, invoice prefix) and lists the addresses that open the site; the business name now shows in the site header and footer and the contact email as a footer Contact link. **Legal and consent text**: the marketing consent wording (saved in `tenant_settings.extra`, no new table) is now used by the sign-up wizard, the sign-up page and the saved consent record, plus optional Privacy policy and Terms links on the last wizard step. **Security**: the four rate limit numbers (sign-up emails per address and per IP address per hour, website scans per IP address and per person per minute) are now settings read by `signup-link.ts`, `start-action.ts` and `actions.ts`, with the old numbers as defaults; **CAPTCHA** provider, site key and secret key are stored (secret encrypted, new `captcha` config namespace) but CAPTCHA is not enforced yet. Every save is audit-logged without secrets. Tests: `platform-settings.test.ts`, `platform-settings.integration.test.ts`. No migration.
 
 ### [0.0.12] - 2026-12-15
 
@@ -73,11 +77,6 @@ Latest release: **0.0.12**. Full history: [CHANGELOG.md](CHANGELOG.md).
 ### [0.0.9] - 2026-12-15
 
 - **Connect to Gmail** on the SMTP and sender admin page (`/admin/smtp-sender`): save a Google Cloud OAuth client (Client ID and Client secret), click Connect to Gmail, approve on Google's screen, and mail is sent through the Gmail API with no app password. Shows Connected as the address, with Disconnect (revokes the permission at Google). A test email goes to the Master after connecting. The refresh token and client secret are saved encrypted (config namespace `email_google`) and the audit log records connect, disconnect and client changes without secrets. At each level a connected Gmail account wins over saved SMTP settings; then the platform, then the `SMTP_*` variables. Files: new `src/core/email/google.ts`, `google-actions.ts`, `src/components/gmail-connect-form.tsx`, `src/app/admin/smtp-sender/connect/route.ts`, `callback/route.ts`; changed `src/core/email/settings.ts` (`resolveMailerWithSource`, `composeTestEmail`), `src/core/config/tenant-config.ts` (secret namespace), `src/app/admin/smtp-sender/page.tsx`. Tests: `google.test.ts`, `google.integration.test.ts`.
-
-### [0.0.8] - 2026-12-15
-
-- New admin page **SMTP and sender** (Master only, menu group Integrations, `/admin/smtp-sender`): enter the mailbox (host, port, secure-connection slide switch, username, password, sender name and address) and send a test email. Saved encrypted in `tenant_config` (namespace `email`), logged in the audit log without secrets. Mail is sent with this tenant's saved settings, then the platform's, then the `SMTP_*` variables (plan 3a item 10). Files: new `src/core/email/settings.ts`, `actions.ts`, `src/components/smtp-sender-form.tsx`, `src/app/admin/smtp-sender/page.tsx`; changed `src/core/auth/index.ts` (sign-up link), `src/modules/backscreen/deps.ts` and `service.ts` (delivery email, new `getMailer`), `src/core/modules/core.ts` (menu), `src/core/email/send.ts` (connection timeouts so a wrong host cannot hang a page). Tests: `settings.test.ts`, `settings.integration.test.ts`.
-- Email set-up: `.env.example` now lists `SMTP_SECURE`; the README Hostinger steps say which variables turn email on and what stays off without them. New `src/core/email/smtp-env.test.ts` (4 tests for `smtpFromEnv`: off without a host, defaults, port 465 with TLS, empty login).
 <!-- changelog:end -->
 
 ## Known gaps

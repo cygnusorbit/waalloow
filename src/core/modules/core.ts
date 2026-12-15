@@ -20,6 +20,7 @@ export const platformManifest: ModuleManifest = {
     { key: "admin.ghl", label: "GoHighLevel", href: "/admin/ghl", surface: "admin", group: "Marketing", defaultPosition: 35 },
     { key: "admin.smtp-sender", label: "SMTP and sender", href: "/admin/smtp-sender", surface: "admin", group: "Integrations", defaultPosition: 60 },
     { key: "admin.optins", label: "Email opt-ins", href: "/admin/optins", surface: "admin", group: "Marketing", defaultPosition: 30 },
+    { key: "admin.platform-settings", label: "Platform settings", href: "/admin/platform-settings", surface: "admin", group: "System", defaultPosition: 70 },
     { key: "admin.menu-order", label: "Menu order", href: "/admin/menu-order", surface: "admin", group: "System", defaultPosition: 80 },
     { key: "admin.audit", label: "Audit log", href: "/admin/audit", surface: "admin", group: "System", defaultPosition: 90 },
     { key: "admin.security", label: "Security (2FA)", href: "/admin/security", surface: "admin", group: "System", defaultPosition: 100 },

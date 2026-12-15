@@ -2,7 +2,9 @@
 import { redirect } from "next/navigation";
 import { requireCustomer } from "../../core/auth/request-context.ts";
 import { readSite } from "../../core/intake/site.ts";
+import { parseSecretsKey } from "../../core/crypto/secrets.ts";
 import { hitRateLimit } from "../../core/ratelimit/limit.ts";
+import { getLimits } from "../../core/settings/limits.ts";
 import { scanAddress } from "./scan.ts";
 import { buildDeps } from "./deps.ts";
 import { createLoop } from "./loop.ts";
@@ -69,6 +71,7 @@ export type ScanState = { error?: string; brandName?: string; brandColor?: strin
 /** "Scan my website": suggests a name, colour and tells whether a logo was found. At most 10 scans a minute per person. */
 export async function scanSiteAction(_prev: ScanState, form: FormData): Promise<ScanState> {
   const { session, tenant, db } = await requireCustomer();
-  if ((await hitRateLimit(db, tenant.id, `scan:${session.user.id}`, 10, 60_000)).limited) return { error: "Please wait a minute and try again." };
+  const limits = await getLimits(db, tenant.id, parseSecretsKey(process.env.SECRETS_KEY));
+  if ((await hitRateLimit(db, tenant.id, `scan:${session.user.id}`, limits.scanPerUserPerMinute, 60_000)).limited) return { error: "Please wait a minute and try again." };
   return scanAddress(String(form.get("siteUrl") ?? ""));
 }

@@ -2,7 +2,6 @@
 import { useSearchParams } from "next/navigation";
 import { useActionState, useState, useTransition, type KeyboardEvent } from "react";
 import type { ScanResult } from "@/modules/backscreen/scan";
-import { OPTIN_TEXT } from "@/modules/backscreen/optin";
 import { startWizardAction, scanSitePublicAction, type StartState } from "@/modules/backscreen/start-action";
 import { STYLE_LABELS } from "@/modules/backscreen/styles";
 import { buttonClass, inputClass } from "./auth-form-styles";
@@ -13,7 +12,7 @@ const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 const DEFAULT_STYLE = STYLE_LABELS[0]?.value ?? "";
 
 /** The 3-step wizard (plan section 2): 1 logo scan or upload, or continue without a logo; 2 room style with Skip; 3 email. */
-export function StartWizard() {
+export function StartWizard({ optinText, privacyUrl, termsUrl }: { optinText: string; privacyUrl: string; termsUrl: string }) {
   const initialSite = useSearchParams().get("site") ?? "";
   const [state, formAction, pending] = useActionState<StartState, FormData>(startWizardAction, undefined);
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -129,7 +128,14 @@ export function StartWizard() {
           Email
           <input name="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={`${inputClass} mt-1`} />
         </label>
-        <ToggleSwitch name="optin" label={OPTIN_TEXT} checked={optin} onChange={(e) => setOptin(e.target.checked)} />
+        <ToggleSwitch name="optin" label={optinText} checked={optin} onChange={(e) => setOptin(e.target.checked)} />
+        {privacyUrl || termsUrl ? (
+          <p className="text-xs text-neutral-600">
+            {termsUrl ? <a href={termsUrl} className="underline">Terms</a> : null}
+            {termsUrl && privacyUrl ? " · " : null}
+            {privacyUrl ? <a href={privacyUrl} className="underline">Privacy policy</a> : null}
+          </p>
+        ) : null}
         {state?.error ? <p role="alert" className="text-sm text-red-600">{state.error}</p> : null}
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => setStep(2)} className={secondaryClass}>Back</button>

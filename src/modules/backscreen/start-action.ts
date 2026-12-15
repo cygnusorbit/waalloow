@@ -2,7 +2,9 @@
 import { headers } from "next/headers";
 import { getRequestTenant } from "../../core/auth/request-context.ts";
 import { getDb } from "../../core/db/client.ts";
+import { parseSecretsKey } from "../../core/crypto/secrets.ts";
 import { hitRateLimit } from "../../core/ratelimit/limit.ts";
+import { getLimits } from "../../core/settings/limits.ts";
 import { MAX_LOGO_BYTES, savePendingStart } from "./pending-start.ts";
 import { scanAddress, type ScanResult } from "./scan.ts";
 import { BackscreenError, validateInput } from "./service.ts";
@@ -17,7 +19,8 @@ const LOGO_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 export async function scanSitePublicAction(_prev: ScanResult | undefined, form: FormData): Promise<ScanResult> {
   const { tenant } = await getRequestTenant();
   const ip = ((await headers()).get("x-forwarded-for") ?? "").split(",")[0]?.trim() || "local";
-  if ((await hitRateLimit(getDb(), tenant.id, `scan:i:${ip}`, 10, 60_000)).limited) return { error: "Please wait a minute and try again." };
+  const limits = await getLimits(getDb(), tenant.id, parseSecretsKey(process.env.SECRETS_KEY));
+  if ((await hitRateLimit(getDb(), tenant.id, `scan:i:${ip}`, limits.scanPerIpPerMinute, 60_000)).limited) return { error: "Please wait a minute and try again." };
   return scanAddress(String(form.get("siteUrl") ?? ""));
 }
 

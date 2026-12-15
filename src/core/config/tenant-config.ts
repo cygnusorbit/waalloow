@@ -5,7 +5,7 @@ import { decryptSecret, encryptSecret } from "../crypto/secrets.ts";
 import { tenantConfig } from "../db/schema.ts";
 
 /** Namespaces that hold credentials are always encrypted. */
-export const SECRET_NAMESPACES = new Set(["email", "email_google", "ghl"]);
+export const SECRET_NAMESPACES = new Set(["email", "email_google", "ghl", "captcha"]);
 /** "ghl" and per-module overrides such as "ghl:backscreen" hold tokens, so both are encrypted. */
 export const isSecretNamespace = (ns: string) => SECRET_NAMESPACES.has(ns) || ns.startsWith("ghl:");
 

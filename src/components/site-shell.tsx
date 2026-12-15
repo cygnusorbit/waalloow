@@ -2,17 +2,20 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
+import { getGeneralSettings } from "@/core/settings/platform-settings";
 import { getThemeChoice } from "@/core/themes/service";
 import { themeVars } from "@/core/themes/themes";
 
 async function Frame({ children }: { children: ReactNode }) {
   const { tenant } = await getRequestTenant();
   const style = themeVars(await getThemeChoice(getDb(), tenant.id)) as React.CSSProperties;
+  const general = await getGeneralSettings(getDb(), tenant.id);
+  const siteName = general.businessName || tenant.name;
   return (
     <div style={style} className="flex min-h-screen flex-col bg-(--page-bg) text-neutral-900">
       <header className="border-b border-neutral-200 bg-(--surface)">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4">
-          <Link href="/" className="text-lg font-semibold">{tenant.name}</Link>
+          <Link href="/" className="text-lg font-semibold">{siteName}</Link>
           <nav aria-label="Main" className="flex items-center gap-5 text-sm">
             <Link href="/pricing" className="hover:underline">Pricing</Link>
             <Link href="/free-backgrounds" className="hover:underline">Free backgrounds</Link>
@@ -24,11 +27,12 @@ async function Frame({ children }: { children: ReactNode }) {
       <main className="flex-1">{children}</main>
       <footer className="border-t border-neutral-200 bg-(--surface)">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-6 py-6 text-sm text-neutral-600">
-          <p>&copy; {new Date().getFullYear()} {tenant.name}</p>
+          <p>&copy; {new Date().getFullYear()} {siteName}</p>
           <nav aria-label="Footer" className="flex gap-5">
             <Link href="/pricing" className="hover:underline">Pricing</Link>
             <Link href="/free-backgrounds" className="hover:underline">Free backgrounds</Link>
             <Link href="/login" className="hover:underline">Log in</Link>
+            {general.contactEmail ? <a href={`mailto:${general.contactEmail}`} className="hover:underline">Contact</a> : null}
           </nav>
         </div>
       </footer>
