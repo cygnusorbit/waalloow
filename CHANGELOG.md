@@ -2,6 +2,11 @@
 
 All notable changes to WaallooW are listed here, newest first.
 
+## [0.0.6] - 2026-12-15
+
+- Database errors now log their real cause. Drizzle only reports "Failed query", so the Hostinger runtime log never showed why a query failed. New `src/core/db/describe-db-error.ts` (with tests in `describe-db-error.test.ts`) builds a one-line, secret-free summary (code, errno, sqlState, address, port, message; never SQL or values), and `src/core/db/client.ts` logs it as `[db] query failed: ...` for `query`, `execute` and `getConnection`.
+- README: Hostinger section now says to replace only the host inside the full `DATABASE_URL` (a value that is only `127.0.0.1` fails the build with "not a valid URL"), and how to read the new `[db]` log lines.
+
 ## [0.0.5] - 2026-12-15
 
 - README: new "Deploying to Hostinger (dev test site)" section: environment variables, `DATABASE_URL` format and encoding, why `#` placeholders break the app, the `workerThreads` build setting, and the one-time `db:migrate` and `db:seed` steps.
