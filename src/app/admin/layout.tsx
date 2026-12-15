@@ -9,6 +9,7 @@ import { platformManifest } from "@/core/modules/core";
 import { getPlatformTenantId } from "@/core/tenancy/platform";
 import { scoped } from "@/core/db/scoped";
 import { modules } from "@/registry";
+import pkg from "../../../package.json";
 
 async function AdminFrame({ children }: { children: ReactNode }) {
   const session = await requireMaster();
@@ -19,7 +20,7 @@ async function AdminFrame({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen">
-      <aside className="w-60 shrink-0 border-r border-neutral-200 bg-neutral-50 p-4">
+      <aside className="flex w-60 shrink-0 flex-col border-r border-neutral-200 bg-neutral-50 p-4">
         <p className="mb-6 text-lg font-semibold">WaallooW</p>
         <nav aria-label="Admin" className="space-y-5">
           {menu.map((g) => (
@@ -37,6 +38,7 @@ async function AdminFrame({ children }: { children: ReactNode }) {
             </div>
           ))}
         </nav>
+        <p className="mt-auto pt-6 text-xs text-neutral-500">v{pkg.version}</p>
       </aside>
       <div className="flex-1">
         <header className="flex items-center justify-end gap-4 border-b border-neutral-200 px-6 py-3 text-sm">
