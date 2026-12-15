@@ -1,8 +1,8 @@
-import { AiSettingsForm } from "@/components/ai-forms";
+import { AiKeysForm, AiSettingsForm } from "@/components/ai-forms";
 import { requireMaster } from "@/core/auth/require-master";
 import { getRequestTenant } from "@/core/auth/request-context";
-import { listImageProviders } from "@/core/ai/image-provider";
 import { AI_ACTION_LABELS, getAiSettings, minorToInput, monthSpend, usageByMonth, type AiAction } from "@/core/ai/usage";
+import { AI_VENDORS, AI_VENDOR_LABELS, availableImageProviders, getVendorKeys, maskKey } from "@/core/ai/vendor-keys";
 import { parseSecretsKey } from "@/core/crypto/secrets";
 import { getDb } from "@/core/db/client";
 import { buildDeps } from "@/modules/backscreen/deps";
@@ -15,7 +15,7 @@ export default async function AiProvidersPage() {
   const db = getDb();
   buildDeps(origin); // makes sure the server's providers are registered
   const key = parseSecretsKey(process.env.SECRETS_KEY);
-  const [settings, spend, usage, general, locale] = await Promise.all([getAiSettings(db, tenant.id, key), monthSpend(db, tenant.id), usageByMonth(db, tenant.id), getGeneralSettings(db, tenant.id), getLocale(db, tenant.id)]);
+  const [settings, spend, usage, general, locale, providers, saved] = await Promise.all([getAiSettings(db, tenant.id, key), monthSpend(db, tenant.id), usageByMonth(db, tenant.id), getGeneralSettings(db, tenant.id), getLocale(db, tenant.id), availableImageProviders(db, tenant.id, key), getVendorKeys(db, tenant.id, key)]);
   const currency = general.currency || "USD";
   const money = (n: number) => formatMoney(n, currency, locale);
   return (
@@ -27,10 +27,13 @@ export default async function AiProvidersPage() {
       </p>
       <AiSettingsForm
         values={{ provider: settings.provider, image: minorToInput(settings.costs.image, currency), loop: minorToInput(settings.costs.loop, currency), assistant: minorToInput(settings.costs.assistant, currency), monthlyBudget: minorToInput(settings.monthlyBudget, currency) }}
-        providers={listImageProviders()}
+        providers={providers}
         serverProvider={process.env.AI_IMAGE_PROVIDER ?? "mock"}
         currency={currency}
       />
+      <h2 className="font-medium">Vendor keys</h2>
+      <p className="max-w-xl text-sm text-neutral-600">Keys for the AI vendors, stored encrypted. A key saved here is used instead of the server&apos;s own key for that vendor.</p>
+      <AiKeysForm rows={AI_VENDORS.map((v) => ({ vendor: v, label: AI_VENDOR_LABELS[v], masked: saved[v] ? maskKey(saved[v]) : null }))} />
       <h2 className="font-medium">Usage by month</h2>
       {usage.length === 0 ? <p className="text-sm text-neutral-600">No AI calls recorded yet.</p> : (
         <table className="w-full max-w-3xl text-left text-sm">

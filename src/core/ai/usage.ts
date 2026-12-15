@@ -8,6 +8,7 @@ import { getGeneralSettings } from "../settings/platform-settings.ts";
 import { scoped } from "../db/scoped.ts";
 import { decimalsFor } from "../plans/price.ts";
 import { getImageProvider, listImageProviders, type ImageProvider } from "./image-provider.ts";
+import { AI_VENDORS, buildVendorProvider, getVendorKeys, type AiVendor } from "./vendor-keys.ts";
 
 type Db = MySql2Database<Record<string, unknown>>;
 
@@ -127,6 +128,11 @@ export const metered = async <T>(
 /** The image provider to use: the one the Master picked, if this server has it; otherwise `fallback` (the server setting). */
 export const resolveImageProvider = async (db: Db, tenantId: string, key: Buffer, fallback: ImageProvider): Promise<ImageProvider> => {
   const { provider } = await getAiSettings(db, tenantId, key);
+  // A key saved on the AI providers and cost page wins over the server's own key for that vendor.
+  if ((AI_VENDORS as readonly string[]).includes(provider)) {
+    const saved = (await getVendorKeys(db, tenantId, key))[provider as AiVendor];
+    if (saved) return buildVendorProvider(provider as AiVendor, saved);
+  }
   return provider && listImageProviders().includes(provider) ? getImageProvider(provider) : fallback;
 };
 

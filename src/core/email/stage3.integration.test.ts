@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { createPool } from "mysql2/promise";
 import { AiBudgetError, assertAiBudget, getAiSettings, metered, monthSpend, resolveImageProvider, saveAiSettings, usageByMonth } from "../ai/usage.ts";
 import { registerImageProvider, type ImageProvider } from "../ai/image-provider.ts";
+import { availableImageProviders, getVendorKeys, saveVendorKeys } from "../ai/vendor-keys.ts";
 import * as s from "../db/schema.ts";
 import { confirmOptin, optOut, recordPendingOptin } from "./optins.ts";
 import type { Mail, Mailer } from "./send.ts";
@@ -54,6 +55,17 @@ test("AI usage: logged per tenant, budget refuses before the call, failures cost
     assert.equal((await resolveImageProvider(db, b, key, fallback)).key, "t3-fallback");
     await saveAiSettings(db, a, { ...(await getAiSettings(db, a, key)), provider: "gone" }, key);
     assert.equal((await resolveImageProvider(db, a, key, fallback)).key, "t3-fallback");
+
+    // a vendor key saved here selects that vendor even when the server has no key of its own
+    await saveVendorKeys(db, a, { openai: "sk-saved-0001" }, key);
+    await saveAiSettings(db, a, { ...(await getAiSettings(db, a, key)), provider: "openai" }, key);
+    assert.equal((await resolveImageProvider(db, a, key, fallback)).key, "openai");
+    assert.deepEqual(await getVendorKeys(db, a, key), { openai: "sk-saved-0001" });
+    assert.deepEqual(await getVendorKeys(db, b, key), {}, "another tenant has no keys");
+    assert.ok((await availableImageProviders(db, a, key)).includes("openai"));
+    const [raw] = await db.select().from(s.tenantConfig).where(and(eq(s.tenantConfig.tenantId, a), eq(s.tenantConfig.namespace, "ai_keys")));
+    assert.equal(raw?.encrypted, true);
+    assert.ok(!raw?.value.includes("sk-saved-0001"), "the key is not stored in plain text");
   } finally {
     console.error = realError;
     await db.delete(s.aiUsage).where(inArray(s.aiUsage.tenantId, [a, b]));
