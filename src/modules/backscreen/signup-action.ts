@@ -4,18 +4,10 @@ import { getAuth } from "../../core/auth/index.ts";
 import { getRequestTenant } from "../../core/auth/request-context.ts";
 import { getDb } from "../../core/db/client.ts";
 import { recordPendingOptin } from "../../core/email/optins.ts";
+import { hitRateLimit } from "../../core/ratelimit/limit.ts";
 import { OPTIN_TEXT } from "./optin.ts";
 
 export type MagicState = { error?: string; sentTo?: string } | undefined;
-
-const sent = new Map<string, number[]>();
-const tooMany = (key: string, max: number, windowMs: number) => {
-  const now = Date.now();
-  const recent = (sent.get(key) ?? []).filter((t) => now - t < windowMs);
-  if (recent.length >= max) return true;
-  sent.set(key, [...recent, now]);
-  return false;
-};
 
 const SAFE_NEXT = /^\/(?!\/)[A-Za-z0-9/_\-?=&.%]*$/;
 
@@ -35,7 +27,9 @@ export async function requestMagicLinkAction(_prev: MagicState, form: FormData):
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 191) return { error: "Enter a valid email address." };
 
   const ip = (h.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || "local";
-  if (tooMany(`e:${email}`, 5, 3_600_000) || tooMany(`i:${ip}`, 30, 3_600_000)) return { error: "Too many requests. Please try again later." };
+  const db = getDb();
+  const byEmail = await hitRateLimit(db, tenant.id, `magic:e:${email}`, 5, 3_600_000);
+  if (byEmail.limited || (await hitRateLimit(db, tenant.id, `magic:i:${ip}`, 30, 3_600_000)).limited) return { error: "Too many requests. Please try again later." };
 
   if (optin) await recordPendingOptin(getDb(), tenant.id, { email, consentText: OPTIN_TEXT, source: "signup" });
   try {

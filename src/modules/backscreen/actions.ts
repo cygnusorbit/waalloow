@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation";
 import { requireCustomer } from "../../core/auth/request-context.ts";
 import { readSite } from "../../core/intake/site.ts";
+import { hitRateLimit } from "../../core/ratelimit/limit.ts";
 import { buildDeps } from "./deps.ts";
 import { createLoop } from "./loop.ts";
 import { BackscreenError, createProjectWithSample, startPurchase } from "./service.ts";
@@ -64,15 +65,10 @@ export async function createLoopAction(projectId: string): Promise<void> {
 
 export type ScanState = { error?: string; brandName?: string; brandColor?: string; logoFound?: boolean } | undefined;
 
-const scanLog = new Map<string, number[]>();
-
 /** "Scan my website": suggests a name, colour and tells whether a logo was found. At most 10 scans a minute per person. */
 export async function scanSiteAction(_prev: ScanState, form: FormData): Promise<ScanState> {
-  const { session } = await requireCustomer();
-  const now = Date.now();
-  const recent = (scanLog.get(session.user.id) ?? []).filter((t) => now - t < 60_000);
-  if (recent.length >= 10) return { error: "Please wait a minute and try again." };
-  scanLog.set(session.user.id, [...recent, now]);
+  const { session, tenant, db } = await requireCustomer();
+  if ((await hitRateLimit(db, tenant.id, `scan:${session.user.id}`, 10, 60_000)).limited) return { error: "Please wait a minute and try again." };
   const address = String(form.get("siteUrl") ?? "").trim();
   if (!address) return { error: "Type your website address first." };
   try {

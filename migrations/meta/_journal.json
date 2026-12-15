@@ -57,6 +57,13 @@
       "when": 1797309859517,
       "tag": "0007_optin_confirmed",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1797341248630,
+      "tag": "0008_rate_limits",
+      "breakpoints": true
     }
   ]
 }

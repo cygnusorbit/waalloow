@@ -1,4 +1,4 @@
-import { boolean, index, int, json, mysqlEnum, mysqlTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
+import { bigint, boolean, index, int, json, mysqlEnum, mysqlTable, primaryKey, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
 
 const id = () => varchar("id", { length: 36 });
 const tenantId = () => varchar("tenant_id", { length: 36 }).notNull();
@@ -276,6 +276,18 @@ export const tenantConfig = mysqlTable(
     updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow().onUpdateNow(),
   },
   (t) => [uniqueIndex("tenant_config_uq").on(t.tenantId, t.namespace)],
+);
+
+/** Fixed-window counters behind the rate limits (src/core/ratelimit). `bucket` is a hash of the key, never an email or an address. */
+export const rateLimits = mysqlTable(
+  "rate_limits",
+  {
+    tenantId: tenantId(),
+    bucket: varchar("bucket", { length: 64 }).notNull(),
+    windowStart: bigint("window_start", { mode: "number" }).notNull(),
+    hits: int("hits").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.bucket, t.windowStart] })],
 );
 
 /* ---------------------------------------------------------------------------

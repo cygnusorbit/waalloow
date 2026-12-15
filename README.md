@@ -53,7 +53,11 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 <!-- changelog:start -->
 <!-- Generated from CHANGELOG.md by .patch-backups/sync_readme_changelog.py. Do not edit between these markers. -->
 
-Latest release: **0.0.10**. Full history: [CHANGELOG.md](CHANGELOG.md).
+Latest release: **0.0.11**. Full history: [CHANGELOG.md](CHANGELOG.md).
+
+### [0.0.11] - 2026-12-15
+
+- **Rate limits now live in the database**, not in memory, so they survive Hostinger stopping the app and are shared by every server process. New table `rate_limits` (migration generated with drizzle-kit; fixed-window counters read and written through `scoped()`; the key is stored as a SHA-256 hash, so no email or IP address is kept) and new `src/core/ratelimit/limit.ts` (`hitRateLimit`, `pruneRateLimits`). The two in-memory limiters now use it with the same limits: the sign-up email link (5 per email and 30 per IP address per hour, `src/modules/backscreen/signup-action.ts`) and the website scan (10 per minute per person, `src/modules/backscreen/actions.ts`). Old counters are deleted automatically. Tests: `limit.test.ts`, `limit.integration.test.ts`. CAPTCHA is not part of this release; it comes after the production domain is chosen.
 
 ### [0.0.10] - 2026-12-15
 
@@ -72,11 +76,6 @@ Latest release: **0.0.10**. Full history: [CHANGELOG.md](CHANGELOG.md).
 
 - Sign-in form: new "Remember me" slide switch (on by default). On keeps the 7-day session; off ends the session when the browser closes (Better Auth `rememberMe`). Files: `src/components/login-form.tsx`, new reusable `src/components/toggle-switch.tsx` (native checkbox with `role="switch"`, keyboard and screen-reader friendly, no motion with reduced-motion). The magic-link sign-in is unchanged.
 - README: Auth bullet mentions the switch.
-
-### [0.0.6] - 2026-12-15
-
-- Database errors now log their real cause. Drizzle only reports "Failed query", so the Hostinger runtime log never showed why a query failed. New `src/core/db/describe-db-error.ts` (with tests in `describe-db-error.test.ts`) builds a one-line, secret-free summary (code, errno, sqlState, address, port, message; never SQL or values), and `src/core/db/client.ts` logs it as `[db] query failed: ...` for `query`, `execute` and `getConnection`.
-- README: Hostinger section now says to replace only the host inside the full `DATABASE_URL` (a value that is only `127.0.0.1` fails the build with "not a valid URL"), and how to read the new `[db]` log lines.
 <!-- changelog:end -->
 
 ## Known gaps
@@ -84,3 +83,4 @@ Latest release: **0.0.10**. Full history: [CHANGELOG.md](CHANGELOG.md).
 - `/tenant` is hidden (404) until the tenant surface is built.
 - No Stripe or other live gateway yet; only the manual adapter.
 - Locked-feature upgrade previews and staff role visibility are not decided yet.
+- No CAPTCHA yet on the sign-up email step; it is planned after the production domain is chosen. Rate limits (sign-up email link, website scan) are stored in the database since 0.0.11, keyed by the first `x-forwarded-for` address, so the IP-address limit depends on the host proxy setting that header.
