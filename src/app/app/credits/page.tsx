@@ -6,8 +6,7 @@ import { getCreditSettings } from "@/core/payments/credit-packs";
 import { getBalance } from "@/core/payments/ledger";
 import { formatPrice } from "@/core/plans/price";
 import { buildDeps } from "@/modules/backscreen/deps";
-import { getCreditCost } from "@/core/payments/credit-costs";
-import { LOOP_ACTION } from "@/modules/backscreen/loop";
+import { CREDIT_ACTIONS, getCreditCosts } from "@/core/payments/credit-costs";
 import { buyCreditsAction } from "./actions";
 
 export default async function CreditsPage({ searchParams }: { searchParams: Promise<{ order?: string; paid?: string; error?: string; coupon?: string }> }) {
@@ -16,7 +15,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
   const deps = buildDeps(origin);
   const settings = await getCreditSettings(db, tenant.id, deps.secretsKey);
   const balance = await getBalance(db, tenant.id, session.user.id);
-  const loopCost = await getCreditCost(db, tenant.id, deps.secretsKey, LOOP_ACTION);
+  const costs = await getCreditCosts(db, tenant.id, deps.secretsKey);
   const [pending] = q.order
     ? await db.select().from(orders).where(and(eq(orders.id, q.order), eq(orders.tenantId, tenant.id), eq(orders.userId, session.user.id), eq(orders.kind, "credits"), eq(orders.status, "pending"))).limit(1)
     : [];
@@ -31,7 +30,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
       <section className="rounded-lg border border-neutral-200 p-4">
         <p className="text-sm text-neutral-500">Your balance</p>
         <p className="text-3xl font-semibold">{balance}</p>
-        <p className="mt-1 text-sm text-neutral-600">A loop video costs {loopCost} credits. Credits do not expire.</p>
+        <p className="mt-1 text-sm text-neutral-600">Credits do not expire. What things cost: {CREDIT_ACTIONS.map((a) => `${a.module}, ${a.label}: ${costs[a.key] ?? a.defaultCost} credits`).join("; ")}. Crop is free.</p>
       </section>
 
       {pending ? (

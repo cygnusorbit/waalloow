@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import { isMaster } from "../auth/master.ts";
-import { account, bsProjects, creditLedger, emailOptins, orders, session, staffMembers, tenantUsers, twoFactor, user, userSubscriptions, workspaceBrandKits, workspaceInvites, workspaceMembers, workspaces } from "../db/schema.ts";
+import { account, bsProjects, creditLedger, csAssets, emailOptins, orders, session, staffMembers, tenantUsers, twoFactor, user, userSubscriptions, workspaceBrandKits, workspaceInvites, workspaceMembers, workspaces } from "../db/schema.ts";
 import { scoped } from "../db/scoped.ts";
 import type { TenantStorage } from "../storage/local.ts";
 
@@ -25,6 +25,7 @@ export const exportUserData = async (db: Db, tenantId: string, userId: string) =
     exportedAt: new Date().toISOString(),
     profile: u,
     backdrops: await s.select(bsProjects, eq(bsProjects.userId, userId)),
+    creativeStudioFiles: await s.select(csAssets, eq(csAssets.userId, userId)),
     credits: await s.select(creditLedger, eq(creditLedger.userId, userId)),
     orders: await s.select(orders, eq(orders.userId, userId)),
     subscriptions: await s.select(userSubscriptions, eq(userSubscriptions.userId, userId)),
@@ -45,6 +46,8 @@ export const deleteAccount = async (db: Db, storage: TenantStorage, tenantId: st
   const projects = await s.select(bsProjects, eq(bsProjects.userId, userId));
   for (const p of projects) await storage.removeFolder(tenantId, `bs/${p.id}`);
   await s.remove(bsProjects, eq(bsProjects.userId, userId));
+  for (const a of await s.select(csAssets, eq(csAssets.userId, userId))) await storage.removeFolder(tenantId, `cs/${a.id}`);
+  await s.remove(csAssets, eq(csAssets.userId, userId));
   await s.remove(creditLedger, eq(creditLedger.userId, userId));
   await s.remove(userSubscriptions, eq(userSubscriptions.userId, userId));
   await s.update(emailOptins, { userId: null, optedOutAt: new Date() }, eq(emailOptins.email, u.email.toLowerCase()));
@@ -52,6 +55,8 @@ export const deleteAccount = async (db: Db, storage: TenantStorage, tenantId: st
   const mine = await s.select(workspaces, eq(workspaces.ownerUserId, userId));
   for (const w of mine) {
     await storage.removeFolder(tenantId, `brand/${w.id}`);
+    for (const a of await s.select(csAssets, eq(csAssets.workspaceId, w.id))) await storage.removeFolder(tenantId, `cs/${a.id}`);
+    await s.remove(csAssets, eq(csAssets.workspaceId, w.id));
     await s.remove(workspaceInvites, eq(workspaceInvites.workspaceId, w.id));
     await s.remove(workspaceBrandKits, eq(workspaceBrandKits.workspaceId, w.id));
     await s.remove(workspaceMembers, eq(workspaceMembers.workspaceId, w.id));

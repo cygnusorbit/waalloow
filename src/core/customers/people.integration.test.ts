@@ -92,14 +92,14 @@ test("customers, roles, suspension, credit costs, export and delete", { skip: !u
     assert.equal((await listCustomers(db, t, { roles: ["owner"] })).length, 1);
 
     // credit costs
-    assert.deepEqual(await getCreditCosts(db, t, key), { "backscreen.loop": 5 }, "default when nothing is saved");
+    assert.deepEqual(await getCreditCosts(db, t, key), Object.fromEntries(CREDIT_ACTIONS.map((x) => [x.key, x.defaultCost])), "default when nothing is saved");
     await saveCreditCosts(db, t, { "backscreen.loop": 8 }, key);
     assert.equal(await getCreditCost(db, t, key, "backscreen.loop"), 8);
     assert.equal(await getCreditCost(db, other, key, "backscreen.loop"), 5, "another tenant keeps the default");
     await db.update(s.tenantConfig).set({ value: JSON.stringify({ "backscreen.loop": -4 }) }).where(eq(s.tenantConfig.tenantId, t));
     assert.equal(await getCreditCost(db, t, key, "backscreen.loop"), 5, "a damaged saved value falls back to the default");
     assert.match(await msg(getCreditCost(db, t, key, "nope")), /Unknown/);
-    assert.equal(CREDIT_ACTIONS.length, 1);
+    assert.equal(CREDIT_ACTIONS.length, 4);
 
     // profile, export, delete
     assert.equal(await updateDisplayName(db, alice, "  Alice   B  "), "Alice B");

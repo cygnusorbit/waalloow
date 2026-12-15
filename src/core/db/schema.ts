@@ -735,3 +735,27 @@ export const staffMembers = mysqlTable(
   },
   (t) => [uniqueIndex("staff_members_uq").on(t.tenantId, t.userId)],
 );
+
+/* ---------------------------------------------------------------------------
+ * Stage 7: CreativeStudio batch A
+ * ------------------------------------------------------------------------- */
+/** One file in My Files: an upload or a result of a tool. A result points at its source through parent_id (each edit is a new version). */
+export const csAssets = mysqlTable(
+  "cs_assets",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    workspaceId: workspaceId(),
+    userId: varchar("user_id", { length: 191 }).notNull(),
+    kind: mysqlEnum("kind", ["upload", "generated"]).notNull(),
+    tool: varchar("tool", { length: 32 }),
+    name: varchar("name", { length: 120 }).notNull(),
+    parentId: varchar("parent_id", { length: 36 }),
+    mime: varchar("mime", { length: 64 }).notNull(),
+    width: int("width"),
+    height: int("height"),
+    bytes: int("bytes").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("cs_assets_ws_idx").on(t.tenantId, t.workspaceId, t.createdAt), index("cs_assets_user_idx").on(t.tenantId, t.userId)],
+);

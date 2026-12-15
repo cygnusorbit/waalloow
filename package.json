@@ -1,6 +1,6 @@
 {
   "name": "waalloow",
-  "version": "0.0.19",
+  "version": "0.0.20",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -23,6 +23,7 @@
     "@puckeditor/core": "^0.24.3",
     "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
+    "imagetracerjs": "^1.2.6",
     "mysql2": "^3.26.6",
     "next": "16.5.1",
     "nodemailer": "^10.6.7",
