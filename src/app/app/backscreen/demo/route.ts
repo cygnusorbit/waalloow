@@ -1,4 +1,5 @@
 import { requireCustomer } from "@/core/auth/request-context";
+import { AiBudgetError, metered, resolveImageProvider } from "@/core/ai/usage";
 import { toExportJpeg } from "@/core/imaging/export";
 import { buildDeps } from "@/modules/backscreen/deps";
 import { STYLES, validateInput } from "@/modules/backscreen/service";
@@ -17,7 +18,13 @@ export async function GET(req: Request) {
   let png = await deps.storage.get(tenant.id, key);
   if (!png) {
     const input = validateInput({ brandName: "Demo", brandColor: "#4a6fa5", style });
-    png = await deps.provider.generateBackdrop({ ...input, width: 1920, height: 1080 });
+    const provider = await resolveImageProvider(deps.db, tenant.id, deps.secretsKey, deps.provider);
+    try {
+      png = await metered(deps.db, { tenantId: tenant.id, module: "backscreen", action: "image", provider: provider.key, key: deps.secretsKey }, () => provider.generateBackdrop({ ...input, width: 1920, height: 1080 }));
+    } catch (e) {
+      if (e instanceof AiBudgetError) return new Response(e.message, { status: 503 });
+      throw e;
+    }
     await deps.storage.put(tenant.id, key, png);
   }
   if (q.get("download") === "1") {

@@ -21,6 +21,9 @@ export const registerImageProvider = (p: ImageProvider) => {
   registry.set(p.key, p);
 };
 
+/** Keys of the providers this server has. */
+export const listImageProviders = (): string[] => [...registry.keys()].sort();
+
 export const getImageProvider = (key = process.env.AI_IMAGE_PROVIDER ?? "mock"): ImageProvider => {
   const p = registry.get(key);
   if (!p) throw new Error(`No image provider registered as "${key}"`);

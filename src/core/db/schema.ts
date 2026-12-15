@@ -275,6 +275,37 @@ export const coupons = mysqlTable(
   (t) => [uniqueIndex("coupons_code_uq").on(t.tenantId, t.code)],
 );
 
+/** One row per AI call (generation, loop video, assistant answer). `cost` is in minor units of `currency`; failed calls cost 0. */
+export const aiUsage = mysqlTable(
+  "ai_usage",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    module: varchar("module", { length: 40 }).notNull(),
+    action: varchar("action", { length: 20 }).notNull(),
+    provider: varchar("provider", { length: 40 }).notNull(),
+    status: mysqlEnum("status", ["ok", "failed"]).notNull(),
+    cost: int("cost").notNull().default(0),
+    currency: varchar("currency", { length: 3 }).notNull().default("USD"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ai_usage_tenant_time_idx").on(t.tenantId, t.createdAt)],
+);
+
+/** Addresses that must not be emailed: bounced, complained, or added by hand. Marketing skips every row; transactional mail skips bounce and complaint. */
+export const emailSuppressions = mysqlTable(
+  "email_suppressions",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    email: varchar("email", { length: 191 }).notNull(),
+    reason: mysqlEnum("reason", ["bounce", "complaint", "manual"]).notNull(),
+    note: varchar("note", { length: 191 }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("email_suppressions_uq").on(t.tenantId, t.email)],
+);
+
 /** Old address to new address (SEO and redirects). `fromPath` starts with a slash and has no query. */
 export const redirects = mysqlTable(
   "redirects",

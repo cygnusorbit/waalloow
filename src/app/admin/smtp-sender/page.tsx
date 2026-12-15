@@ -1,3 +1,4 @@
+import { DomainCheckForm } from "@/components/email-admin-forms";
 import { GmailConnectForm } from "@/components/gmail-connect-form";
 import { SmtpSenderForm } from "@/components/smtp-sender-form";
 import { requireMaster } from "@/core/auth/require-master";
@@ -53,6 +54,9 @@ export default async function SmtpSenderPage({ searchParams }: { searchParams: P
           fromAddress: saved?.fromAddress ?? "",
         }}
       />
+      <h2 className="pt-4 text-lg font-semibold">Check domain</h2>
+      <p className="max-w-xl text-sm text-neutral-600">Looks up the SPF, DKIM and DMARC records of your sending domain. These records help your email reach the inbox instead of spam. Nothing is changed.</p>
+      <DomainCheckForm domain={(saved?.fromAddress ?? google?.address ?? "").split("@")[1] ?? ""} />
       <h2 className="pt-4 text-lg font-semibold">Connect to Gmail</h2>
       {message ? <p role={message.ok ? "status" : "alert"} className={`max-w-xl text-sm ${message.ok ? "text-green-700" : "text-red-600"}`}>{message.text}</p> : null}
       <GmailConnectForm clientId={google?.clientId ?? ""} hasSecret={Boolean(google?.clientSecret)} address={google?.address ?? ""} redirectUri={oauthRedirectUri(origin)} />

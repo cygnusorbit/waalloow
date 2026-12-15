@@ -1,4 +1,5 @@
 "use server";
+import { AiBudgetError, metered } from "../../core/ai/usage.ts";
 import { requireCustomer } from "../../core/auth/request-context.ts";
 import { buildDeps } from "./deps.ts";
 import { getCallApp } from "./guide.ts";
@@ -20,8 +21,13 @@ export async function askAssistantAction(projectId: string, _prev: AssistState, 
   const deps = buildDeps(origin);
   if (!deps.assistant) return { error: "The assistant is not switched on yet. The steps above cover the common setups." };
   try {
-    return { answer: await deps.assistant.answer({ question, app: getCallApp(String(form.get("app") ?? "")).name, brandName: project.brandName }) };
-  } catch {
+    const assistant = deps.assistant;
+    const answer = await metered(db, { tenantId: tenant.id, module: "backscreen", action: "assistant", provider: assistant.key, key: deps.secretsKey }, () =>
+      assistant.answer({ question, app: getCallApp(String(form.get("app") ?? "")).name, brandName: project.brandName }),
+    );
+    return { answer };
+  } catch (e) {
+    if (e instanceof AiBudgetError) return { error: "The assistant is paused for now. The steps above cover the common setups." };
     return { error: "The assistant could not answer right now. Please try again." };
   }
 }

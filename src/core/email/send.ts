@@ -1,4 +1,5 @@
 import nodemailer, { type Transporter } from "nodemailer";
+import { renderTemplate, type Template } from "./templates.ts";
 
 export type SmtpConfig = { host: string; port: number; secure?: boolean; user?: string; pass?: string; from: string };
 
@@ -39,20 +40,22 @@ export const createMailer = (cfg: SmtpConfig): Mailer => {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 
 /** Customer receives this once their backdrop is paid. Only a link to the signed-in page: no file attached. */
-export const composeDeliveryEmail = (args: { to: string; brandName: string; projectUrl: string }): Mail => ({
+export const composeDeliveryEmail = (args: { to: string; brandName: string; projectUrl: string; template?: Template }): Mail =>
+  args.template ? renderTemplate(args.template, { link: args.projectUrl, brandName: args.brandName }, args.to) : {
   to: args.to,
   subject: `Your ${args.brandName} backdrop is ready`,
   text: `Your backdrop for ${args.brandName} is ready.\n\nSign in and download it here:\n${args.projectUrl}\n`,
   html: `<p>Your backdrop for <strong>${esc(args.brandName)}</strong> is ready.</p><p><a href="${esc(args.projectUrl)}">Sign in and download it</a></p>`,
-});
+};
 
 /** The sign-in / sign-up link. One use, short life. */
-export const composeMagicLinkEmail = (args: { to: string; url: string; minutes: number }): Mail => ({
+export const composeMagicLinkEmail = (args: { to: string; url: string; minutes: number; template?: Template }): Mail =>
+  args.template ? renderTemplate(args.template, { link: args.url, minutes: String(args.minutes) }, args.to) : {
   to: args.to,
   subject: "Your sign-in link",
   text: `Use this link to sign in. It works once and expires in ${args.minutes} minutes.\n\n${args.url}\n\nIf you did not ask for it, you can ignore this email.\n`,
   html: `<p>Use this link to sign in. It works once and expires in ${args.minutes} minutes.</p><p><a href="${esc(args.url)}">Sign in</a></p><p style="color:#666">If you did not ask for it, you can ignore this email.</p>`,
-});
+};
 
 /**
  * Marketing mail must carry a working unsubscribe: a visible link plus the List-Unsubscribe headers that

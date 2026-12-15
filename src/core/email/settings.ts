@@ -1,6 +1,7 @@
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import { getTenantConfig, setTenantConfig } from "../config/tenant-config.ts";
 import { getPlatformTenantId } from "../tenancy/platform.ts";
+import { withSuppression } from "./suppression.ts";
 import { createGmailMailer, getGoogleSettings, isGoogleConnected } from "./google.ts";
 import { createMailer, smtpFromEnv, type Mail, type Mailer, type SmtpConfig } from "./send.ts";
 
@@ -87,7 +88,7 @@ export const resolveSmtpWithSource = async (
  * The mailer to send with. At each level (this tenant, then the platform) a connected Gmail account wins over saved SMTP settings;
  * the SMTP_* environment variables come last.
  */
-export const resolveMailerWithSource = async (
+const resolveRaw = async (
   db: Db,
   tenantId: string | null,
   key: Buffer,
@@ -110,6 +111,12 @@ export const resolveMailerWithSource = async (
   }
   const fromEnv = smtpFromEnv(opts.env ?? process.env);
   return fromEnv ? { mailer: createMailer(fromEnv), source: "environment" } : { mailer: null, source: "none" };
+};
+
+/** The mailer to send with, wrapped so suppressed addresses are skipped and permanent bounces are recorded for that tenant. */
+export const resolveMailerWithSource = async (db: Db, tenantId: string | null, key: Buffer, opts: Parameters<typeof resolveRaw>[3] = {}): Promise<{ mailer: Mailer | null; source: EmailSource }> => {
+  const r = await resolveRaw(db, tenantId, key, opts);
+  return r.mailer && tenantId ? { mailer: withSuppression(r.mailer, db, tenantId), source: r.source } : r;
 };
 
 export const resolveMailer = async (db: Db, tenantId: string | null, key: Buffer): Promise<Mailer | null> => (await resolveMailerWithSource(db, tenantId, key)).mailer;

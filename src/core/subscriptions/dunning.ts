@@ -1,10 +1,12 @@
 import type { Mail } from "../email/send.ts";
+import { renderTemplate, type Template } from "../email/templates.ts";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 
 /** Sent once when a renewal payment fails. Links to the signed-in page where the card is fixed. */
-export const composePaymentFailedEmail = (args: { to: string; siteName: string; planUrl: string; graceUntil: Date; planName: string }): Mail => {
+export const composePaymentFailedEmail = (args: { to: string; siteName: string; planUrl: string; graceUntil: Date; planName: string; template?: Template }): Mail => {
   const day = args.graceUntil.toISOString().slice(0, 10);
+  if (args.template) return renderTemplate(args.template, { link: args.planUrl, siteName: args.siteName, planName: args.planName, graceDate: day }, args.to);
   return {
     to: args.to,
     subject: `Your ${args.siteName} payment did not go through`,

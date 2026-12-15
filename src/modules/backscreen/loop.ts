@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, count, eq } from "drizzle-orm";
+import { AiBudgetError, assertAiBudget, metered } from "../../core/ai/usage.ts";
 import { writeAudit } from "../../core/audit/log.ts";
 import { creditLedger } from "../../core/db/schema.ts";
 import { DEFAULT_LOOP_CREDIT_COST, getCreditCost } from "../../core/payments/credit-costs.ts";
@@ -38,6 +39,12 @@ export const createLoop = async (deps: Deps, args: { tenantId: string; userId: s
   const refunds = (
     await db.select({ n: count() }).from(creditLedger).where(and(eq(creditLedger.tenantId, args.tenantId), eq(creditLedger.refType, "loop-refund"), eq(creditLedger.refId, p.id)))
   )[0]?.n ?? 0;
+  try {
+    await assertAiBudget(db, args.tenantId, "loop", deps.secretsKey);
+  } catch (e) {
+    if (e instanceof AiBudgetError) throw new BackscreenError("limit", e.message);
+    throw e;
+  }
   const cost = await getCreditCost(db, args.tenantId, deps.secretsKey, LOOP_ACTION);
   const entry = { tenantId: args.tenantId, userId: args.userId, reason: "loop_video", refType: "loop", refId: p.id };
   try {
@@ -51,7 +58,8 @@ export const createLoop = async (deps: Deps, args: { tenantId: string; userId: s
   try {
     const image = await loadFinalImage(deps, args.tenantId, p.id);
     if (!image) throw new Error("The full-quality backdrop is missing.");
-    const video = await deps.loop.generateLoop({ image, brandName: p.brandName, seconds: LOOP_SECONDS });
+    const loop = deps.loop;
+    const video = await metered(db, { tenantId: args.tenantId, module: "backscreen", action: "loop", provider: loop.key, key: deps.secretsKey }, () => loop.generateLoop({ image, brandName: p.brandName, seconds: LOOP_SECONDS }));
     await storage.put(args.tenantId, loopKey(p.id), video);
   } catch {
     await addCredits(db, { tenantId: args.tenantId, userId: args.userId, reason: "loop_refund", refType: "loop-refund", refId: p.id, amount: cost, idempotencyKey: `loop-refund:${p.id}:${randomUUID()}` });

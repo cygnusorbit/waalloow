@@ -3,6 +3,7 @@ import { and, count, desc, eq, gte } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import type { Assistant, LoopProvider } from "../../core/ai/mcp-extras.ts";
 import type { ImageProvider } from "../../core/ai/image-provider.ts";
+import { AiBudgetError, metered, resolveImageProvider } from "../../core/ai/usage.ts";
 import { makeWatermarkedSample } from "../../core/ai/watermark.ts";
 import { compositeLogo } from "../../core/imaging/compositor.ts";
 import { toExportJpeg } from "../../core/imaging/export.ts";
@@ -13,6 +14,7 @@ import { bsProjects, orders, payments, user } from "../../core/db/schema.ts";
 import { scoped } from "../../core/db/scoped.ts";
 import { getUserPlan, limitFor } from "../../core/subscriptions/service.ts";
 import { composeDeliveryEmail, type Mailer } from "../../core/email/send.ts";
+import { loadTemplate } from "../../core/email/templates.ts";
 import { computeTotals, type TaxMode } from "../../core/payments/money.ts";
 import { fulfillCreditOrder } from "../../core/payments/credit-packs.ts";
 import { issueInvoice } from "../../core/billing/invoices.ts";
@@ -111,7 +113,14 @@ export const createProjectWithSample = async (deps: Deps, args: { tenantId: stri
   if (Number(recent?.n ?? 0) >= allowed) throw new BackscreenError("limit", `You can create ${allowed} samples a day on your plan. Try again tomorrow, or upgrade for more.`);
 
   // The AI draws an empty wall; our compositor places the logo, so the logo is never redrawn or misspelt.
-  const scene = await deps.provider.generateBackdrop({ ...input, width: 1920, height: 1080 });
+  const provider = await resolveImageProvider(deps.db, args.tenantId, deps.secretsKey, deps.provider);
+  let scene: Buffer;
+  try {
+    scene = await metered(deps.db, { tenantId: args.tenantId, module: "backscreen", action: "image", provider: provider.key, key: deps.secretsKey }, () => provider.generateBackdrop({ ...input, width: 1920, height: 1080 }));
+  } catch (e) {
+    if (e instanceof AiBudgetError) throw new BackscreenError("limit", e.message);
+    throw e;
+  }
   const logoPng = args.logo ? await cleanLogo(args.logo) : await makeWordmark(input.brandName);
   const { image } = await compositeLogo(scene, logoPng, { wallColor: input.brandColor });
   const finalJpg = await toExportJpeg(image);
@@ -271,7 +280,7 @@ export const markOrderPaid = async (deps: Deps, args: { tenantId: string; orderI
   }
   if (row && mailer) {
     try {
-      await mailer.send(composeDeliveryEmail({ to: row.email, brandName: row.brandName, projectUrl: `${deps.baseUrl}/app/backscreen/${row.projectId}` }));
+      await mailer.send(composeDeliveryEmail({ to: row.email, brandName: row.brandName, projectUrl: `${deps.baseUrl}/app/backscreen/${row.projectId}`, template: await loadTemplate(deps.db, args.tenantId, "delivery", deps.secretsKey) }));
       emailSent = true;
     } catch (e) {
       console.error("delivery email failed", e);
