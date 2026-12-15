@@ -3,6 +3,7 @@ import { and, eq, gte, lt, sql } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import { getTenantConfig, setTenantConfig } from "../config/tenant-config.ts";
 import { aiUsage } from "../db/schema.ts";
+import { maintenanceNotice } from "../ops/ops.ts";
 import { getGeneralSettings } from "../settings/platform-settings.ts";
 import { scoped } from "../db/scoped.ts";
 import { decimalsFor } from "../plans/price.ts";
@@ -85,6 +86,9 @@ export const AI_BUDGET_MESSAGE = "This feature is paused for now. Please try aga
 
 /** Throws AiBudgetError when one more call would pass the monthly budget. Does nothing when no budget is set. */
 export const assertAiBudget = async (db: Db, tenantId: string, action: AiAction, key: Buffer, now = new Date()): Promise<AiSettings> => {
+  // While maintenance is on, no AI call is made (it would cost money for a site nobody can use).
+  const notice = await maintenanceNotice(db, tenantId, key);
+  if (notice) throw new AiBudgetError(notice);
   const s = await getAiSettings(db, tenantId, key);
   if (s.monthlyBudget > 0 && (await monthSpend(db, tenantId, now)) + s.costs[action] > s.monthlyBudget) throw new AiBudgetError(AI_BUDGET_MESSAGE);
   return s;

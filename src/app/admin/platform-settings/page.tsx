@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { OperationsForm } from "@/components/ops-forms";
 import { CaptchaForm, GeneralForm, LegalForm, LimitsForm } from "@/components/platform-settings-forms";
+import { getOps } from "@/core/ops/ops";
 import { requireMaster } from "@/core/auth/require-master";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { parseSecretsKey } from "@/core/crypto/secrets";
@@ -29,6 +31,7 @@ export default async function PlatformSettingsPage() {
     getCaptchaSettings(db, tenant.id, key),
     listDomains(db, tenant.id),
   ]);
+  const ops = await getOps(db, tenant.id, key);
   const h2 = "text-lg font-semibold";
   return (
     <div className="space-y-10">
@@ -55,6 +58,12 @@ export default async function PlatformSettingsPage() {
         <h3 className="pt-4 font-medium">CAPTCHA</h3>
         <p className="max-w-xl text-sm text-neutral-600">The keys are stored encrypted. CAPTCHA is not switched on yet: it will be checked at the sign-up email step once the final domain is chosen, because the keys are tied to the site address.</p>
         <CaptchaForm provider={captcha?.provider ?? "none"} siteKey={captcha?.siteKey ?? ""} hasSecret={Boolean(captcha?.secretKey)} />
+      </section>
+
+      <section className="space-y-3">
+        <h2 className={h2}>Storage, retention and free tries</h2>
+        <p className="max-w-xl text-sm text-neutral-600">Files are kept on the server&apos;s disk (the folder set by STORAGE_DIR). It is not changed here.</p>
+        <OperationsForm retentionDays={ops.retentionDays} freeTries={ops.freeTries} />
       </section>
 
       <section className="space-y-3">

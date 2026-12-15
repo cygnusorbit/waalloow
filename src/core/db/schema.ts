@@ -320,6 +320,78 @@ export const redirects = mysqlTable(
   (t) => [uniqueIndex("redirects_from_uq").on(t.tenantId, t.fromPath)],
 );
 
+/** Outgoing webhook endpoints. The signing secret is stored encrypted and shown once, when the endpoint is added. */
+export const webhookEndpoints = mysqlTable(
+  "webhook_endpoints",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    url: varchar("url", { length: 500 }).notNull(),
+    events: varchar("events", { length: 300 }).notNull(),
+    secret: text("secret").notNull(),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [index("webhook_endpoints_tenant_idx").on(t.tenantId)],
+);
+
+/** One row per event per endpoint: the delivery log and the retry queue in one. */
+export const webhookDeliveries = mysqlTable(
+  "webhook_deliveries",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    endpointId: varchar("endpoint_id", { length: 36 }).notNull(),
+    event: varchar("event", { length: 60 }).notNull(),
+    payload: text("payload").notNull(),
+    status: mysqlEnum("status", ["pending", "ok", "failed"]).notNull().default("pending"),
+    attempts: int("attempts").notNull().default(0),
+    nextAttemptAt: timestamp("next_attempt_at", { mode: "date" }).notNull().defaultNow(),
+    lastStatus: int("last_status"),
+    lastError: varchar("last_error", { length: 191 }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("webhook_deliveries_due_idx").on(t.status, t.nextAttemptAt), index("webhook_deliveries_tenant_idx").on(t.tenantId, t.createdAt)],
+);
+
+/** API keys. Only a hash is stored; the key itself is shown once. Owned by a tenant or workspace (plan 3a item 13). */
+export const apiKeys = mysqlTable(
+  "api_keys",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    ownerType: mysqlEnum("owner_type", ["tenant", "workspace"]).notNull().default("tenant"),
+    ownerId: varchar("owner_id", { length: 36 }).notNull(),
+    name: varchar("name", { length: 80 }).notNull(),
+    prefix: varchar("prefix", { length: 12 }).notNull(),
+    keyHash: varchar("key_hash", { length: 64 }).notNull(),
+    scopes: varchar("scopes", { length: 200 }).notNull(),
+    revokedAt: timestamp("revoked_at", { mode: "date" }),
+    lastUsedAt: timestamp("last_used_at", { mode: "date" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("api_keys_hash_uq").on(t.keyHash), index("api_keys_tenant_idx").on(t.tenantId)],
+);
+
+/** Background jobs for the job queue (run by the runner route or "Run now"). */
+export const jobs = mysqlTable(
+  "jobs",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    type: varchar("type", { length: 40 }).notNull(),
+    payload: text("payload"),
+    status: mysqlEnum("status", ["queued", "running", "done", "failed", "cancelled"]).notNull().default("queued"),
+    tries: int("tries").notNull().default(0),
+    maxTries: int("max_tries").notNull().default(3),
+    runAfter: timestamp("run_after", { mode: "date" }).notNull().defaultNow(),
+    lastError: varchar("last_error", { length: 191 }),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow().onUpdateNow(),
+  },
+  (t) => [index("jobs_due_idx").on(t.status, t.runAfter), index("jobs_tenant_idx").on(t.tenantId, t.createdAt)],
+);
+
 /** Master/parent switch per tenant and module. A missing row means "follow the plan". */
 export const tenantModules = mysqlTable(
   "tenant_modules",

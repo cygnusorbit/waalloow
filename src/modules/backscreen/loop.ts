@@ -5,6 +5,7 @@ import { writeAudit } from "../../core/audit/log.ts";
 import { creditLedger } from "../../core/db/schema.ts";
 import { DEFAULT_LOOP_CREDIT_COST, getCreditCost } from "../../core/payments/credit-costs.ts";
 import { addCredits, getBalance, InsufficientCreditsError, spendCredits } from "../../core/payments/ledger.ts";
+import { isFlagOn } from "../../core/ops/ops.ts";
 import { BackscreenError, getOwnedProject, loadFinalImage, type Deps } from "./service.ts";
 
 /** What a loop video costs when the Master has not changed it (Credits page, "Credit costs"). The charge reads the saved cost. */
@@ -33,7 +34,7 @@ export const createLoop = async (deps: Deps, args: { tenantId: string; userId: s
   const { db, storage } = deps;
   const p = await getOwnedProject(db, args.tenantId, args.userId, args.projectId);
   if (p.status !== "purchased") throw new BackscreenError("not_purchased", "Buy this backdrop before adding a loop.");
-  if (!deps.loop) throw new BackscreenError("invalid_input", "Loop videos are not switched on yet.");
+  if (!deps.loop || !(await isFlagOn(db, args.tenantId, "loop_videos", deps.secretsKey))) throw new BackscreenError("invalid_input", "Loop videos are not switched on yet.");
   if (await hasLoop(deps, args.tenantId, p.id)) return;
 
   const refunds = (

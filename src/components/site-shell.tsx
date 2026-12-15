@@ -2,7 +2,9 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { CookieNotice } from "@/components/cookie-notice";
 import { getRequestTenant } from "@/core/auth/request-context";
+import { parseSecretsKey } from "@/core/crypto/secrets";
 import { getDb } from "@/core/db/client";
+import { maintenanceNotice } from "@/core/ops/ops";
 import { getGeneralSettings, getLegalSettings } from "@/core/settings/platform-settings";
 import { getBrandFlags } from "@/core/site/brand";
 import { getThemeChoice } from "@/core/themes/service";
@@ -15,6 +17,7 @@ async function Frame({ children }: { children: ReactNode }) {
   const siteName = general.businessName || tenant.name;
   const legal = await getLegalSettings(getDb(), tenant.id);
   const brand = await getBrandFlags(getDb(), tenant.id);
+  const maintenance = await maintenanceNotice(getDb(), tenant.id, parseSecretsKey(process.env.SECRETS_KEY));
   return (
     <div style={style} className="flex min-h-screen flex-col bg-(--page-bg) text-neutral-900">
       <header className="border-b border-neutral-200 bg-(--surface)">
@@ -33,6 +36,9 @@ async function Frame({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </header>
+      {maintenance ? (
+        <div role="alert" className="border-b border-red-300 bg-red-50 px-6 py-2 text-center text-sm text-red-900">{maintenance}</div>
+      ) : null}
       <main className="flex-1">{children}</main>
       <CookieNotice />
       <footer className="border-t border-neutral-200 bg-(--surface)">

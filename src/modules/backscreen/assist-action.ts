@@ -1,5 +1,6 @@
 "use server";
 import { AiBudgetError, metered } from "../../core/ai/usage.ts";
+import { isFlagOn } from "../../core/ops/ops.ts";
 import { requireCustomer } from "../../core/auth/request-context.ts";
 import { buildDeps } from "./deps.ts";
 import { getCallApp } from "./guide.ts";
@@ -19,7 +20,7 @@ export async function askAssistantAction(projectId: string, _prev: AssistState, 
     throw e;
   }
   const deps = buildDeps(origin);
-  if (!deps.assistant) return { error: "The assistant is not switched on yet. The steps above cover the common setups." };
+  if (!deps.assistant || !(await isFlagOn(db, tenant.id, "setup_assistant", deps.secretsKey))) return { error: "The assistant is not switched on yet. The steps above cover the common setups." };
   try {
     const assistant = deps.assistant;
     const answer = await metered(db, { tenantId: tenant.id, module: "backscreen", action: "assistant", provider: assistant.key, key: deps.secretsKey }, () =>

@@ -10,7 +10,7 @@ import { plans } from "@/core/db/schema";
 import { getCreditSettings } from "@/core/payments/credit-packs";
 import { formatPrice } from "@/core/plans/price";
 import { DEFAULT_SETTINGS } from "@/modules/backscreen/service";
-import { SAMPLES_PER_DAY } from "@/modules/backscreen/service";
+import { getOps } from "@/core/ops/ops";
 
 export const metadata = { title: "Pricing" };
 
@@ -23,6 +23,7 @@ async function Pricing() {
   const stored = await getTenantConfig<{ price?: { amount: number; currency: string } }>(db, tenant.id, "backscreen", key);
   const price = { ...DEFAULT_SETTINGS.price, ...stored?.price };
   const credits = await getCreditSettings(db, tenant.id, key);
+  const freeTries = (await getOps(db, tenant.id, key)).freeTries;
   const paidPlans = (await db.select().from(plans).where(eq(plans.status, "active"))).filter((p) => p.priceAmount > 0).sort((a, b) => a.sortOrder - b.sortOrder);
   return (
     <SiteShell>
@@ -35,7 +36,7 @@ async function Pricing() {
             <h2 className="text-lg font-semibold">Free</h2>
             <p className="mt-1 text-3xl font-semibold">{formatPrice(0, price.currency)}</p>
             <ul className="mt-4 space-y-2 text-sm text-neutral-700">
-              <li>Up to {SAMPLES_PER_DAY} watermarked samples a day</li>
+              <li>Up to {freeTries} watermarked samples a day</li>
               <li>Live camera preview</li>
               <li>Free plain backgrounds</li>
             </ul>

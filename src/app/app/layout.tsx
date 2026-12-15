@@ -12,6 +12,8 @@ import { getBalance } from "@/core/payments/ledger";
 import { getThemeChoice } from "@/core/themes/service";
 import { themeVars } from "@/core/themes/themes";
 import { getNotice } from "@/core/notice/notice";
+import { maintenanceNotice } from "@/core/ops/ops";
+import { parseSecretsKey } from "@/core/crypto/secrets";
 import { modules } from "@/registry";
 
 async function AppFrame({ children }: { children: ReactNode }) {
@@ -21,6 +23,7 @@ async function AppFrame({ children }: { children: ReactNode }) {
   const menu = buildMenu({ manifests: modules, surface: "app", entitlements, order });
   const master = await isMaster(db, session.user.id);
   const notice = await getNotice(db, tenant.id);
+  const maintenance = await maintenanceNotice(db, tenant.id, parseSecretsKey(process.env.SECRETS_KEY));
   const themeStyle = themeVars(await getThemeChoice(db, tenant.id)) as React.CSSProperties;
   const credits = await getBalance(db, tenant.id, session.user.id);
   const viewingAs = (session.session as { impersonatedBy?: string | null }).impersonatedBy ? session.user.email : null;
@@ -66,7 +69,12 @@ async function AppFrame({ children }: { children: ReactNode }) {
             {notice.href && notice.linkLabel ? <a href={notice.href} className="font-medium underline">{notice.linkLabel}</a> : null}
           </div>
         ) : null}
-        <div className="p-6">{children}</div>
+        {maintenance ? (
+          <div role="alert" className="border-b border-red-300 bg-red-50 px-6 py-2 text-sm text-red-900">
+            {master ? `Maintenance is on. Customers see: ${maintenance}` : maintenance}
+          </div>
+        ) : null}
+        <div className="p-6">{maintenance && !master ? <p className="text-sm text-neutral-700">The site is paused for maintenance. Please check back soon.</p> : children}</div>
       </div>
     </div>
   );

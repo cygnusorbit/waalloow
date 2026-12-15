@@ -85,6 +85,13 @@
       "when": 1797355667653,
       "tag": "0011_stage3_ai_email",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "5",
+      "when": 1797357191434,
+      "tag": "0012_stage4_developer_system",
+      "breakpoints": true
     }
   ]
 }

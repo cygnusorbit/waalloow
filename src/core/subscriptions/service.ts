@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
+import { parseSecretsKey } from "../crypto/secrets.ts";
 import { planEntitlements, plans, userSubscriptions } from "../db/schema.ts";
+import { emitEvent } from "../webhooks/webhooks.ts";
 
 type Db = MySql2Database<Record<string, unknown>>;
 export const FREE_PLAN_KEY = "free";
@@ -50,6 +52,7 @@ export const assignPlan = async (
 ): Promise<void> => {
   const [plan] = await db.select().from(plans).where(eq(plans.id, args.planId)).limit(1);
   if (!plan || plan.status === "retired") throw new Error("That plan is not available.");
+  let renewal = false;
   await db.transaction(async (tx) => {
     if (args.externalId) {
       const [same] = await tx
@@ -59,6 +62,7 @@ export const assignPlan = async (
         .limit(1);
       if (same) {
         await tx.update(userSubscriptions).set({ planId: args.planId, currentPeriodEnd: args.periodEnd ?? same.currentPeriodEnd }).where(eq(userSubscriptions.id, same.id));
+        renewal = same.planId === args.planId;
         return;
       }
     }
@@ -71,6 +75,16 @@ export const assignPlan = async (
       source: args.source, externalId: args.externalId ?? null, customerRef: args.customerRef ?? null, currentPeriodEnd: args.periodEnd ?? null,
     });
   });
+  // Tell outgoing webhooks (never throws). A renewal of the same plan is not a change.
+  if (!renewal) {
+    let key: Buffer | null = null;
+    try {
+      key = parseSecretsKey(process.env.SECRETS_KEY);
+    } catch {
+      key = null;
+    }
+    if (key) await emitEvent(db, args.tenantId, "plan.changed", { userId: args.userId, planId: args.planId, planName: plan.name, source: args.source }, key);
+  }
 };
 
 export const cancelSubscription = async (db: Db, tenantId: string, subscriptionId: string) => {

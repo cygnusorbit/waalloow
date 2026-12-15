@@ -21,6 +21,8 @@ import { issueInvoice } from "../../core/billing/invoices.ts";
 import { pushGhlEvent } from "../../core/ghl/events.ts";
 import type { TenantStorage } from "../../core/storage/local.ts";
 import type { PaymentGateway } from "../../core/payments/types.ts";
+import { getOps } from "../../core/ops/ops.ts";
+import { emitEvent } from "../../core/webhooks/webhooks.ts";
 
 type Db = MySql2Database<Record<string, unknown>>;
 
@@ -109,7 +111,7 @@ export const createProjectWithSample = async (deps: Deps, args: { tenantId: stri
     .select({ n: count() })
     .from(bsProjects)
     .where(and(eq(bsProjects.tenantId, args.tenantId), eq(bsProjects.userId, args.userId), gte(bsProjects.createdAt, since)));
-  const allowed = limitFor(await getUserPlan(deps.db, args.tenantId, args.userId), "bs.samples_per_day", SAMPLES_PER_DAY);
+  const allowed = limitFor(await getUserPlan(deps.db, args.tenantId, args.userId), "bs.samples_per_day", (await getOps(deps.db, args.tenantId, deps.secretsKey)).freeTries);
   if (Number(recent?.n ?? 0) >= allowed) throw new BackscreenError("limit", `You can create ${allowed} samples a day on your plan. Try again tomorrow, or upgrade for more.`);
 
   // The AI draws an empty wall; our compositor places the logo, so the logo is never redrawn or misspelt.
@@ -132,6 +134,7 @@ export const createProjectWithSample = async (deps: Deps, args: { tenantId: stri
   await deps.storage.put(args.tenantId, `bs/${id}/scene.png`, scene);
   await deps.storage.put(args.tenantId, `bs/${id}/logo.png`, logoPng);
   await s.insert(bsProjects, { id, userId: args.userId, ...input, status: "sample_ready" });
+  await emitEvent(deps.db, args.tenantId, "backdrop.created", { projectId: id, userId: args.userId, brandName: input.brandName, style: input.style }, deps.secretsKey);
   return id;
 };
 
@@ -250,6 +253,7 @@ export const markOrderPaid = async (deps: Deps, args: { tenantId: string; orderI
   if (alreadyPaid) return { alreadyPaid: true, emailSent: false };
 
   await writeAudit(deps.db, args.tenantId, { actorId: args.actorId, action: "order.mark_paid", target: args.orderId });
+  await emitEvent(deps.db, args.tenantId, "order.paid", { orderId: args.orderId }, deps.secretsKey);
 
   // Tell GoHighLevel about the sale (only for people with a confirmed opt-in; never throws).
   const [buyer] = await deps.db
