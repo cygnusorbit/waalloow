@@ -12,8 +12,14 @@ import { getBalance } from "@/core/payments/ledger";
 import { getThemeChoice } from "@/core/themes/service";
 import { themeVars } from "@/core/themes/themes";
 import { getNotice } from "@/core/notice/notice";
+import { pickNotification } from "@/core/engage/notifications";
+import { dismissNotificationAction } from "@/core/engage/stage5-actions";
+import { getUserPlan } from "@/core/subscriptions/service";
 import { maintenanceNotice } from "@/core/ops/ops";
 import { parseSecretsKey } from "@/core/crypto/secrets";
+import { currentWorkspace } from "@/core/workspaces/current";
+import { teamState } from "@/core/workspaces/gate";
+import { switchWorkspaceAction } from "@/core/workspaces/actions";
 import { modules } from "@/registry";
 
 async function AppFrame({ children }: { children: ReactNode }) {
@@ -22,10 +28,14 @@ async function AppFrame({ children }: { children: ReactNode }) {
   const order = await scoped(db, { tenantId: tenant.id }).select(menuOrder);
   const menu = buildMenu({ manifests: modules, surface: "app", entitlements, order });
   const master = await isMaster(db, session.user.id);
+  const { list: workspaces, current: workspace } = await currentWorkspace(db, tenant.id, session.user.id);
+  const team = await teamState(db, tenant.id, workspace);
   const notice = await getNotice(db, tenant.id);
   const maintenance = await maintenanceNotice(db, tenant.id, parseSecretsKey(process.env.SECRETS_KEY));
   const themeStyle = themeVars(await getThemeChoice(db, tenant.id)) as React.CSSProperties;
   const credits = await getBalance(db, tenant.id, session.user.id);
+  const preview = master || Boolean((session.session as { impersonatedBy?: string | null }).impersonatedBy);
+  const shown = await pickNotification(db, tenant.id, { record: !preview, userId: session.user.id, isPaid: Boolean((await getUserPlan(db, tenant.id, session.user.id)).subscription), credits, accountCreatedAt: session.user.createdAt });
   const viewingAs = (session.session as { impersonatedBy?: string | null }).impersonatedBy ? session.user.email : null;
 
   return (
@@ -45,7 +55,26 @@ async function AppFrame({ children }: { children: ReactNode }) {
               </ul>
             </div>
           ))}
+          {team.on ? (
+            <div>
+              <p className="mb-1 text-xs font-medium uppercase tracking-wide text-neutral-500">Team</p>
+              <ul className="space-y-1">
+                <li><Link href="/app/team/members" className="block rounded px-2 py-1 text-sm text-neutral-800 hover:bg-neutral-200">Members and roles</Link></li>
+                <li><Link href="/app/team/invites" className="block rounded px-2 py-1 text-sm text-neutral-800 hover:bg-neutral-200">Invites</Link></li>
+                <li><Link href="/app/brand-kit" className="block rounded px-2 py-1 text-sm text-neutral-800 hover:bg-neutral-200">Brand kit</Link></li>
+              </ul>
+            </div>
+          ) : null}
         </nav>
+        {workspaces.length > 1 ? (
+          <form action={switchWorkspaceAction} className="mt-6 space-y-1">
+            <label className="block text-xs font-medium uppercase tracking-wide text-neutral-500" htmlFor="workspaceId">Workspace</label>
+            <select id="workspaceId" name="workspaceId" defaultValue={workspace.workspaceId} className="w-full rounded border border-neutral-300 px-2 py-1 text-sm">
+              {workspaces.map((w) => <option key={w.workspaceId} value={w.workspaceId}>{w.name}</option>)}
+            </select>
+            <button type="submit" className="text-xs underline">Switch</button>
+          </form>
+        ) : null}
       </aside>
       <div className="flex-1">
         <header className="flex items-center justify-end gap-4 border-b border-neutral-200 px-6 py-3 text-sm">
@@ -67,6 +96,13 @@ async function AppFrame({ children }: { children: ReactNode }) {
           <div role="note" className="border-b border-amber-300 bg-amber-50 px-6 py-2 text-sm text-amber-900">
             {notice.text}{" "}
             {notice.href && notice.linkLabel ? <a href={notice.href} className="font-medium underline">{notice.linkLabel}</a> : null}
+          </div>
+        ) : null}
+        {shown ? (
+          <div role="note" aria-label="Offer" className="flex items-center gap-3 border-b border-sky-300 bg-sky-50 px-6 py-2 text-sm text-sky-900">
+            <span>{shown.text}</span>
+            {shown.href && shown.ctaLabel ? <a href={`/api/notification/click?r=${shown.ruleId}&v=${shown.variantKey}`} className="font-medium underline">{shown.ctaLabel}</a> : null}
+            <form action={dismissNotificationAction.bind(null, shown.ruleId, shown.variantKey)} className="ml-auto"><button type="submit" className="text-xs underline">Close</button></form>
           </div>
         ) : null}
         {maintenance ? (

@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { CreatePageForm } from "@/components/create-page-form";
-import { requireMaster } from "@/core/auth/require-master";
+import { requireStaff } from "@/core/auth/require-staff";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
 import { listPages } from "@/core/pages/service";
 
 export default async function PagesAdmin() {
-  await requireMaster();
+  await requireStaff("content");
   const { tenant } = await getRequestTenant();
   const pages = await listPages(getDb(), tenant.id);
   return (

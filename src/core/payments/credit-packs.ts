@@ -5,6 +5,7 @@ import { getTenantConfig, setTenantConfig } from "../config/tenant-config.ts";
 import { checkCoupon, CouponError, redeemCoupon } from "../billing/coupons.ts";
 import { orders, payments, user } from "../db/schema.ts";
 import { toMinorUnits, fromMinorUnits } from "../plans/price.ts";
+import { absoluteTarget, funnelTarget } from "../engage/funnel.ts";
 import { addCredits } from "./ledger.ts";
 import { computeTotals, type TaxMode } from "./money.ts";
 import type { PaymentGateway } from "./types.ts";
@@ -139,8 +140,9 @@ export const startCreditPurchase = async (deps: PurchaseDeps, args: { tenantId: 
   if (online) {
     const [buyer] = await deps.db.select({ email: user.email }).from(user).where(eq(user.id, args.userId)).limit(1);
     const back = `${deps.baseUrl}/app/credits`;
+    const funnelPurchase = await funnelTarget(deps.db, args.tenantId, "afterPurchase");
     const checkout = await online.gateway.createCheckout(
-      { tenantId: args.tenantId, orderId, amount: totals.total, currency: settings.currency, customerEmail: buyer?.email ?? "", description: `${bundle.credits} credits (${bundle.name})`, successUrl: `${back}?paid=1`, cancelUrl: back },
+      { tenantId: args.tenantId, orderId, amount: totals.total, currency: settings.currency, customerEmail: buyer?.email ?? "", description: `${bundle.credits} credits (${bundle.name})`, successUrl: funnelPurchase ? absoluteTarget(funnelPurchase, deps.baseUrl) : `${back}?paid=1`, cancelUrl: back },
       online.config,
     );
     if (checkout.kind === "redirect") result.redirectUrl = checkout.url;

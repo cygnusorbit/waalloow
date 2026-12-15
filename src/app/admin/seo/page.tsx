@@ -1,5 +1,5 @@
 import { BrandUploadForm, RedirectForm, SeoForm } from "@/components/site-forms";
-import { requireMaster } from "@/core/auth/require-master";
+import { requireStaff } from "@/core/auth/require-staff";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
 import { getBrandFlags } from "@/core/site/brand";
@@ -8,7 +8,7 @@ import { listRedirects } from "@/core/site/redirects";
 import { getSeo } from "@/core/site/seo";
 
 export default async function SeoPage() {
-  await requireMaster();
+  await requireStaff("content");
   const { tenant } = await getRequestTenant();
   const db = getDb();
   const [seo, brand, redirects] = await Promise.all([getSeo(db, tenant.id), getBrandFlags(db, tenant.id), listRedirects(db, tenant.id)]);

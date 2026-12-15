@@ -11,7 +11,7 @@ import { ToggleSwitch } from "./toggle-switch";
 type Action = (prev: OpsState, form: FormData) => Promise<OpsState>;
 const secondary = "rounded border border-neutral-300 px-3 py-2 text-sm hover:bg-neutral-100";
 
-const Messages = ({ state, savedText = "Saved." }: { state: OpsState; savedText?: string }) => (
+export const Messages = ({ state, savedText = "Saved." }: { state: OpsState; savedText?: string }) => (
   <>
     {state?.error ? <p role="alert" className="text-sm text-red-600">{state.error}</p> : null}
     {state?.saved && !state.secret ? <p role="status" className="text-sm text-green-700">{savedText}</p> : null}
@@ -19,7 +19,7 @@ const Messages = ({ state, savedText = "Saved." }: { state: OpsState; savedText?
 );
 
 /** A saved form with a Save button. A new key after a save remounts it, so fields show what is now saved. */
-function Form({ action, formKey, children, button = "Save", savedText }: { action: Action; formKey: string; children: ReactNode; button?: string; savedText?: string }) {
+export function Form({ action, formKey, children, button = "Save", savedText }: { action: Action; formKey: string; children: ReactNode; button?: string; savedText?: string }) {
   const [state, run, pending] = useActionState<OpsState, FormData>(action, undefined);
   return (
     <form key={formKey} action={run} className="max-w-xl space-y-4">
@@ -31,7 +31,7 @@ function Form({ action, formKey, children, button = "Save", savedText }: { actio
 }
 
 /** Shows a secret once, right after it is made. */
-const ShownOnce = ({ label, value }: { label: string; value: string }) => (
+export const ShownOnce = ({ label, value }: { label: string; value: string }) => (
   <div role="status" className="max-w-xl space-y-1 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
     <p className="font-medium">{label}</p>
     <code className="block break-all rounded bg-white px-2 py-1 font-mono text-xs text-neutral-900" data-testid="shown-once">{value}</code>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { suspendCustomerAction, viewAsCustomerAction } from "@/core/customers/actions";
 import { listCustomers } from "@/core/customers/people";
-import { requireMaster } from "@/core/auth/require-master";
+import { requireStaffAs } from "@/core/auth/require-staff";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
 import { formatDate, getLocale } from "@/core/settings/locale";
@@ -10,7 +10,8 @@ import { inputClass } from "@/components/auth-form-styles";
 const smallButton = "rounded border border-neutral-300 px-2 py-1 text-xs font-medium hover:bg-neutral-100";
 
 export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ q?: string; msg?: string }> }) {
-  const session = await requireMaster();
+  const admin = await requireStaffAs("support");
+  const session = admin.session;
   const { tenant } = await getRequestTenant();
   const { q, msg } = await searchParams;
   const locale = await getLocale(getDb(), tenant.id);
@@ -19,7 +20,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">All customers</h1>
-        <p className="mt-1 max-w-xl text-sm text-neutral-600">Everyone who has an account on this site. Suspending a customer signs them out and blocks sign-in. View as customer opens their app with a banner; it is logged.</p>
+        <p className="mt-1 max-w-xl text-sm text-neutral-600">Everyone who has an account on this site. {admin.master ? "Suspending a customer signs them out and blocks sign-in. View as customer opens their app with a banner; it is logged." : "You can look people up here; changes are for the Master."}</p>
       </div>
       {msg ? <p role="status" className="max-w-xl rounded border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm">{msg}</p> : null}
       <form method="get" className="flex max-w-md gap-2">
@@ -39,7 +40,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
                 <td className="py-2 pr-4">{c.backdrops}</td>
                 <td className="py-2 pr-4">{formatDate(c.createdAt, locale)}</td>
                 <td className="py-2">
-                  {c.id === session.user.id ? <span className="text-xs text-neutral-500">You</span> : (
+                  {c.id === session.user.id ? <span className="text-xs text-neutral-500">You</span> : !admin.master ? <span className="text-xs text-neutral-500">Read only</span> : (
                     <div className="flex flex-wrap gap-2">
                       {!c.banned ? (
                         <form action={viewAsCustomerAction}><input type="hidden" name="userId" value={c.id} /><button type="submit" className={smallButton}>View as customer</button></form>

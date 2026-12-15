@@ -32,9 +32,11 @@ export const workspaces = mysqlTable(
     id: id().primaryKey(),
     tenantId: tenantId(),
     name: varchar("name", { length: 191 }).notNull(),
+    /** The person whose own workspace this is. Their plan decides whether Team features are on. */
+    ownerUserId: varchar("owner_user_id", { length: 191 }),
     createdAt: createdAt(),
   },
-  (t) => [index("workspaces_tenant_idx").on(t.tenantId)],
+  (t) => [index("workspaces_tenant_idx").on(t.tenantId), uniqueIndex("workspaces_owner_uq").on(t.tenantId, t.ownerUserId)],
 );
 
 export const tenantSettings = mysqlTable("tenant_settings", {
@@ -620,4 +622,116 @@ export const bsProjects = mysqlTable(
     createdAt: createdAt(),
   },
   (t) => [index("bs_projects_user_idx").on(t.tenantId, t.userId, t.createdAt)],
+);
+
+/* ---------------------------------------------------------------------------
+ * Stage 5: engagement and inbound webhooks
+ * ------------------------------------------------------------------------- */
+/** An upgrade notification: who sees which message (one or more variants), when, and how often. Shown as a banner in the customer area. */
+export const notificationRules = mysqlTable(
+  "notification_rules",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    name: varchar("name", { length: 80 }).notNull(),
+    audience: mysqlEnum("audience", ["all", "free", "paid"]).notNull().default("free"),
+    trigger: mysqlEnum("trigger", ["always", "credits_low", "new_signup"]).notNull().default("always"),
+    /** credits_low: balance at or under this. new_signup: account is at most this many days old. */
+    triggerValue: int("trigger_value").notNull().default(0),
+    /** JSON list of { key, text, ctaLabel, href }. Two or more variants make an A/B test. */
+    variants: text("variants").notNull(),
+    frequencyHours: int("frequency_hours").notNull().default(24),
+    startsAt: timestamp("starts_at", { mode: "date" }),
+    endsAt: timestamp("ends_at", { mode: "date" }),
+    enabled: boolean("enabled").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index("notification_rules_tenant_idx").on(t.tenantId, t.enabled)],
+);
+
+/** Views, clicks and dismissals per rule and variant. The person is stored as a hash. */
+export const notificationEvents = mysqlTable(
+  "notification_events",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    ruleId: varchar("rule_id", { length: 36 }).notNull(),
+    variantKey: varchar("variant_key", { length: 20 }).notNull(),
+    event: mysqlEnum("event", ["view", "click", "dismiss"]).notNull(),
+    subject: varchar("subject", { length: 64 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("notification_events_rule_idx").on(t.tenantId, t.ruleId, t.createdAt), index("notification_events_subject_idx").on(t.tenantId, t.ruleId, t.subject, t.event)],
+);
+
+/** Every inbound GoHighLevel webhook, once per webhook id, so a repeat is ignored. */
+export const ghlInboundEvents = mysqlTable(
+  "ghl_inbound_events",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    webhookId: varchar("webhook_id", { length: 100 }).notNull(),
+    type: varchar("type", { length: 60 }).notNull(),
+    result: varchar("result", { length: 60 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("ghl_inbound_uq").on(t.tenantId, t.webhookId), index("ghl_inbound_tenant_idx").on(t.tenantId, t.createdAt)],
+);
+
+/** Who is in a workspace, with a workspace role (owner, admin, member, viewer). */
+export const workspaceMembers = mysqlTable(
+  "workspace_members",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    workspaceId: varchar("workspace_id", { length: 36 }).notNull(),
+    userId: varchar("user_id", { length: 191 }).notNull(),
+    role: mysqlEnum("role", ["owner", "admin", "member", "viewer"]).notNull().default("member"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("workspace_members_uq").on(t.workspaceId, t.userId), index("workspace_members_user_idx").on(t.tenantId, t.userId)],
+);
+
+/** An invite link for one email address. Only a hash of the link's token is stored. */
+export const workspaceInvites = mysqlTable(
+  "workspace_invites",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    workspaceId: varchar("workspace_id", { length: 36 }).notNull(),
+    email: varchar("email", { length: 191 }).notNull(),
+    role: mysqlEnum("role", ["admin", "member", "viewer"]).notNull().default("member"),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull(),
+    invitedBy: varchar("invited_by", { length: 191 }).notNull(),
+    expiresAt: timestamp("expires_at", { mode: "date" }).notNull(),
+    acceptedAt: timestamp("accepted_at", { mode: "date" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("workspace_invites_token_uq").on(t.tokenHash), index("workspace_invites_ws_idx").on(t.tenantId, t.workspaceId)],
+);
+
+/** One brand kit per workspace: logo, colour, approved styles and locked rules, kept as JSON. */
+export const workspaceBrandKits = mysqlTable(
+  "workspace_brand_kits",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    workspaceId: varchar("workspace_id", { length: 36 }).notNull(),
+    data: text("data").notNull(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow().onUpdateNow(),
+  },
+  (t) => [uniqueIndex("workspace_brand_kits_uq").on(t.workspaceId)],
+);
+
+/** Staff admin roles on /admin (editor, support, finance). The Master is separate and needs no row. */
+export const staffMembers = mysqlTable(
+  "staff_members",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    userId: varchar("user_id", { length: 191 }).notNull(),
+    role: mysqlEnum("role", ["editor", "support", "finance"]).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("staff_members_uq").on(t.tenantId, t.userId)],
 );

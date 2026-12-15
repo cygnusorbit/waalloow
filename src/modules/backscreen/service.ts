@@ -13,6 +13,7 @@ import { getTenantConfig } from "../../core/config/tenant-config.ts";
 import { bsProjects, orders, payments, user } from "../../core/db/schema.ts";
 import { scoped } from "../../core/db/scoped.ts";
 import { getUserPlan, limitFor } from "../../core/subscriptions/service.ts";
+import { absoluteTarget, funnelTarget } from "../../core/engage/funnel.ts";
 import { composeDeliveryEmail, type Mailer } from "../../core/email/send.ts";
 import { loadTemplate } from "../../core/email/templates.ts";
 import { computeTotals, type TaxMode } from "../../core/payments/money.ts";
@@ -216,6 +217,7 @@ export const startPurchase = async (deps: Deps, args: { tenantId: string; userId
   const result: PurchaseStart = { orderId, total: totals.total, currency: settings.price.currency, instructions: `${settings.manualInstructions}\nReference: ${orderId}` };
   if (online) {
     const [buyer] = await deps.db.select({ email: user.email }).from(user).where(eq(user.id, args.userId)).limit(1);
+    const funnelPurchase = await funnelTarget(deps.db, args.tenantId, "afterPurchase");
     const checkout = await online.gateway.createCheckout(
       {
         tenantId: args.tenantId,
@@ -224,7 +226,7 @@ export const startPurchase = async (deps: Deps, args: { tenantId: string; userId
         currency: settings.price.currency,
         customerEmail: buyer?.email ?? "",
         description: `Backdrop for ${project.brandName}`,
-        successUrl: `${deps.baseUrl}/app/backscreen/${project.id}`,
+        successUrl: funnelPurchase ? absoluteTarget(funnelPurchase, deps.baseUrl) : `${deps.baseUrl}/app/backscreen/${project.id}`,
         cancelUrl: `${deps.baseUrl}/app/backscreen/${project.id}`,
       },
       online.config,

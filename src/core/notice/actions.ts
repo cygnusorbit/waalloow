@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { requireMaster } from "../auth/require-master.tsx";
+import { requireStaff } from "../auth/require-staff.tsx";
 import { getRequestTenant } from "../auth/request-context.ts";
 import { writeAudit } from "../audit/log.ts";
 import { getDb } from "../db/client.ts";
@@ -9,7 +9,7 @@ import { saveNotice } from "./notice.ts";
 export type NoticeState = { error?: string; saved?: boolean } | undefined;
 
 export async function saveNoticeAction(_p: NoticeState, form: FormData): Promise<NoticeState> {
-  const session = await requireMaster();
+  const session = await requireStaff("content");
   const { tenant } = await getRequestTenant();
   try {
     await saveNotice(getDb(), tenant.id, {

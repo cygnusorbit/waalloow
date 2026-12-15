@@ -1,7 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import { AssignPlanForm } from "@/components/assign-plan-form";
 import { CancelSubscriptionButton } from "@/components/cancel-subscription-button";
-import { requireMaster } from "@/core/auth/require-master";
+import { requireStaffAs } from "@/core/auth/require-staff";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
 import { plans, user, userSubscriptions } from "@/core/db/schema";
@@ -10,7 +10,7 @@ import { formatPrice } from "@/core/plans/price";
 import { formatDate, getLocale } from "@/core/settings/locale";
 
 export default async function SubscriptionsPage() {
-  await requireMaster();
+  const admin = await requireStaffAs(["support", "finance"]);
   const { tenant } = await getRequestTenant();
   const db = getDb();
   const locale = await getLocale(db, tenant.id);
@@ -22,7 +22,7 @@ export default async function SubscriptionsPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Subscriptions</h1>
       <p className="max-w-xl text-sm text-neutral-600">Who is on which plan. Customers with no live subscription are on the free plan.</p>
-      <AssignPlanForm plans={sellable.map((p) => ({ id: p.id, name: p.name }))} />
+      {admin.master ? <AssignPlanForm plans={sellable.map((p) => ({ id: p.id, name: p.name }))} /> : null}
       <table className="w-full max-w-4xl text-left text-sm">
         <thead><tr className="text-neutral-500"><th className="py-1">Customer</th><th>Plan</th><th>Status</th><th>Source</th><th>Paid until</th><th /></tr></thead>
         <tbody>
@@ -36,7 +36,7 @@ export default async function SubscriptionsPage() {
                 <td>{s.status === "past_due" ? `Past due${s.graceUntil ? `, plan runs to ${formatDate(s.graceUntil, locale)}` : ""}` : s.status}</td>
                 <td>{s.source}</td>
                 <td>{s.currentPeriodEnd ? formatDate(s.currentPeriodEnd, locale) : "No end"}</td>
-                <td>{s.status === "active" || s.status === "past_due" ? <CancelSubscriptionButton id={s.id} label={people[i] ?? "this customer"} /> : null}</td>
+                <td>{admin.master && (s.status === "active" || s.status === "past_due") ? <CancelSubscriptionButton id={s.id} label={people[i] ?? "this customer"} /> : null}</td>
               </tr>
             );
           })}

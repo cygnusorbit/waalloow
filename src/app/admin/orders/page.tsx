@@ -1,5 +1,5 @@
 import { desc, eq } from "drizzle-orm";
-import { requireMaster } from "@/core/auth/require-master";
+import { requireStaffAs } from "@/core/auth/require-staff";
 import { getDb } from "@/core/db/client";
 import { invoices, orders, user } from "@/core/db/schema";
 import { formatMoney, getLocale } from "@/core/settings/locale";
@@ -7,7 +7,7 @@ import { getRequestTenant } from "@/core/auth/request-context";
 import { markPaidAction } from "@/modules/backscreen/admin-actions";
 
 export default async function OrdersPage() {
-  await requireMaster();
+  const admin = await requireStaffAs(["support", "finance"]);
   const { tenant } = await getRequestTenant();
   const locale = await getLocale(getDb(), tenant.id);
   // The Master sees every tenant's orders on purpose (god mode); each action is audited.
@@ -15,6 +15,7 @@ export default async function OrdersPage() {
     .select({ id: orders.id, tenantId: orders.tenantId, status: orders.status, total: orders.total, currency: orders.currency, createdAt: orders.createdAt, email: user.email })
     .from(orders)
     .innerJoin(user, eq(user.id, orders.userId))
+    .where(admin.master ? undefined : eq(orders.tenantId, tenant.id)) // staff only ever see this site's orders
     .orderBy(desc(orders.createdAt))
     .limit(100);
   const numbers = new Map((await getDb().select({ orderId: invoices.orderId, number: invoices.number }).from(invoices)).map((i) => [i.orderId, i.number]));
@@ -34,7 +35,7 @@ export default async function OrdersPage() {
                 <td className="py-2 pr-4">{r.status}</td>
                 <td className="py-2 pr-4">{numbers.get(r.id) ?? ""}</td>
                 <td className="py-2">
-                  {r.status === "pending" ? (
+                  {admin.master && r.status === "pending" ? (
                     <form action={markPaidAction.bind(null, r.tenantId, r.id)}><button type="submit" className="rounded border border-neutral-300 px-2 py-1 hover:bg-neutral-100">Mark paid</button></form>
                   ) : null}
                 </td>

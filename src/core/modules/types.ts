@@ -16,4 +16,6 @@ export type ModuleManifest = {
   tablePrefix: string;
   menu: ModuleMenuItem[];
   settingsTab: boolean;
+  /** Where this module's settings live. The Module settings page lists them. */
+  settingsLinks?: { label: string; href: string; note: string }[];
 };

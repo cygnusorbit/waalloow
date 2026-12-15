@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import { isMaster } from "../auth/master.ts";
-import { account, bsProjects, creditLedger, emailOptins, orders, session, tenantUsers, twoFactor, user, userSubscriptions } from "../db/schema.ts";
+import { account, bsProjects, creditLedger, emailOptins, orders, session, staffMembers, tenantUsers, twoFactor, user, userSubscriptions, workspaceBrandKits, workspaceInvites, workspaceMembers, workspaces } from "../db/schema.ts";
 import { scoped } from "../db/scoped.ts";
 import type { TenantStorage } from "../storage/local.ts";
 
@@ -48,6 +48,17 @@ export const deleteAccount = async (db: Db, storage: TenantStorage, tenantId: st
   await s.remove(creditLedger, eq(creditLedger.userId, userId));
   await s.remove(userSubscriptions, eq(userSubscriptions.userId, userId));
   await s.update(emailOptins, { userId: null, optedOutAt: new Date() }, eq(emailOptins.email, u.email.toLowerCase()));
+  // Workspaces: leave every team, and take your own workspace (its members, invites, brand kit and logo) with you.
+  const mine = await s.select(workspaces, eq(workspaces.ownerUserId, userId));
+  for (const w of mine) {
+    await storage.removeFolder(tenantId, `brand/${w.id}`);
+    await s.remove(workspaceInvites, eq(workspaceInvites.workspaceId, w.id));
+    await s.remove(workspaceBrandKits, eq(workspaceBrandKits.workspaceId, w.id));
+    await s.remove(workspaceMembers, eq(workspaceMembers.workspaceId, w.id));
+    await s.remove(workspaces, eq(workspaces.id, w.id));
+  }
+  await s.remove(workspaceMembers, eq(workspaceMembers.userId, userId));
+  await s.remove(staffMembers, eq(staffMembers.userId, userId));
   await s.remove(tenantUsers, eq(tenantUsers.userId, userId));
   const [other] = await db.select({ id: tenantUsers.id }).from(tenantUsers).where(eq(tenantUsers.userId, userId)).limit(1);
   if (!other) {

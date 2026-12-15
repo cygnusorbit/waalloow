@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { requireMaster } from "../auth/require-master.tsx";
+import { requireStaff } from "../auth/require-staff.tsx";
 import { getRequestTenant } from "../auth/request-context.ts";
 import { writeAudit } from "../audit/log.ts";
 import { getDb } from "../db/client.ts";
@@ -16,7 +16,7 @@ const text = (form: FormData, name: string) => String(form.get(name) ?? "");
 
 /** Runs one Master-only save. Known validation errors are shown on the form; every save is audited. */
 async function run(action: string, target: string, save: (ctx: { tenantId: string; tenant: { name: string }; db: ReturnType<typeof getDb> }) => Promise<Record<string, unknown> | void>, paths: string[]): Promise<SiteFormState> {
-  const session = await requireMaster();
+  const session = await requireStaff("content");
   const { tenant } = await getRequestTenant();
   const db = getDb();
   try {

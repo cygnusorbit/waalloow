@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { requireMaster } from "../auth/require-master.tsx";
+import { requireStaff } from "../auth/require-staff.tsx";
 import { getRequestTenant } from "../auth/request-context.ts";
 import { writeAudit } from "../audit/log.ts";
 import { getDb } from "../db/client.ts";
@@ -9,7 +9,7 @@ import { saveThemeChoice } from "./service.ts";
 export type ThemeState = { error?: string; saved?: boolean } | undefined;
 
 export async function saveThemeAction(_p: ThemeState, form: FormData): Promise<ThemeState> {
-  const session = await requireMaster();
+  const session = await requireStaff("content");
   const { tenant } = await getRequestTenant();
   const useCustom = form.get("useCustom") === "on";
   try {

@@ -9,6 +9,7 @@ export function UnsubscribeForm({ token }: { token: string }) {
     setState("busy");
     const r = await unsubscribeAction(token);
     setState(r.done ? "done" : "bad");
+    if (r.done && r.redirectTo) window.location.assign(r.redirectTo);
   };
   if (state === "done") return <p>You are unsubscribed. You will not get marketing email from us.</p>;
   if (state === "bad") return <p role="alert">This unsubscribe link is not valid.</p>;

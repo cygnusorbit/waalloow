@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { SignOutButton } from "@/components/sign-out-button";
-import { requireMaster } from "@/core/auth/require-master";
+import { requireAdminUser } from "@/core/auth/require-staff";
+import { roleCanOpen } from "@/core/staff/roles";
 import { getDb } from "@/core/db/client";
 import { menuOrder } from "@/core/db/schema";
 import { buildMenu } from "@/core/menu/build";
@@ -12,11 +13,13 @@ import { modules } from "@/registry";
 import pkg from "../../../package.json";
 
 async function AdminFrame({ children }: { children: ReactNode }) {
-  const session = await requireMaster();
+  const { session, master, role } = await requireAdminUser();
   const db = getDb();
   const tenantId = await getPlatformTenantId(db);
   const order = tenantId ? await scoped(db, { tenantId }).select(menuOrder) : [];
-  const menu = buildMenu({ manifests: [platformManifest, ...modules], surface: "admin", entitlements: new Map(), order });
+  const full = buildMenu({ manifests: [platformManifest, ...modules], surface: "admin", entitlements: new Map(), order });
+  // Staff see only the items their role may open; the Master sees everything.
+  const menu = master ? full : full.map((g) => ({ ...g, items: g.items.filter((i) => roleCanOpen(role, i.key)) })).filter((g) => g.items.length > 0);
 
   return (
     <div className="flex min-h-screen">

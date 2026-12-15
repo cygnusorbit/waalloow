@@ -1,11 +1,11 @@
 import { ThemeForm } from "@/components/theme-form";
-import { requireMaster } from "@/core/auth/require-master";
+import { requireStaff } from "@/core/auth/require-staff";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
 import { getThemeChoice } from "@/core/themes/service";
 
 export default async function ThemesPage() {
-  await requireMaster();
+  await requireStaff("content");
   const { tenant } = await getRequestTenant();
   const current = await getThemeChoice(getDb(), tenant.id);
   return (

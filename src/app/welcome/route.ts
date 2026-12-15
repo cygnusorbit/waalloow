@@ -8,6 +8,7 @@ import { parseSecretsKey } from "@/core/crypto/secrets";
 import { getDb } from "@/core/db/client";
 import { tenantUsers } from "@/core/db/schema";
 import { confirmOptin } from "@/core/email/optins";
+import { absoluteTarget, funnelTarget } from "@/core/engage/funnel";
 import { resolveGhl } from "@/core/ghl/config";
 import { syncOptinToGhl } from "@/core/ghl/sync";
 import { readSite } from "@/core/intake/site";
@@ -54,6 +55,8 @@ export async function GET(req: Request) {
   const key = parseSecretsKey(process.env.SECRETS_KEY);
   if (await confirmOptin(db, tenant.id, session.user.email, session.user.id)) {
     await syncOptinToGhl(db, { tenantId: tenant.id, moduleKey: "backscreen", email: session.user.email, name: session.user.name, key });
+    const funnel = await funnelTarget(db, tenant.id, "afterOptin");
+    if (funnel) return NextResponse.redirect(absoluteTarget(funnel, origin)); // the Master set where people go after the opt-in
     const cfg = await resolveGhl(db, tenant.id, "backscreen", key).catch(() => null);
     if (cfg?.enabled && cfg.redirectUrl) return NextResponse.redirect(cfg.redirectUrl); // the GHL funnel continues the journey
   }
