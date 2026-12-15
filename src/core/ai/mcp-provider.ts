@@ -3,6 +3,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import sharp from "sharp";
 import { registerImageProvider, type BackdropRequest, type ImageProvider } from "./image-provider.ts";
+import { readMcpUrl } from "./mcp-url.ts";
 
 export type McpProviderOptions = {
   /** Opens a transport to the MCP server. Tests pass an in-memory one. */
@@ -53,10 +54,8 @@ export const createMcpProvider = (opts: McpProviderOptions): ImageProvider => ({
 
 /** Reads AI_MCP_URL (and optional AI_MCP_TOKEN, AI_MCP_TOOL) and registers the provider as "mcp". Returns whether it did. */
 export const registerMcpProviderFromEnv = (env: Record<string, string | undefined> = process.env): boolean => {
-  const raw = env.AI_MCP_URL;
-  if (!raw) return false;
-  const url = new URL(raw);
-  if (url.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(url.hostname)) throw new Error("AI_MCP_URL must be https (or localhost)");
+  const url = readMcpUrl(env);
+  if (!url) return false;
   const token = env.AI_MCP_TOKEN;
   registerImageProvider(
     createMcpProvider({

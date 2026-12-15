@@ -1,6 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
+import { readMcpUrl } from "./mcp-url.ts";
 
 /** Turns a still backdrop into a short seamless loop (an MP4). */
 export type LoopProvider = {
@@ -64,10 +65,8 @@ let loop: LoopProvider | null | undefined;
 let assistant: Assistant | null | undefined;
 
 const fromEnv = (env: Record<string, string | undefined>) => {
-  const raw = env.AI_MCP_URL;
-  if (!raw) return null;
-  const url = new URL(raw);
-  if (url.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(url.hostname)) throw new Error("AI_MCP_URL must be https (or localhost)");
+  const url = readMcpUrl(env);
+  if (!url) return null;
   const token = env.AI_MCP_TOKEN;
   return () => new StreamableHTTPClientTransport(url, token ? { requestInit: { headers: { Authorization: `Bearer ${token}` } } } : undefined);
 };
