@@ -1,5 +1,10 @@
 import { parseSecretsKey } from "@/core/crypto/secrets";
+import { eq } from "drizzle-orm";
+import { getBillingSettings } from "@/core/billing/settings";
 import { getDb } from "@/core/db/client";
+import { plans, user, userSubscriptions } from "@/core/db/schema";
+import { getGeneralSettings } from "@/core/settings/platform-settings";
+import { composePaymentFailedEmail } from "@/core/subscriptions/dunning";
 import { getGatewaySettings } from "@/core/payments/settings";
 import { createStripeGateway } from "@/core/payments/stripe";
 import { applySubscriptionEvents } from "@/core/subscriptions/webhook";
@@ -22,7 +27,23 @@ export async function POST(req: Request, ctx: { params: Promise<{ tenantId: stri
       events,
       markPaid: (orderId) => markOrderPaid(deps, { tenantId, orderId, actorId: "system:stripe" }),
     });
-    await applySubscriptionEvents(db, { tenantId, events, ghlKey: parseSecretsKey(process.env.SECRETS_KEY) });
+    const key = parseSecretsKey(process.env.SECRETS_KEY);
+    const subs = await applySubscriptionEvents(db, { tenantId, events, ghlKey: key, graceDays: (await getBillingSettings(db, tenantId, key)).graceDays });
+    // A failed renewal: tell the customer once. A mail problem must never make Stripe retry the whole event.
+    for (const p of subs.pastDue) {
+      try {
+        const mailer = deps.getMailer ? await deps.getMailer(tenantId) : deps.mailer;
+        const [who] = await db.select({ email: user.email }).from(user).where(eq(user.id, p.userId)).limit(1);
+        const [sub] = await db.select({ planId: userSubscriptions.planId }).from(userSubscriptions).where(eq(userSubscriptions.userId, p.userId)).limit(1);
+        const [plan] = sub ? await db.select({ name: plans.name }).from(plans).where(eq(plans.id, sub.planId)).limit(1) : [];
+        if (mailer && who) {
+          const general = await getGeneralSettings(db, tenantId);
+          await mailer.send(composePaymentFailedEmail({ to: who.email, siteName: general.businessName || "us", planUrl: `${deps.baseUrl}/app/payment-method`, graceUntil: p.graceUntil, planName: plan?.name ?? "paid" }));
+        }
+      } catch {
+        // The plan is already marked past due; the email is a courtesy.
+      }
+    }
     return new Response("ok");
   } catch {
     return new Response("Bad request", { status: 400 });

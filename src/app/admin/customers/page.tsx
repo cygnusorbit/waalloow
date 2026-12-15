@@ -4,6 +4,7 @@ import { listCustomers } from "@/core/customers/people";
 import { requireMaster } from "@/core/auth/require-master";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
+import { formatDate, getLocale } from "@/core/settings/locale";
 import { inputClass } from "@/components/auth-form-styles";
 
 const smallButton = "rounded border border-neutral-300 px-2 py-1 text-xs font-medium hover:bg-neutral-100";
@@ -12,6 +13,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const session = await requireMaster();
   const { tenant } = await getRequestTenant();
   const { q, msg } = await searchParams;
+  const locale = await getLocale(getDb(), tenant.id);
   const customers = await listCustomers(getDb(), tenant.id, { q });
   return (
     <div className="space-y-6">
@@ -35,7 +37,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
                 <td className="py-2 pr-4">{c.role}</td>
                 <td className="py-2 pr-4">{c.credits}</td>
                 <td className="py-2 pr-4">{c.backdrops}</td>
-                <td className="py-2 pr-4">{c.createdAt.toISOString().slice(0, 10)}</td>
+                <td className="py-2 pr-4">{formatDate(c.createdAt, locale)}</td>
                 <td className="py-2">
                   {c.id === session.user.id ? <span className="text-xs text-neutral-500">You</span> : (
                     <div className="flex flex-wrap gap-2">

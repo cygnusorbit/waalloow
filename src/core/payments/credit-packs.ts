@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, count, eq } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import { getTenantConfig, setTenantConfig } from "../config/tenant-config.ts";
+import { checkCoupon, CouponError, redeemCoupon } from "../billing/coupons.ts";
 import { orders, payments, user } from "../db/schema.ts";
 import { toMinorUnits, fromMinorUnits } from "../plans/price.ts";
 import { addCredits } from "./ledger.ts";
@@ -80,7 +81,7 @@ const MAX_PENDING = 5;
 export type CreditPurchase = { orderId: string; total: number; currency: string; instructions: string; redirectUrl?: string };
 
 /** Creates a pending credit-pack order. Pays online when the tenant has a gateway on, otherwise by manual payment. */
-export const startCreditPurchase = async (deps: PurchaseDeps, args: { tenantId: string; userId: string; bundleId: string }): Promise<CreditPurchase> => {
+export const startCreditPurchase = async (deps: PurchaseDeps, args: { tenantId: string; userId: string; bundleId: string; couponCode?: string }): Promise<CreditPurchase> => {
   const settings = await getCreditSettings(deps.db, args.tenantId, deps.secretsKey);
   const bundle = settings.bundles.find((b) => b.id === args.bundleId);
   if (!bundle) throw new CreditPackError("That credit pack is not available.");
@@ -90,17 +91,29 @@ export const startCreditPurchase = async (deps: PurchaseDeps, args: { tenantId: 
     .where(and(eq(orders.tenantId, args.tenantId), eq(orders.userId, args.userId), eq(orders.kind, "credits"), eq(orders.status, "pending")));
   if (Number(pending?.n ?? 0) >= MAX_PENDING) throw new CreditPackError("You have several unpaid credit orders. Please finish or wait for those first.");
 
-  const totals = computeTotals(bundle.amount, settings.taxRateBp, settings.taxMode);
+  let discount = 0;
+  let coupon: { id: string; code: string } | null = null;
+  if (args.couponCode?.trim()) {
+    const checked = await checkCoupon(deps.db, args.tenantId, args.couponCode, settings.currency, bundle.amount);
+    if (bundle.amount - checked.discount < 1) throw new CouponError("That coupon would make the price zero. Please use a smaller coupon.");
+    discount = checked.discount;
+    coupon = { id: checked.coupon.id, code: checked.coupon.code };
+  }
+  const totals = computeTotals(bundle.amount - discount, settings.taxRateBp, settings.taxMode);
   const online = (await deps.onlineGateway?.(args.tenantId)) ?? null;
   const provider = online ? online.gateway.provider : "manual";
   const orderId = randomUUID();
   await deps.db.transaction(async (tx) => {
+    // Use the coupon inside the same transaction as the order: no order without a use, and no use without an order.
+    if (coupon && !(await redeemCoupon(tx as unknown as Db, args.tenantId, coupon.id))) throw new CouponError("That coupon has been used up.");
     await tx.insert(orders).values({
       id: orderId,
       tenantId: args.tenantId,
       userId: args.userId,
       status: "pending",
       kind: "credits",
+      couponCode: coupon?.code ?? null,
+      discount,
       credits: bundle.credits,
       currency: settings.currency,
       subtotal: totals.subtotal,

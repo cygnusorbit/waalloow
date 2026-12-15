@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
     turbopackPluginRuntimeStrategy: "workerThreads",
   },
   partialPrefetching: true,
+  // Only for addresses no page owns: look for a redirect the Master set in SEO and redirects (see src/core/site/redirect-response.ts).
+  async rewrites() {
+    return { beforeFiles: [], afterFiles: [], fallback: [{ source: "/:path*", destination: "/api/site-redirect/:path*" }] };
+  },
   turbopack: {
     // Pin the project root so a stray lockfile in the home folder is ignored.
     root: process.cwd(),

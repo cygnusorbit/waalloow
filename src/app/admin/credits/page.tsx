@@ -9,10 +9,12 @@ import { requireMaster } from "@/core/auth/require-master";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
 import { creditLedger, user } from "@/core/db/schema";
+import { formatDate, getLocale } from "@/core/settings/locale";
 
 export default async function CreditsPage() {
   await requireMaster();
   const { tenant } = await getRequestTenant();
+  const locale = await getLocale(getDb(), tenant.id);
   const cs = await getCreditSettings(getDb(), tenant.id, parseSecretsKey(process.env.SECRETS_KEY));
   const costs = await getCreditCosts(getDb(), tenant.id, parseSecretsKey(process.env.SECRETS_KEY));
   const rows = await getDb()
@@ -37,7 +39,7 @@ export default async function CreditsPage() {
         <table className="w-full max-w-3xl text-left text-sm">
           <tbody>
             {rows.map((r) => (
-              <tr key={r.id} className="border-b border-neutral-100"><td className="py-2 pr-4">{r.email}</td><td className="py-2 pr-4">{r.delta > 0 ? `+${r.delta}` : r.delta}</td><td className="py-2 pr-4">{r.reason}</td><td className="py-2">{r.at.toISOString().slice(0, 10)}</td></tr>
+              <tr key={r.id} className="border-b border-neutral-100"><td className="py-2 pr-4">{r.email}</td><td className="py-2 pr-4">{r.delta > 0 ? `+${r.delta}` : r.delta}</td><td className="py-2 pr-4">{r.reason}</td><td className="py-2">{formatDate(r.at, locale)}</td></tr>
             ))}
           </tbody>
         </table>

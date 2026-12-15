@@ -77,3 +77,46 @@ test("webhook: subscription start, renewal and cancellation are told apart from 
   ]);
   assert.deepEqual(await run("customer.subscription.deleted", { id: "sub_1" }), [{ eventId: "evt_customer.subscription.deleted", type: "subscription.canceled", providerRef: "sub_1" }]);
 });
+
+test("webhook: payment reference, customer, and failed renewals are carried through", async () => {
+  const g = createStripeGateway(fetch, () => now);
+  const run = async (type: string, object: unknown) => {
+    const body = JSON.stringify({ id: `evt_${type}`, type, data: { object } });
+    return g.parseWebhook(body, { "stripe-signature": sign(body) }, { webhookSecret: secret });
+  };
+  const paid = await run("checkout.session.completed", { id: "cs_1", mode: "payment", payment_intent: "pi_9", amount_total: 500, currency: "usd", metadata: { order_id: "o-1" } });
+  assert.equal(paid[0]?.paymentRef, "pi_9");
+  const started = await run("checkout.session.completed", { id: "cs_2", mode: "subscription", subscription: "sub_1", customer: "cus_7", amount_total: 2900, currency: "usd", metadata: { user_id: "u1", plan_id: "p1" } });
+  assert.equal(started[0]?.customerRef, "cus_7");
+  assert.deepEqual(await run("invoice.payment_failed", { subscription: "sub_1" }), [{ eventId: "evt_invoice.payment_failed", type: "subscription.payment_failed", providerRef: "sub_1" }]);
+});
+
+test("refund: sends the payment and amount with a key that makes a retry safe", async () => {
+  let seen: { body: string; key: string } | undefined;
+  const fake = (async (_u: string, init: RequestInit) => {
+    seen = { body: String(init.body), key: (init.headers as Record<string, string>)["Idempotency-Key"]! };
+    return new Response(JSON.stringify({ id: "re_1" }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const r = await createStripeGateway(fake).refund!("pi_9", 500, { secretKey: "sk" });
+  assert.equal(r.providerRef, "re_1");
+  assert.equal(new URLSearchParams(seen?.body).get("payment_intent"), "pi_9");
+  assert.equal(seen?.key, "refund-pi_9-500");
+  const bad = (async () => new Response(JSON.stringify({ error: { message: "nope" } }), { status: 400 })) as unknown as typeof fetch;
+  await assert.rejects(createStripeGateway(bad).refund!("pi_9", 500, { secretKey: "sk" }), /nope/);
+});
+
+test("card page: asks Stripe for a portal session for this customer and returns its address", async () => {
+  let body = "";
+  let url = "";
+  const fake = (async (u: string, init: RequestInit) => {
+    url = u;
+    body = String(init.body);
+    return new Response(JSON.stringify({ url: "https://billing.stripe.com/p/session/x" }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const r = await createStripeGateway(fake).createPortalSession!("cus_7", "https://x.test/app/payment-method", { secretKey: "sk" });
+  assert.equal(r.url, "https://billing.stripe.com/p/session/x");
+  assert.ok(url.endsWith("/billing_portal/sessions"));
+  assert.equal(new URLSearchParams(body).get("customer"), "cus_7");
+  const bad = (async () => new Response(JSON.stringify({ error: { message: "No configuration" } }), { status: 400 })) as unknown as typeof fetch;
+  await assert.rejects(createStripeGateway(bad).createPortalSession!("cus_7", "https://x", { secretKey: "sk" }), /No configuration/);
+});

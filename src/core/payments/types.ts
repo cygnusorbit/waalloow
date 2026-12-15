@@ -22,7 +22,7 @@ export type CheckoutResult =
 /** What a provider webhook means to us, after the adapter verified the signature. */
 export type PaymentEvent = {
   eventId: string;
-  type: "payment.succeeded" | "payment.failed" | "payment.refunded" | "subscription.started" | "subscription.renewed" | "subscription.canceled" | "ignored";
+  type: "payment.succeeded" | "payment.failed" | "payment.refunded" | "subscription.started" | "subscription.renewed" | "subscription.payment_failed" | "subscription.canceled" | "ignored";
   orderId?: string;
   providerRef?: string;
   amount?: number;
@@ -31,6 +31,9 @@ export type PaymentEvent = {
   userId?: string;
   planId?: string;
   periodEnd?: number;
+  /** The provider's reference for the money (needed to refund) and for the customer (needed for the card page). */
+  paymentRef?: string;
+  customerRef?: string;
 };
 
 export type SubscriptionCheckoutInput = {
@@ -64,6 +67,8 @@ export type PaymentGateway = {
   /** Only gateways with recurring billing offer this. */
   createSubscriptionCheckout?(input: SubscriptionCheckoutInput, config: Record<string, unknown>): Promise<CheckoutResult>;
   refund?(providerRef: string, amount: number, config: Record<string, unknown>): Promise<{ providerRef: string }>;
+  /** A page where the customer manages their own card. Only gateways that keep cards offer this. */
+  createPortalSession?(customerRef: string, returnUrl: string, config: Record<string, unknown>): Promise<{ url: string }>;
 };
 
 export class UnknownGatewayError extends Error {}

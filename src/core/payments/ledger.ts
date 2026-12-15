@@ -85,3 +85,31 @@ export const spendCredits = async (db: Db, entry: LedgerEntry & { amount: number
     return { applied: true };
   });
 };
+
+/**
+ * Takes back credits after a refund: as many as the person still has, up to `amount`, never below zero.
+ * Safe to call again with the same key. Returns how many were taken.
+ */
+export const clawBackCredits = async (db: Db, entry: LedgerEntry & { amount: number }): Promise<{ taken: number }> => {
+  if (!Number.isInteger(entry.amount) || entry.amount <= 0) throw new Error("amount must be a positive integer");
+  return db.transaction(async (tx) => {
+    await tx.select({ id: user.id }).from(user).where(eq(user.id, entry.userId)).for("update");
+    const [existing] = await tx
+      .select({ delta: creditLedger.delta })
+      .from(creditLedger)
+      .where(and(eq(creditLedger.tenantId, entry.tenantId), eq(creditLedger.idempotencyKey, entry.idempotencyKey)))
+      .limit(1);
+    if (existing) return { taken: Math.abs(existing.delta) };
+    const [row] = await tx
+      .select({ total: sum(creditLedger.delta) })
+      .from(creditLedger)
+      .where(and(eq(creditLedger.tenantId, entry.tenantId), eq(creditLedger.userId, entry.userId)));
+    const taken = Math.max(0, Math.min(entry.amount, Number(row?.total ?? 0)));
+    if (taken === 0) return { taken: 0 };
+    await tx.insert(creditLedger).values({
+      id: randomUUID(), tenantId: entry.tenantId, userId: entry.userId, delta: -taken, reason: entry.reason,
+      refType: entry.refType ?? null, refId: entry.refId ?? null, idempotencyKey: entry.idempotencyKey,
+    });
+    return { taken };
+  });
+};

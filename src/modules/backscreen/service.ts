@@ -15,6 +15,7 @@ import { getUserPlan, limitFor } from "../../core/subscriptions/service.ts";
 import { composeDeliveryEmail, type Mailer } from "../../core/email/send.ts";
 import { computeTotals, type TaxMode } from "../../core/payments/money.ts";
 import { fulfillCreditOrder } from "../../core/payments/credit-packs.ts";
+import { issueInvoice } from "../../core/billing/invoices.ts";
 import { pushGhlEvent } from "../../core/ghl/events.ts";
 import type { TenantStorage } from "../../core/storage/local.ts";
 import type { PaymentGateway } from "../../core/payments/types.ts";
@@ -235,6 +236,8 @@ export const markOrderPaid = async (deps: Deps, args: { tenantId: string; orderI
   });
   // Credit packs: give the credits (once, by order id). Runs again on a repeat call, so a crash between "paid" and "credited" heals itself.
   await fulfillCreditOrder(deps.db, args.tenantId, args.orderId);
+  // Every paid order gets an invoice number (once; a repeat call finds the same one).
+  await issueInvoice(deps.db, args.tenantId, args.orderId);
   if (alreadyPaid) return { alreadyPaid: true, emailSent: false };
 
   await writeAudit(deps.db, args.tenantId, { actorId: args.actorId, action: "order.mark_paid", target: args.orderId });

@@ -47,6 +47,7 @@ async function AppFrame({ children }: { children: ReactNode }) {
       <div className="flex-1">
         <header className="flex items-center justify-end gap-4 border-b border-neutral-200 px-6 py-3 text-sm">
           <Link href="/app/plan" className="underline">My plan</Link>
+          <Link href="/app/invoices" className="underline">Invoices</Link>
           <Link href="/app/account" className="underline">Account settings</Link>
           <Link href="/app/credits" className="text-neutral-600 underline">{credits} credits</Link>
           {master ? <Link href="/admin" className="underline">Admin</Link> : null}

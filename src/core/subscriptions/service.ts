@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import { planEntitlements, plans, userSubscriptions } from "../db/schema.ts";
 
@@ -26,9 +26,10 @@ export const getUserPlan = async (db: Db, tenantId: string, userId: string, now:
   const subs = await db
     .select()
     .from(userSubscriptions)
-    .where(and(eq(userSubscriptions.tenantId, tenantId), eq(userSubscriptions.userId, userId), eq(userSubscriptions.status, "active")))
+    .where(and(eq(userSubscriptions.tenantId, tenantId), eq(userSubscriptions.userId, userId), inArray(userSubscriptions.status, ["active", "past_due"])))
     .orderBy(desc(userSubscriptions.createdAt));
-  const live = subs.find((s) => !s.currentPeriodEnd || s.currentPeriodEnd.getTime() > now.getTime()) ?? null;
+  // A paid-up plan runs to its period end. A plan whose renewal failed keeps working until its grace period ends.
+  const live = subs.find((s) => (s.status === "past_due" ? Boolean(s.graceUntil && s.graceUntil.getTime() > now.getTime()) : !s.currentPeriodEnd || s.currentPeriodEnd.getTime() > now.getTime())) ?? null;
   const [plan] = live
     ? await db.select().from(plans).where(eq(plans.id, live.planId)).limit(1)
     : await db.select().from(plans).where(eq(plans.key, FREE_PLAN_KEY)).limit(1);
@@ -45,7 +46,7 @@ export const limitFor = (up: UserPlan, key: string, fallback: number): number =>
 
 export const assignPlan = async (
   db: Db,
-  args: { tenantId: string; userId: string; planId: string; source: "manual" | "stripe"; externalId?: string; periodEnd?: Date | null },
+  args: { tenantId: string; userId: string; planId: string; source: "manual" | "stripe"; externalId?: string; customerRef?: string; periodEnd?: Date | null },
 ): Promise<void> => {
   const [plan] = await db.select().from(plans).where(eq(plans.id, args.planId)).limit(1);
   if (!plan || plan.status === "retired") throw new Error("That plan is not available.");
@@ -54,7 +55,7 @@ export const assignPlan = async (
       const [same] = await tx
         .select()
         .from(userSubscriptions)
-        .where(and(eq(userSubscriptions.tenantId, args.tenantId), eq(userSubscriptions.externalId, args.externalId), eq(userSubscriptions.status, "active")))
+        .where(and(eq(userSubscriptions.tenantId, args.tenantId), eq(userSubscriptions.externalId, args.externalId), inArray(userSubscriptions.status, ["active", "past_due"])))
         .limit(1);
       if (same) {
         await tx.update(userSubscriptions).set({ planId: args.planId, currentPeriodEnd: args.periodEnd ?? same.currentPeriodEnd }).where(eq(userSubscriptions.id, same.id));
@@ -64,10 +65,10 @@ export const assignPlan = async (
     await tx
       .update(userSubscriptions)
       .set({ status: "canceled" })
-      .where(and(eq(userSubscriptions.tenantId, args.tenantId), eq(userSubscriptions.userId, args.userId), eq(userSubscriptions.status, "active")));
+      .where(and(eq(userSubscriptions.tenantId, args.tenantId), eq(userSubscriptions.userId, args.userId), inArray(userSubscriptions.status, ["active", "past_due"])));
     await tx.insert(userSubscriptions).values({
       id: randomUUID(), tenantId: args.tenantId, userId: args.userId, planId: args.planId, status: "active",
-      source: args.source, externalId: args.externalId ?? null, currentPeriodEnd: args.periodEnd ?? null,
+      source: args.source, externalId: args.externalId ?? null, customerRef: args.customerRef ?? null, currentPeriodEnd: args.periodEnd ?? null,
     });
   });
 };
@@ -77,12 +78,23 @@ export const cancelSubscription = async (db: Db, tenantId: string, subscriptionI
 };
 
 export const cancelByExternalId = async (db: Db, tenantId: string, externalId: string) => {
-  await db.update(userSubscriptions).set({ status: "canceled" }).where(and(eq(userSubscriptions.tenantId, tenantId), eq(userSubscriptions.externalId, externalId)));
+  await db.update(userSubscriptions).set({ status: "canceled", graceUntil: null }).where(and(eq(userSubscriptions.tenantId, tenantId), eq(userSubscriptions.externalId, externalId)));
 };
 
 export const renewByExternalId = async (db: Db, tenantId: string, externalId: string, periodEnd: Date): Promise<boolean> => {
   const [sub] = await db.select().from(userSubscriptions).where(and(eq(userSubscriptions.tenantId, tenantId), eq(userSubscriptions.externalId, externalId))).limit(1);
   if (!sub) return false;
-  await db.update(userSubscriptions).set({ currentPeriodEnd: periodEnd, status: "active" }).where(eq(userSubscriptions.id, sub.id));
+  await db.update(userSubscriptions).set({ currentPeriodEnd: periodEnd, status: "active", graceUntil: null }).where(eq(userSubscriptions.id, sub.id));
   return true;
+};
+
+/**
+ * A renewal payment failed. The first failure starts the grace period; later retries of the same failure change nothing.
+ * Returns the customer to warn, or null when there is nothing new to say.
+ */
+export const markPastDueByExternalId = async (db: Db, tenantId: string, externalId: string, graceUntil: Date): Promise<{ userId: string } | null> => {
+  const [sub] = await db.select().from(userSubscriptions).where(and(eq(userSubscriptions.tenantId, tenantId), eq(userSubscriptions.externalId, externalId), eq(userSubscriptions.status, "active"))).limit(1);
+  if (!sub) return null;
+  await db.update(userSubscriptions).set({ status: "past_due", graceUntil }).where(eq(userSubscriptions.id, sub.id));
+  return { userId: sub.userId };
 };

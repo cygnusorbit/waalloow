@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { startUpgradeAction } from "@/core/subscriptions/actions";
 import { buttonClass } from "@/components/auth-form-styles";
 import { requireCustomer } from "@/core/auth/request-context";
 import { plans } from "@/core/db/schema";
 import { formatPrice } from "@/core/plans/price";
+import { formatDate, getLocale } from "@/core/settings/locale";
 import { getUserPlan } from "@/core/subscriptions/service";
 import { buildDeps } from "@/modules/backscreen/deps";
 import { getSettings } from "@/modules/backscreen/service";
@@ -14,6 +16,7 @@ export default async function MyPlanPage({ searchParams }: { searchParams: Promi
   const mine = await getUserPlan(db, tenant.id, session.user.id);
   const all = await db.select().from(plans).where(eq(plans.status, "active"));
   const paid = all.filter((p) => p.priceAmount > 0 && p.id !== mine.plan?.id).sort((a, b) => a.sortOrder - b.sortOrder);
+  const locale = await getLocale(db, tenant.id);
   const manualPlan = q.manual ? all.find((p) => p.id === q.manual) : undefined;
   const manual = manualPlan ? (await getSettings(buildDeps(origin), tenant.id)).manualInstructions : null;
 
@@ -26,8 +29,10 @@ export default async function MyPlanPage({ searchParams }: { searchParams: Promi
       <section className="rounded-lg border border-neutral-200 p-4">
         <p className="text-sm text-neutral-500">You are on</p>
         <p className="text-xl font-semibold">{mine.plan?.name ?? "Free"}</p>
-        {mine.subscription?.currentPeriodEnd ? <p className="mt-1 text-sm text-neutral-600">Paid until {mine.subscription.currentPeriodEnd.toISOString().slice(0, 10)}.</p> : null}
+        {mine.subscription?.currentPeriodEnd ? <p className="mt-1 text-sm text-neutral-600">{mine.subscription.status === "past_due" ? "Your last payment failed." : `Paid until ${formatDate(mine.subscription.currentPeriodEnd, locale)}.`}</p> : null}
       </section>
+
+      <p className="text-sm"><Link href="/app/invoices" className="underline">Invoices</Link><span aria-hidden="true"> · </span><Link href="/app/payment-method" className="underline">Payment method</Link><span aria-hidden="true"> · </span><Link href="/app/credits" className="underline">Credits</Link></p>
 
       {manualPlan && manual ? (
         <section className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm">

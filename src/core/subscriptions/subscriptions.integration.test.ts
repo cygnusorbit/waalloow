@@ -66,7 +66,7 @@ test("subscriptions: free default, plan limits, manual and Stripe events, expiry
 
     // Stripe events
     const started = { eventId: "e1", type: "subscription.started" as const, providerRef: `sub_${run}`, amount: 2900, currency: "USD", userId, planId: pro };
-    assert.deepEqual(await applySubscriptionEvents(db, { tenantId, events: [{ ...started, amount: 100 }] }), { started: 0, renewed: 0, canceled: 0, ignored: 1 });
+    assert.deepEqual(await applySubscriptionEvents(db, { tenantId, events: [{ ...started, amount: 100 }] }), { started: 0, renewed: 0, canceled: 0, ignored: 1, pastDue: [] });
     assert.equal((await getUserPlan(db, tenantId, userId)).plan?.key, FREE_PLAN_KEY, "a cheaper amount buys nothing");
     assert.equal((await applySubscriptionEvents(db, { tenantId, events: [{ ...started, userId: "nobody" }] })).ignored, 1);
 

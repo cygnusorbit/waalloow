@@ -11,7 +11,7 @@ async function Wizard() {
   const legal = await getLegalSettings(getDb(), tenant.id);
   return (
     <Suspense>
-      <StartWizard optinText={legal.consentText} privacyUrl={legal.privacyUrl} termsUrl={legal.termsUrl} />
+      <StartWizard optinText={legal.consentText} privacyUrl={legal.privacyUrl || "/privacy"} termsUrl={legal.termsUrl || "/terms"} />
     </Suspense>
   );
 }

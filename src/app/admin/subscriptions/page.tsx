@@ -7,11 +7,13 @@ import { getDb } from "@/core/db/client";
 import { plans, user, userSubscriptions } from "@/core/db/schema";
 import { scoped } from "@/core/db/scoped";
 import { formatPrice } from "@/core/plans/price";
+import { formatDate, getLocale } from "@/core/settings/locale";
 
 export default async function SubscriptionsPage() {
   await requireMaster();
   const { tenant } = await getRequestTenant();
   const db = getDb();
+  const locale = await getLocale(db, tenant.id);
   const allPlans = await db.select().from(plans);
   const subs = await scoped(db, { tenantId: tenant.id }).select(userSubscriptions).orderBy(desc(userSubscriptions.createdAt)).limit(50);
   const people = await Promise.all(subs.map(async (s) => (await db.select({ email: user.email }).from(user).where(eq(user.id, s.userId)).limit(1))[0]?.email ?? s.userId));
@@ -31,10 +33,10 @@ export default async function SubscriptionsPage() {
               <tr key={s.id} className="border-t border-neutral-200">
                 <td className="py-2">{people[i]}</td>
                 <td>{plan ? `${plan.name} · ${formatPrice(plan.priceAmount, plan.priceCurrency)}` : "Unknown"}</td>
-                <td>{s.status}</td>
+                <td>{s.status === "past_due" ? `Past due${s.graceUntil ? `, plan runs to ${formatDate(s.graceUntil, locale)}` : ""}` : s.status}</td>
                 <td>{s.source}</td>
-                <td>{s.currentPeriodEnd ? s.currentPeriodEnd.toISOString().slice(0, 10) : "No end"}</td>
-                <td>{s.status === "active" ? <CancelSubscriptionButton id={s.id} label={people[i] ?? "this customer"} /> : null}</td>
+                <td>{s.currentPeriodEnd ? formatDate(s.currentPeriodEnd, locale) : "No end"}</td>
+                <td>{s.status === "active" || s.status === "past_due" ? <CancelSubscriptionButton id={s.id} label={people[i] ?? "this customer"} /> : null}</td>
               </tr>
             );
           })}

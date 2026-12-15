@@ -9,7 +9,7 @@ import { buttonClass, inputClass } from "./auth-form-styles";
 type Action = (prev: PlatformFormState, form: FormData) => Promise<PlatformFormState>;
 
 /** One saved form. A new key after a save remounts it, so every field shows what is now saved. */
-function SettingsForm({ action, formKey, children }: { action: Action; formKey: string; children: ReactNode }) {
+export function SettingsForm({ action, formKey, children }: { action: Action; formKey: string; children: ReactNode }) {
   const [state, run, pending] = useActionState<PlatformFormState, FormData>(action, undefined);
   return (
     <form key={formKey} action={run} className="max-w-xl space-y-4">
@@ -21,7 +21,7 @@ function SettingsForm({ action, formKey, children }: { action: Action; formKey: 
   );
 }
 
-const Field = ({ label, name, defaultValue, placeholder, hint, type = "text" }: { label: string; name: string; defaultValue: string; placeholder?: string; hint?: string; type?: string }) => (
+export const Field = ({ label, name, defaultValue, placeholder, hint, type = "text" }: { label: string; name: string; defaultValue: string; placeholder?: string; hint?: string; type?: string }) => (
   <label className="block text-sm font-medium">
     {label}
     <input name={name} type={type} defaultValue={defaultValue} placeholder={placeholder} autoComplete="off" className={`${inputClass} mt-1`} />

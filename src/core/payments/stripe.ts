@@ -28,9 +28,12 @@ export const verifyStripeSignature = (rawBody: string, header: string | undefine
 };
 
 type StripeObject = {
-  id?: string; mode?: string; subscription?: string; payment_intent?: string; amount_total?: number; amount_paid?: number; currency?: string;
+  id?: string; mode?: string; subscription?: string; customer?: string; payment_intent?: string; amount_total?: number; amount_paid?: number; currency?: string;
   metadata?: Record<string, string>; lines?: { data?: { period?: { end?: number } }[] };
 };
+
+/** Drops keys whose value is undefined, so an event only carries what Stripe actually sent. */
+const compact = (events: PaymentEvent[]): PaymentEvent[] => events.map((e) => Object.fromEntries(Object.entries(e).filter(([, v]) => v !== undefined)) as PaymentEvent);
 
 export const createStripeGateway = (fetchImpl: FetchLike = fetch, nowFn: () => number = Date.now): PaymentGateway => ({
   provider: "stripe",
@@ -92,28 +95,38 @@ export const createStripeGateway = (fetchImpl: FetchLike = fetch, nowFn: () => n
     verifyStripeSignature(rawBody, headers["stripe-signature"], need(config, "webhookSecret"), nowFn());
     const event = JSON.parse(rawBody) as { id: string; type: string; data?: { object?: StripeObject } };
     const obj = event.data?.object ?? {};
-    const base = { eventId: event.id, orderId: obj.metadata?.order_id, providerRef: obj.id, amount: obj.amount_total, currency: obj.currency?.toUpperCase() };
+    const base = { eventId: event.id, orderId: obj.metadata?.order_id, providerRef: obj.id, paymentRef: obj.payment_intent, amount: obj.amount_total, currency: obj.currency?.toUpperCase() };
     if (event.type === "checkout.session.completed" && obj.mode === "subscription") {
-      return [{ eventId: event.id, type: "subscription.started", providerRef: obj.subscription, amount: obj.amount_total, currency: obj.currency?.toUpperCase(), userId: obj.metadata?.user_id, planId: obj.metadata?.plan_id }];
+      return compact([{ eventId: event.id, type: "subscription.started", providerRef: obj.subscription, customerRef: obj.customer, amount: obj.amount_total, currency: obj.currency?.toUpperCase(), userId: obj.metadata?.user_id, planId: obj.metadata?.plan_id }]);
     }
     if (event.type === "invoice.paid") {
       const end = obj.lines?.data?.[0]?.period?.end;
-      return [{ eventId: event.id, type: "subscription.renewed", providerRef: obj.subscription, periodEnd: end ? end * 1000 : undefined }];
+      return compact([{ eventId: event.id, type: "subscription.renewed", providerRef: obj.subscription, periodEnd: end ? end * 1000 : undefined }]);
     }
-    if (event.type === "customer.subscription.deleted") return [{ eventId: event.id, type: "subscription.canceled", providerRef: obj.id }];
+    if (event.type === "invoice.payment_failed") return compact([{ eventId: event.id, type: "subscription.payment_failed", providerRef: obj.subscription }]);
+    if (event.type === "customer.subscription.deleted") return compact([{ eventId: event.id, type: "subscription.canceled", providerRef: obj.id }]);
     const types: Record<string, PaymentEvent["type"]> = {
       "checkout.session.completed": "payment.succeeded",
       "checkout.session.async_payment_succeeded": "payment.succeeded",
       "checkout.session.async_payment_failed": "payment.failed",
     };
-    return [{ ...base, type: types[event.type] ?? "ignored" }];
+    return compact([{ ...base, type: types[event.type] ?? "ignored" }]);
   },
 
   async refund(providerRef, amount, config) {
     const body = new URLSearchParams({ payment_intent: providerRef, amount: String(amount) });
-    const res = await fetchImpl(`${API}/refunds`, { method: "POST", headers: { Authorization: `Bearer ${need(config, "secretKey")}`, "Content-Type": "application/x-www-form-urlencoded" }, body });
+    // The key makes a retry after a crash return the same refund instead of paying twice.
+    const res = await fetchImpl(`${API}/refunds`, { method: "POST", headers: { Authorization: `Bearer ${need(config, "secretKey")}`, "Content-Type": "application/x-www-form-urlencoded", "Idempotency-Key": `refund-${providerRef}-${amount}` }, body });
     const json = (await res.json()) as { id?: string; error?: { message?: string } };
     if (!res.ok || !json.id) throw new Error(`Stripe refund failed: ${json.error?.message ?? res.status}`);
     return { providerRef: json.id };
+  },
+
+  async createPortalSession(customerRef, returnUrl, config) {
+    const body = new URLSearchParams({ customer: customerRef, return_url: returnUrl });
+    const res = await fetchImpl(`${API}/billing_portal/sessions`, { method: "POST", headers: { Authorization: `Bearer ${need(config, "secretKey")}`, "Content-Type": "application/x-www-form-urlencoded" }, body });
+    const json = (await res.json()) as { url?: string; error?: { message?: string } };
+    if (!res.ok || !json.url) throw new Error(`Stripe could not open the card page: ${json.error?.message ?? res.status}`);
+    return { url: json.url };
   },
 });

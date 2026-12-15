@@ -32,7 +32,8 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 
    Use straight quotes `'`, not curly quotes. Until both commands have run, every page fails with "Table ... doesn't exist" and the site shows a generic error page.
 
-   **Every release that adds a table** (0.0.11 `rate_limits`, 0.0.12 `bs_pending_starts`) needs the migrate step on the live database before the new code runs. Do not type the password into a command: run `python3 .patch-backups/migrate_live.py` from the project folder. It asks once for the host, database, user and a hidden password (and can save them in the git-ignored `.patch-backups/.live-db.env`), then runs `npm run db:migrate` and masks the password in its output.
+   **Every release that adds a table** (0.0.11 `rate_limits`, 0.0.12 `bs_pending_starts`, 0.0.15 `coupons`, `redirects`, invoice numbers, past-due columns) needs the migrate step on the live database before the new code runs. Do not type the password into a command: run `python3 .patch-backups/migrate_live.py` from the project folder. It asks once for the host, database, user and a hidden password (and can save them in the git-ignored `.patch-backups/.live-db.env`), then runs `npm run db:migrate` and masks the password in its output.
+   **Stripe set-up (0.0.15):** in the Stripe dashboard add the webhook events `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed` and `customer.subscription.deleted`, and switch on the customer portal (Settings > Billing > Customer portal) so Payment method works. Refunds use the payment reference stored from the webhook; orders paid before 0.0.15 can only be refunded with "Already refunded in the payment provider" switched on.
 4. Sign in at `/admin` with the Master email and password, then change the password and rotate any secret that was ever pasted into a chat or terminal history.
 5. If a page shows an error, open Hostinger Runtime logs and look for `[db] ... failed: code=...`. `ER_ACCESS_DENIED_ERROR` means a wrong user, password or host; `ECONNREFUSED` or `ETIMEDOUT` means the host or port cannot be reached; `ER_NO_SUCH_TABLE` means `db:migrate` has not run.
 
@@ -40,7 +41,7 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 
 - Data layer: every tenant table is read and written through `scoped()` (src/core/db), so a tenant id is always applied.
 - Auth: Better Auth with email + password (12+ characters), two-factor, and the admin plugin. The sign-in form has a "Remember me" slide switch (on by default; off ends the session when the browser closes). The Master is a user with role `admin` who is also owner/admin of the platform tenant (src/core/auth).
-- Admin area `/admin` (Master only): dashboard, audit log, security (2FA set-up), platform settings (business details, consent wording and links, rate limits, CAPTCHA keys), all customers (search, suspend, view as customer with a banner), staff and roles, credit costs (on the Credits page), SMTP and sender (email settings). Customers have Account settings at `/app/account` (profile, sign out other devices, unsubscribe, download or delete their data). The menu is built from module manifests and the saved `menu_order`.
+- Admin area `/admin` (Master only): dashboard, audit log, security (2FA set-up), platform settings (business details, consent wording and links, rate limits, CAPTCHA keys), all customers (search, suspend, view as customer with a banner), staff and roles, credit costs (on the Credits page), refunds and coupons (refund an order, coupon codes for credit packs, grace period for failed payments), legal pages (privacy policy, terms, cookie policy), SEO and redirects (site title, search listing, share image, favicon and logo, redirects), SMTP and sender (email settings). Customers have Account settings at `/app/account` (profile, sign out other devices, unsubscribe, download or delete their data), Invoices at `/app/invoices` (print or download) and Payment method at `/app/payment-method` (Stripe customer portal). Public pages `/privacy`, `/terms`, `/cookies` show the Master's legal text (starter wording until edited; have a lawyer review it), with a cookie notice (Accept or Decline), `/robots.txt` and `/sitemap.xml`. The menu is built from module manifests and the saved `menu_order`.
 - Tenancy: host to tenant resolution (verified domains only, suspended tenants never resolve), entitlement chain (platform, parent ceiling, plan, module switches).
 - Payments foundations: gateway adapter interface plus a manual adapter, price/order/payment/invoice tables, one credits ledger with idempotency and no-overdraft spending, tax maths. Stripe and the other gateways come in phase 4.
 - Per-tenant config (theme, email, GHL) stored by namespace, secrets encrypted with `SECRETS_KEY`.
@@ -55,7 +56,17 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 <!-- changelog:start -->
 <!-- Generated from CHANGELOG.md by .patch-backups/sync_readme_changelog.py. Do not edit between these markers. -->
 
-Latest release: **0.0.14**. Full history: [CHANGELOG.md](CHANGELOG.md).
+Latest release: **0.0.15**. Full history: [CHANGELOG.md](CHANGELOG.md).
+
+### [0.0.15] - 2026-12-16
+
+- **Stage 2: money and legal.** **Invoices** (`src/core/billing/invoices.ts`, `invoice-html.ts`, `/app/invoices`, `/app/invoices/[id]/file`): one numbered invoice per paid order, printable or downloadable, void after a refund. **Payment method** page (`/app/payment-method`, Stripe customer portal via `createPortalSession` in `src/core/payments/stripe.ts`). **Refunds and coupons** admin page (`/admin/refunds-coupons`, `src/core/billing/refunds.ts`, `coupons.ts`, `actions.ts`, `src/components/billing-forms.tsx`): refund an order (credits taken back up to the remaining balance), coupon codes for credit packs (`src/core/payments/credit-packs.ts`, coupon box on `/app/credits`). **Failed payments**: `invoice.payment_failed` starts a grace period (days set on `/admin/payments`, `src/core/billing/settings.ts`); plan stays on through the grace period, customer is emailed (`src/core/subscriptions/dunning.ts`), a good renewal restores it (`src/core/subscriptions/service.ts`, `webhook.ts`, `src/app/api/webhooks/stripe/[tenantId]/route.ts`).
+- **Legal pages and cookie notice**: `/admin/legal-pages`, public `/privacy`, `/terms`, `/cookies`, footer links and a cookie notice (`src/core/site/legal-pages.ts`, `src/components/cookie-notice.tsx`, `legal-page.tsx`, `site-shell.tsx`). Unchanged starter wording stays starter when another page is saved.
+- **SEO and redirects**: `/admin/seo` (site title, description, share image, search listing switch, favicon and logo upload, 301/302 redirects), `/robots.txt`, `/sitemap.xml`, `/brand/[kind]`, redirects through a fallback rewrite in `next.config.ts` to `src/app/api/site-redirect/[...path]`, styled `not-found.tsx`, `error.tsx`, `global-error.tsx`, title and favicon from settings in `src/app/layout.tsx` (rendered per request).
+- **Locale**: money and dates follow the General settings language and time zone (`src/core/settings/locale.ts`) on the admin Orders, Customers, Subscriptions, Credits pages and My plan.
+- **Fix** (from 0.0.14): the customer Credits page showed the fixed loop cost instead of the saved credit cost (`src/app/app/credits/page.tsx`).
+- Database: migration `0010_billing_and_site.sql` (coupons, redirects, invoice numbers, order coupon and discount, payment reference, past-due and customer reference on subscriptions). Run `python3 .patch-backups/migrate_live.py` before the live site uses this release.
+- Tests: 150 pass, including new unit tests (`billing.test.ts`, `site.test.ts`, Stripe cases) and a real-database test (`billing.integration.test.ts`).
 
 ### [0.0.14] - 2026-12-15
 
@@ -73,10 +84,6 @@ Latest release: **0.0.14**. Full history: [CHANGELOG.md](CHANGELOG.md).
 ### [0.0.11] - 2026-12-15
 
 - **Rate limits now live in the database**, not in memory, so they survive Hostinger stopping the app and are shared by every server process. New table `rate_limits` (migration generated with drizzle-kit; fixed-window counters read and written through `scoped()`; the key is stored as a SHA-256 hash, so no email or IP address is kept) and new `src/core/ratelimit/limit.ts` (`hitRateLimit`, `pruneRateLimits`). The two in-memory limiters now use it with the same limits: the sign-up email link (5 per email and 30 per IP address per hour, `src/modules/backscreen/signup-action.ts`) and the website scan (10 per minute per person, `src/modules/backscreen/actions.ts`). Old counters are deleted automatically. Tests: `limit.test.ts`, `limit.integration.test.ts`. CAPTCHA is not part of this release; it comes after the production domain is chosen.
-
-### [0.0.10] - 2026-12-15
-
-- The **Connect to Gmail** button on the SMTP and sender admin page (`/admin/smtp-sender`) is now always visible. Before the Client ID and Client secret are saved it is greyed out with the line "Save the Client ID and Client secret first."; it was hidden before, so it looked missing. Changed `src/components/gmail-connect-form.tsx`.
 <!-- changelog:end -->
 
 ## Known gaps

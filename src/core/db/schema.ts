@@ -242,14 +242,51 @@ export const userSubscriptions = mysqlTable(
     tenantId: tenantId(),
     userId: varchar("user_id", { length: 191 }).notNull(),
     planId: varchar("plan_id", { length: 36 }).notNull(),
-    status: mysqlEnum("status", ["active", "canceled", "expired"]).notNull().default("active"),
+    status: mysqlEnum("status", ["active", "past_due", "canceled", "expired"]).notNull().default("active"),
     source: mysqlEnum("source", ["manual", "stripe"]).notNull(),
+    /** The provider's customer id, used to open the card-management page. */
+    customerRef: varchar("customer_ref", { length: 191 }),
+    /** Set when a renewal payment failed: the customer keeps the plan until this time. */
+    graceUntil: timestamp("grace_until", { mode: "date" }),
     /** The payment provider's subscription id, used to match renewals and cancellations. */
     externalId: varchar("external_id", { length: 191 }),
     currentPeriodEnd: timestamp("current_period_end", { mode: "date" }),
     createdAt: createdAt(),
   },
   (t) => [index("user_subscriptions_user_idx").on(t.tenantId, t.userId), index("user_subscriptions_ext_idx").on(t.tenantId, t.externalId)],
+);
+
+/** Discount codes (Refunds and coupons). `value` is a whole percent, or an amount in minor units when kind is fixed. */
+export const coupons = mysqlTable(
+  "coupons",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    code: varchar("code", { length: 40 }).notNull(),
+    kind: mysqlEnum("kind", ["percent", "fixed"]).notNull(),
+    value: int("value").notNull(),
+    currency: varchar("currency", { length: 3 }),
+    maxUses: int("max_uses"),
+    used: int("used").notNull().default(0),
+    expiresAt: timestamp("expires_at", { mode: "date" }),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("coupons_code_uq").on(t.tenantId, t.code)],
+);
+
+/** Old address to new address (SEO and redirects). `fromPath` starts with a slash and has no query. */
+export const redirects = mysqlTable(
+  "redirects",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    fromPath: varchar("from_path", { length: 255 }).notNull(),
+    toUrl: varchar("to_url", { length: 500 }).notNull(),
+    permanent: boolean("permanent").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("redirects_from_uq").on(t.tenantId, t.fromPath)],
 );
 
 /** Master/parent switch per tenant and module. A missing row means "follow the plan". */
@@ -347,6 +384,9 @@ export const orders = mysqlTable(
     tenantId: tenantId(),
     userId: varchar("user_id", { length: 191 }).notNull(),
     status: mysqlEnum("status", ["pending", "paid", "failed", "refunded", "canceled"]).notNull().default("pending"),
+    /** Coupon applied at checkout and the amount it took off (minor units). */
+    couponCode: varchar("coupon_code", { length: 40 }),
+    discount: int("discount").notNull().default(0),
     /** What the order buys: one backdrop, or a pack of credits (then `credits` says how many). */
     kind: mysqlEnum("kind", ["backdrop", "credits"]).notNull().default("backdrop"),
     credits: int("credits"),
@@ -370,6 +410,8 @@ export const payments = mysqlTable(
     gatewayId: varchar("gateway_id", { length: 36 }),
     provider: varchar("provider", { length: 32 }).notNull(),
     providerRef: varchar("provider_ref", { length: 191 }),
+    /** The provider's reference for the money itself (Stripe payment intent). A refund needs it. */
+    paymentRef: varchar("payment_ref", { length: 191 }),
     method: varchar("method", { length: 32 }),
     status: mysqlEnum("status", ["pending", "succeeded", "failed", "refunded"]).notNull().default("pending"),
     amount: int("amount").notNull(),
@@ -386,10 +428,12 @@ export const invoices = mysqlTable(
     tenantId: tenantId(),
     orderId: varchar("order_id", { length: 36 }).notNull(),
     number: varchar("number", { length: 64 }).notNull(),
+    /** Running number inside the tenant. The invoice number is the prefix plus this. */
+    seq: int("seq").notNull().default(0),
     status: mysqlEnum("status", ["draft", "issued", "void"]).notNull().default("issued"),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex("invoices_number_uq").on(t.tenantId, t.number)],
+  (t) => [uniqueIndex("invoices_number_uq").on(t.tenantId, t.number), uniqueIndex("invoices_order_uq").on(t.tenantId, t.orderId), uniqueIndex("invoices_seq_uq").on(t.tenantId, t.seq)],
 );
 
 /** Append-only. Balance = sum(delta). The idempotency key makes retries and double webhooks harmless. */
