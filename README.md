@@ -2,6 +2,8 @@
 
 Platform core plus sellable modules (BackScreen, CreativeStudio). Next.js 16, TypeScript, Tailwind, Drizzle + MySQL, Better Auth.
 
+Release history: [CHANGELOG.md](CHANGELOG.md). The latest entries are copied under "Changelog" below.
+
 ## Run it locally
 
 ```
@@ -11,6 +13,24 @@ npm run dev                   # http://localhost:3000  (sign in at /login)
 
 `dev-check.sh` creates `.env.local` the first time (random secrets; the local Master email and password are inside it).
 Results are written to `scripts/logs/`. `.env.example` lists every setting.
+
+## Deploying to Hostinger (dev test site)
+
+Hostinger Node.js app, deployed from the GitHub `main` branch (Node 22.x, Next.js preset). Settings go in the Hostinger deploy form, not in `.env` files.
+
+1. Environment variables (form): `DATABASE_URL`, `BETTER_AUTH_SECRET`, `SECRETS_KEY`, `BETTER_AUTH_URL` (the site URL), `PLATFORM_HOSTS` (the site host name), `EMAIL_FROM`. `.env.example` lists every setting.
+   - `DATABASE_URL` must be a full URL: `mysql://USER:PASSWORD@HOST:3306/DB_NAME`. URL-encode special characters in the password (`@` becomes `%40`, `|` becomes `%7C`). Use `127.0.0.1` as the host inside Hostinger; `srvNNNN.hstgr.io` is only for connections from outside.
+   - Do not fill unused optional settings with a placeholder such as `#`. A `#` in `AI_IMAGE_PROVIDER`, `SMTP_HOST`, `SMTP_PORT` or `STORAGE_DIR` breaks requests or email. Delete the row, or set `AI_IMAGE_PROVIDER=mock`. Port 465 needs `SMTP_SECURE=true`.
+2. Build: `next.config.ts` sets `turbopackPluginRuntimeStrategy: "workerThreads"` because the Hostinger build sandbox blocks loopback connections.
+3. Create the tables and the Master account once, from your own computer (hPanel > Databases > Remote MySQL: turn on External connections and add your public IP; turn it off again afterwards):
+
+```
+DATABASE_URL='mysql://USER:PASSWORD@srvNNNN.hstgr.io:3306/DB_NAME' npm run db:migrate
+DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_EMAIL='you@example.com' SEED_MASTER_PASSWORD='12+ characters' npm run db:seed
+```
+
+   Use straight quotes `'`, not curly quotes. Until both commands have run, every page fails with "Table ... doesn't exist" and the site shows a generic error page.
+4. Sign in at `/admin` with the Master email and password, then change the password and rotate any secret that was ever pasted into a chat or terminal history.
 
 ## What Phase 1 contains
 
@@ -25,6 +45,38 @@ Results are written to `scripts/logs/`. `.env.example` lists every setting.
 ## Commands
 
 `npm test` (unit tests, plus real-MySQL tests when `DATABASE_URL` is set), `npm run typecheck`, `npm run lint`, `npm run build`, `npm run db:generate`, `npm run db:migrate`, `npm run db:seed`.
+
+## Changelog
+
+<!-- changelog:start -->
+<!-- Generated from CHANGELOG.md by .patch-backups/sync_readme_changelog.py. Do not edit between these markers. -->
+
+Latest release: **0.0.5**. Full history: [CHANGELOG.md](CHANGELOG.md).
+
+### [0.0.5] - 2026-12-15
+
+- README: new "Deploying to Hostinger (dev test site)" section: environment variables, `DATABASE_URL` format and encoding, why `#` placeholders break the app, the `workerThreads` build setting, and the one-time `db:migrate` and `db:seed` steps.
+- Moved the four Mac launcher scripts (`Start WaallooW.command`, `Run WaallooW check.command`, `Probe Docker.command`, `Restart Docker and run check.command`) from the project root into `.patch-backups/` (not tracked by git); each now changes to the project root first. No app code change.
+- README now has a "Changelog" section (latest 5 entries, between markers) and a link to `CHANGELOG.md` at the top. New `.patch-backups/sync_readme_changelog.py` is run by `.patch-backups/update_version.py` on every release, so the README copy updates itself.
+
+### [0.0.4] - 2026-12-15
+
+- Fix Hostinger build failure `ERR_INVALID_URL` when `AI_MCP_URL` holds a placeholder such as `#`: new `src/core/ai/mcp-url.ts` (`readMcpUrl`) is used by `src/core/ai/mcp-provider.ts` and `src/core/ai/mcp-extras.ts`. An unusable value now switches the optional AI server off with a warning instead of crashing the build and every request that builds the app dependencies. `http` on a public host still throws. Tests in `src/core/ai/mcp-url.test.ts`.
+
+### [0.0.3] - 2026-12-15
+
+- Database client now checks `DATABASE_URL` and fails with a clear message (what to enter: `mysql://USER:PASSWORD@HOST:3306/DB_NAME`) instead of `ERR_INVALID_URL`. Cause of the failed Hostinger build: the variable held only a host name. New `src/core/db/database-url.ts` with tests.
+
+### [0.0.2] - 2026-12-15
+
+- Fix Hostinger build failure (ECONNREFUSED 127.0.0.1 in Turbopack): `next.config.ts` now sets `experimental.turbopackPluginRuntimeStrategy: "workerThreads"`, so the `@tailwindcss/turbopack` PostCSS loader and the `@puckeditor/core` CSS run in worker threads instead of child processes that need loopback TCP.
+- Master admin sidebar now shows the app version (`v0.0.2`) at the bottom, read from `package.json` so `update_version.py` keeps it current.
+
+### [0.0.1] - 2026-12-15
+
+- WaallooW is Born: Next.js 16 platform core with tenant-scoped data layer, Better Auth (email + password, two-factor, admin), Master admin area, host-to-tenant resolution, payments foundations, per-tenant config, and the first sellable modules (BackScreen, CreativeStudio).
+- Clean first push: `.gitignore` fixed so `src/core/storage/` is included and local files (env, logs, patch backups, stray test file) are not.
+<!-- changelog:end -->
 
 ## Known gaps
 
