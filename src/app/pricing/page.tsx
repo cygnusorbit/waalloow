@@ -39,7 +39,7 @@ async function Pricing() {
               <li>Live camera preview</li>
               <li>Free plain backgrounds</li>
             </ul>
-            <Link href="/signup" className={`${cta} mt-6`}>Get a free sample</Link>
+            <Link href="/start" className={`${cta} mt-6`}>Get a free sample</Link>
           </article>
           <article className="rounded-lg border-2 border-(--accent) bg-(--surface) p-6">
             <h2 className="text-lg font-semibold">One backdrop</h2>
@@ -49,7 +49,7 @@ async function Pricing() {
               <li>Normal and mirror-corrected files</li>
               <li>Setup guides for Zoom, Teams and Meet</li>
             </ul>
-            <Link href="/signup" className={`${cta} mt-6`}>Make my backdrop</Link>
+            <Link href="/start" className={`${cta} mt-6`}>Make my backdrop</Link>
           </article>
         </div>
 

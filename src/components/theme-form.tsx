@@ -3,6 +3,7 @@ import { useActionState } from "react";
 import { saveThemeAction, type ThemeState } from "@/core/themes/actions";
 import { THEMES, type ThemeChoice } from "@/core/themes/themes";
 import { buttonClass } from "./auth-form-styles";
+import { ToggleSwitch } from "./toggle-switch";
 
 export function ThemeForm({ current }: { current: ThemeChoice }) {
   const [state, action, pending] = useActionState<ThemeState, FormData>(saveThemeAction, undefined);
@@ -21,7 +22,7 @@ export function ThemeForm({ current }: { current: ThemeChoice }) {
         ))}
       </fieldset>
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <label className="flex items-center gap-2"><input type="checkbox" name="useCustom" defaultChecked={Boolean(current.accent)} /> Use my own accent colour</label>
+        <ToggleSwitch name="useCustom" defaultChecked={Boolean(current.accent)} label="Use my own accent colour" />
         <input type="color" name="accent" defaultValue={current.accent ?? "#336699"} aria-label="Accent colour" className="h-9 w-14" />
       </div>
       {state?.error ? <p role="alert" className="text-sm text-red-600">{state.error}</p> : null}

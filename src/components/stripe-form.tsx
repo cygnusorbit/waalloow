@@ -2,12 +2,13 @@
 import { useActionState } from "react";
 import { saveStripeAction, type SettingsState } from "@/core/payments/actions";
 import { buttonClass, inputClass } from "./auth-form-styles";
+import { ToggleSwitch } from "./toggle-switch";
 
 export function StripeForm({ enabled, hasKeys, webhookUrl }: { enabled: boolean; hasKeys: boolean; webhookUrl: string }) {
   const [state, action, pending] = useActionState<SettingsState, FormData>(saveStripeAction, undefined);
   return (
     <form action={action} className="max-w-xl space-y-4">
-      <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="enabled" defaultChecked={enabled} /> Take card payments with Stripe</label>
+      <ToggleSwitch name="enabled" defaultChecked={enabled} label="Take card payments with Stripe" />
       <label className="block text-sm font-medium">Secret key<input name="secretKey" type="password" autoComplete="off" placeholder={hasKeys ? "Saved. Leave blank to keep." : "sk_test_…"} className={`${inputClass} mt-1`} /></label>
       <label className="block text-sm font-medium">Webhook signing secret<input name="webhookSecret" type="password" autoComplete="off" placeholder={hasKeys ? "Saved. Leave blank to keep." : "whsec_…"} className={`${inputClass} mt-1`} /></label>
       <p className="text-sm text-neutral-600">In Stripe, add a webhook endpoint at <code className="break-all">{webhookUrl}</code> for the event <code>checkout.session.completed</code>.</p>

@@ -31,6 +31,8 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 ```
 
    Use straight quotes `'`, not curly quotes. Until both commands have run, every page fails with "Table ... doesn't exist" and the site shows a generic error page.
+
+   **Every release that adds a table** (0.0.11 `rate_limits`, 0.0.12 `bs_pending_starts`) needs the migrate step on the live database before the new code runs. Do not type the password into a command: run `python3 .patch-backups/migrate_live.py` from the project folder. It asks once for the host, database, user and a hidden password (and can save them in the git-ignored `.patch-backups/.live-db.env`), then runs `npm run db:migrate` and masks the password in its output.
 4. Sign in at `/admin` with the Master email and password, then change the password and rotate any secret that was ever pasted into a chat or terminal history.
 5. If a page shows an error, open Hostinger Runtime logs and look for `[db] ... failed: code=...`. `ER_ACCESS_DENIED_ERROR` means a wrong user, password or host; `ECONNREFUSED` or `ETIMEDOUT` means the host or port cannot be reached; `ER_NO_SUCH_TABLE` means `db:migrate` has not run.
 
@@ -53,7 +55,12 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 <!-- changelog:start -->
 <!-- Generated from CHANGELOG.md by .patch-backups/sync_readme_changelog.py. Do not edit between these markers. -->
 
-Latest release: **0.0.11**. Full history: [CHANGELOG.md](CHANGELOG.md).
+Latest release: **0.0.12**. Full history: [CHANGELOG.md](CHANGELOG.md).
+
+### [0.0.12] - 2026-12-15
+
+- **Hero website box and 3-step wizard** (plan sections 2 and 5). The home page (`src/app/page.tsx`) now has a website field with the button "Get your free sample", which opens the wizard at `/start` (`src/app/start/page.tsx`, `src/components/start-wizard.tsx`). Step 1: website scan (`Scan`), logo upload, or "Continue without logo". Step 2: room style with "Skip". Step 3: email, a separate unticked marketing switch, and the button "Create my backdrop". The email is asked before anything is generated: the answers are kept for 24 hours in the new table `bs_pending_starts` (migration; keyed by a hash of the email, deleted when used or expired) and the backdrop is made when the emailed link is opened (`src/app/welcome/route.ts`). New: `src/modules/backscreen/pending-start.ts`, `start-action.ts` (wizard submit and a public website scan limited to 10 a minute per IP address), `scan.ts` (shared scan), `signup-link.ts` (shared sign-in email step with the database rate limits). `signup-action.ts` and `actions.ts` now use them. Pricing and Free backgrounds sample buttons go to `/start`. Tests: `pending-start.test.ts`, `pending-start.integration.test.ts`.
+- **Slide switches instead of checkboxes** (rule 11): the sign-up marketing consent (`magic-link-form.tsx`), and the admin forms `ghl-form.tsx`, `theme-form.tsx`, `notice-form.tsx`, `stripe-form.tsx` now use the `ToggleSwitch` component.
 
 ### [0.0.11] - 2026-12-15
 
@@ -71,11 +78,6 @@ Latest release: **0.0.11**. Full history: [CHANGELOG.md](CHANGELOG.md).
 
 - New admin page **SMTP and sender** (Master only, menu group Integrations, `/admin/smtp-sender`): enter the mailbox (host, port, secure-connection slide switch, username, password, sender name and address) and send a test email. Saved encrypted in `tenant_config` (namespace `email`), logged in the audit log without secrets. Mail is sent with this tenant's saved settings, then the platform's, then the `SMTP_*` variables (plan 3a item 10). Files: new `src/core/email/settings.ts`, `actions.ts`, `src/components/smtp-sender-form.tsx`, `src/app/admin/smtp-sender/page.tsx`; changed `src/core/auth/index.ts` (sign-up link), `src/modules/backscreen/deps.ts` and `service.ts` (delivery email, new `getMailer`), `src/core/modules/core.ts` (menu), `src/core/email/send.ts` (connection timeouts so a wrong host cannot hang a page). Tests: `settings.test.ts`, `settings.integration.test.ts`.
 - Email set-up: `.env.example` now lists `SMTP_SECURE`; the README Hostinger steps say which variables turn email on and what stays off without them. New `src/core/email/smtp-env.test.ts` (4 tests for `smtpFromEnv`: off without a host, defaults, port 465 with TLS, empty login).
-
-### [0.0.7] - 2026-12-15
-
-- Sign-in form: new "Remember me" slide switch (on by default). On keeps the 7-day session; off ends the session when the browser closes (Better Auth `rememberMe`). Files: `src/components/login-form.tsx`, new reusable `src/components/toggle-switch.tsx` (native checkbox with `role="switch"`, keyboard and screen-reader friendly, no motion with reduced-motion). The magic-link sign-in is unchanged.
-- README: Auth bullet mentions the switch.
 <!-- changelog:end -->
 
 ## Known gaps

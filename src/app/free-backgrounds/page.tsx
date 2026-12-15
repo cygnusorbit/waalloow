@@ -15,7 +15,7 @@ export default function FreeBackgroundsPage() {
             <li key={s.value} className="rounded-lg border border-neutral-200 bg-(--surface) p-4 text-sm font-medium">{s.label}</li>
           ))}
         </ul>
-        <Link href="/signup" className="mt-8 inline-block rounded-(--radius) bg-(--accent) px-5 py-3 text-sm font-medium text-(--accent-fg) hover:bg-(--accent-hover)">Get the free backgrounds</Link>
+        <Link href="/start" className="mt-8 inline-block rounded-(--radius) bg-(--accent) px-5 py-3 text-sm font-medium text-(--accent-fg) hover:bg-(--accent-hover)">Get the free backgrounds</Link>
         <p className="mx-auto mt-4 max-w-md text-xs text-neutral-500">No card needed.</p>
       </section>
     </SiteShell>

@@ -1,4 +1,4 @@
-import { bigint, boolean, index, int, json, mysqlEnum, mysqlTable, primaryKey, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
+import { bigint, boolean, index, int, json, longtext, mysqlEnum, mysqlTable, primaryKey, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
 
 const id = () => varchar("id", { length: 36 });
 const tenantId = () => varchar("tenant_id", { length: 36 }).notNull();
@@ -288,6 +288,22 @@ export const rateLimits = mysqlTable(
     hits: int("hits").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.tenantId, t.bucket, t.windowStart] })],
+);
+
+/** BackScreen wizard answers waiting for the emailed link to be opened (src/modules/backscreen/pending-start.ts). Keyed by a hash of the address; deleted when used or after 24 hours. */
+export const bsPendingStarts = mysqlTable(
+  "bs_pending_starts",
+  {
+    tenantId: tenantId(),
+    emailHash: varchar("email_hash", { length: 64 }).notNull(),
+    siteUrl: varchar("site_url", { length: 255 }),
+    brandName: varchar("brand_name", { length: 80 }).notNull(),
+    brandColor: varchar("brand_color", { length: 7 }).notNull(),
+    style: varchar("style", { length: 40 }).notNull(),
+    logoB64: longtext("logo_b64"),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.emailHash] })],
 );
 
 /* ---------------------------------------------------------------------------

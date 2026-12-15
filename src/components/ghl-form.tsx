@@ -2,6 +2,7 @@
 import { useActionState } from "react";
 import { saveGhlAction, type GhlState } from "@/core/ghl/actions";
 import { buttonClass, inputClass } from "./auth-form-styles";
+import { ToggleSwitch } from "./toggle-switch";
 
 type Values = { enabled: boolean; hasToken: boolean; locationId: string; tags: string; redirectUrl: string; pipelineId?: string; signupStageId?: string; purchaseStageId?: string; fieldPlan?: string; fieldCredits?: string; useGlobal?: boolean };
 
@@ -10,8 +11,8 @@ export function GhlForm({ scope, values }: { scope: string; values: Values }) {
   const isModule = scope !== "global";
   return (
     <form action={action} className="max-w-xl space-y-4">
-      {isModule ? <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="useGlobal" defaultChecked={values.useGlobal ?? true} /> Use the global GoHighLevel settings</label> : null}
-      <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="enabled" defaultChecked={values.enabled} /> Send new opt-in contacts to GoHighLevel</label>
+      {isModule ? <ToggleSwitch name="useGlobal" defaultChecked={values.useGlobal ?? true} label="Use the global GoHighLevel settings" /> : null}
+      <ToggleSwitch name="enabled" defaultChecked={values.enabled} label="Send new opt-in contacts to GoHighLevel" />
       <label className="block text-sm font-medium">Private integration token<input name="token" type="password" autoComplete="off" placeholder={values.hasToken ? "Saved. Leave blank to keep." : "pit-…"} className={`${inputClass} mt-1`} /></label>
       <label className="block text-sm font-medium">Location ID<input name="locationId" defaultValue={values.locationId} className={`${inputClass} mt-1`} /></label>
       <label className="block text-sm font-medium">Tags (comma separated)<input name="tags" defaultValue={values.tags} className={`${inputClass} mt-1`} /></label>
@@ -24,7 +25,7 @@ export function GhlForm({ scope, values }: { scope: string; values: Values }) {
         <label className="block text-sm">Custom field key for the plan<input name="fieldPlan" defaultValue={values.fieldPlan ?? ""} placeholder="e.g. waalloow_plan" className={`${inputClass} mt-1`} /></label>
         <label className="block text-sm">Custom field key for the credit balance<input name="fieldCredits" defaultValue={values.fieldCredits ?? ""} placeholder="e.g. waalloow_credits" className={`${inputClass} mt-1`} /></label>
       </fieldset>
-      {!isModule ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="test" value="1" /> Test the connection after saving</label> : null}
+      {!isModule ? <ToggleSwitch name="test" value="1" label="Test the connection after saving" /> : null}
       {state?.error ? <p role="alert" className="text-sm text-red-600">{state.error}</p> : null}
       {state?.saved ? <p className="text-sm text-green-700">Saved.</p> : null}
       {state?.test ? <p className={`text-sm ${state.test.ok ? "text-green-700" : "text-red-600"}`}>{state.test.message}</p> : null}

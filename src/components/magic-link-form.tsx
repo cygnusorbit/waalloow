@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { requestMagicLinkAction, type MagicState } from "@/modules/backscreen/signup-action";
 import { buttonClass, inputClass } from "./auth-form-styles";
+import { ToggleSwitch } from "./toggle-switch";
 
 export function MagicLinkForm({ mode, optinText }: { mode: "signup" | "login"; optinText?: string }) {
   const [state, action, pending] = useActionState<MagicState, FormData>(requestMagicLinkAction, undefined);
@@ -19,7 +20,7 @@ export function MagicLinkForm({ mode, optinText }: { mode: "signup" | "login"; o
       <input type="hidden" name="next" value={mode === "login" ? "/app" : "/app/backscreen/create"} />
       {mode === "signup" ? <label className="block text-sm font-medium">Name<input name="name" autoComplete="name" className={`${inputClass} mt-1`} /></label> : null}
       <label className="block text-sm font-medium">Email<input name="email" type="email" required autoComplete="email" className={`${inputClass} mt-1`} /></label>
-      {mode === "signup" && optinText ? <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="optin" className="mt-1" /> {optinText}</label> : null}
+      {mode === "signup" && optinText ? <ToggleSwitch name="optin" label={optinText} /> : null}
       {state?.error ? <p role="alert" className="text-sm text-red-600">{state.error}</p> : null}
       <button type="submit" disabled={pending} className={buttonClass}>{pending ? "Sending…" : mode === "signup" ? "Email me a link to get started" : "Email me a sign-in link"}</button>
       {mode === "signup" ? (

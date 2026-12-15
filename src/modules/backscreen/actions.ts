@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { requireCustomer } from "../../core/auth/request-context.ts";
 import { readSite } from "../../core/intake/site.ts";
 import { hitRateLimit } from "../../core/ratelimit/limit.ts";
+import { scanAddress } from "./scan.ts";
 import { buildDeps } from "./deps.ts";
 import { createLoop } from "./loop.ts";
 import { BackscreenError, createProjectWithSample, startPurchase } from "./service.ts";
@@ -69,12 +70,5 @@ export type ScanState = { error?: string; brandName?: string; brandColor?: strin
 export async function scanSiteAction(_prev: ScanState, form: FormData): Promise<ScanState> {
   const { session, tenant, db } = await requireCustomer();
   if ((await hitRateLimit(db, tenant.id, `scan:${session.user.id}`, 10, 60_000)).limited) return { error: "Please wait a minute and try again." };
-  const address = String(form.get("siteUrl") ?? "").trim();
-  if (!address) return { error: "Type your website address first." };
-  try {
-    const info = await readSite(address);
-    return { brandName: info.brandName ?? undefined, brandColor: info.brandColor ?? undefined, logoFound: !!info.logo };
-  } catch (e) {
-    return { error: e instanceof Error ? e.message : "We could not read that site." };
-  }
+  return scanAddress(String(form.get("siteUrl") ?? ""));
 }

@@ -2,6 +2,11 @@
 
 All notable changes to WaallooW are listed here, newest first.
 
+## [0.0.12] - 2026-12-15
+
+- **Hero website box and 3-step wizard** (plan sections 2 and 5). The home page (`src/app/page.tsx`) now has a website field with the button "Get your free sample", which opens the wizard at `/start` (`src/app/start/page.tsx`, `src/components/start-wizard.tsx`). Step 1: website scan (`Scan`), logo upload, or "Continue without logo". Step 2: room style with "Skip". Step 3: email, a separate unticked marketing switch, and the button "Create my backdrop". The email is asked before anything is generated: the answers are kept for 24 hours in the new table `bs_pending_starts` (migration; keyed by a hash of the email, deleted when used or expired) and the backdrop is made when the emailed link is opened (`src/app/welcome/route.ts`). New: `src/modules/backscreen/pending-start.ts`, `start-action.ts` (wizard submit and a public website scan limited to 10 a minute per IP address), `scan.ts` (shared scan), `signup-link.ts` (shared sign-in email step with the database rate limits). `signup-action.ts` and `actions.ts` now use them. Pricing and Free backgrounds sample buttons go to `/start`. Tests: `pending-start.test.ts`, `pending-start.integration.test.ts`.
+- **Slide switches instead of checkboxes** (rule 11): the sign-up marketing consent (`magic-link-form.tsx`), and the admin forms `ghl-form.tsx`, `theme-form.tsx`, `notice-form.tsx`, `stripe-form.tsx` now use the `ToggleSwitch` component.
+
 ## [0.0.11] - 2026-12-15
 
 - **Rate limits now live in the database**, not in memory, so they survive Hostinger stopping the app and are shared by every server process. New table `rate_limits` (migration generated with drizzle-kit; fixed-window counters read and written through `scoped()`; the key is stored as a SHA-256 hash, so no email or IP address is kept) and new `src/core/ratelimit/limit.ts` (`hitRateLimit`, `pruneRateLimits`). The two in-memory limiters now use it with the same limits: the sign-up email link (5 per email and 30 per IP address per hour, `src/modules/backscreen/signup-action.ts`) and the website scan (10 per minute per person, `src/modules/backscreen/actions.ts`). Old counters are deleted automatically. Tests: `limit.test.ts`, `limit.integration.test.ts`. CAPTCHA is not part of this release; it comes after the production domain is chosen.

@@ -10,6 +10,10 @@ import { tenantUsers } from "@/core/db/schema";
 import { confirmOptin } from "@/core/email/optins";
 import { resolveGhl } from "@/core/ghl/config";
 import { syncOptinToGhl } from "@/core/ghl/sync";
+import { readSite } from "@/core/intake/site";
+import { buildDeps } from "@/modules/backscreen/deps";
+import { takePendingStart } from "@/modules/backscreen/pending-start";
+import { createProjectWithSample } from "@/modules/backscreen/service";
 
 const SAFE_NEXT = /^\/(?!\/)[A-Za-z0-9/_\-?=&.%]*$/;
 
@@ -30,11 +34,28 @@ export async function GET(req: Request) {
   }
 
   const next = SAFE_NEXT.test(url.searchParams.get("next") ?? "") ? (url.searchParams.get("next") as string) : "/app";
+  let landing = next;
+  const pending = await takePendingStart(db, tenant.id, session.user.email);
+  if (pending) {
+    // The wizard (/start) collected these answers before the email; now the address is proven, make the backdrop.
+    try {
+      const logo = pending.logo ?? (pending.siteUrl ? (await readSite(pending.siteUrl).catch(() => null))?.logo ?? null : null);
+      const projectId = await createProjectWithSample(buildDeps(origin), {
+        logo,
+        tenantId: tenant.id,
+        userId: session.user.id,
+        input: { brandName: pending.brandName, brandColor: pending.brandColor, style: pending.style },
+      });
+      landing = `/app/backscreen/${projectId}`;
+    } catch (e) {
+      console.error("wizard backdrop failed", e instanceof Error ? e.message : e); // the person lands on the create form instead
+    }
+  }
   const key = parseSecretsKey(process.env.SECRETS_KEY);
   if (await confirmOptin(db, tenant.id, session.user.email, session.user.id)) {
     await syncOptinToGhl(db, { tenantId: tenant.id, moduleKey: "backscreen", email: session.user.email, name: session.user.name, key });
     const cfg = await resolveGhl(db, tenant.id, "backscreen", key).catch(() => null);
     if (cfg?.enabled && cfg.redirectUrl) return NextResponse.redirect(cfg.redirectUrl); // the GHL funnel continues the journey
   }
-  return NextResponse.redirect(new URL(next, origin));
+  return NextResponse.redirect(new URL(landing, origin));
 }

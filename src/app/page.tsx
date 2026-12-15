@@ -1,6 +1,7 @@
 import { Render } from "@puckeditor/core/rsc";
 import Link from "next/link";
 import { Suspense } from "react";
+import { inputClass } from "@/components/auth-form-styles";
 import { SiteShell } from "@/components/site-shell";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
@@ -37,10 +38,12 @@ async function Home() {
       <section className="mx-auto max-w-5xl px-6 py-20 text-center">
         <h1 className="mx-auto max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">Look professional on every video call</h1>
         <p className="mx-auto mt-5 max-w-2xl text-lg text-neutral-600">Add your logo and pick a room. We make a branded backdrop for Zoom, Teams and Meet in minutes.</p>
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <Link href="/signup" className={cta}>Get your free sample</Link>
-          <Link href="/pricing" className="text-sm underline">See pricing</Link>
-        </div>
+        <form action="/start" method="get" className="mx-auto mt-8 flex max-w-xl flex-col items-stretch gap-3 sm:flex-row">
+          <label htmlFor="hero-site" className="sr-only">Your website</label>
+          <input id="hero-site" name="site" type="text" inputMode="url" autoComplete="url" placeholder="yourcompany.com" className={inputClass} />
+          <button type="submit" className={`${cta} shrink-0`}>Get your free sample</button>
+        </form>
+        <p className="mt-4 text-sm"><Link href="/pricing" className="underline">See pricing</Link></p>
       </section>
 
       <section className="border-y border-neutral-200 bg-(--surface)">
