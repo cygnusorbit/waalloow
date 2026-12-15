@@ -40,7 +40,7 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 
 - Data layer: every tenant table is read and written through `scoped()` (src/core/db), so a tenant id is always applied.
 - Auth: Better Auth with email + password (12+ characters), two-factor, and the admin plugin. The sign-in form has a "Remember me" slide switch (on by default; off ends the session when the browser closes). The Master is a user with role `admin` who is also owner/admin of the platform tenant (src/core/auth).
-- Admin area `/admin` (Master only): dashboard, audit log, security (2FA set-up), platform settings (business details, consent wording and links, rate limits, CAPTCHA keys), SMTP and sender (email settings). The menu is built from module manifests and the saved `menu_order`.
+- Admin area `/admin` (Master only): dashboard, audit log, security (2FA set-up), platform settings (business details, consent wording and links, rate limits, CAPTCHA keys), all customers (search, suspend, view as customer with a banner), staff and roles, credit costs (on the Credits page), SMTP and sender (email settings). Customers have Account settings at `/app/account` (profile, sign out other devices, unsubscribe, download or delete their data). The menu is built from module manifests and the saved `menu_order`.
 - Tenancy: host to tenant resolution (verified domains only, suspended tenants never resolve), entitlement chain (platform, parent ceiling, plan, module switches).
 - Payments foundations: gateway adapter interface plus a manual adapter, price/order/payment/invoice tables, one credits ledger with idempotency and no-overdraft spending, tax maths. Stripe and the other gateways come in phase 4.
 - Per-tenant config (theme, email, GHL) stored by namespace, secrets encrypted with `SECRETS_KEY`.
@@ -55,7 +55,11 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 <!-- changelog:start -->
 <!-- Generated from CHANGELOG.md by .patch-backups/sync_readme_changelog.py. Do not edit between these markers. -->
 
-Latest release: **0.0.13**. Full history: [CHANGELOG.md](CHANGELOG.md).
+Latest release: **0.0.14**. Full history: [CHANGELOG.md](CHANGELOG.md).
+
+### [0.0.14] - 2026-12-15
+
+- **Stage 1: people and credits.** **Credit costs** on `/admin/credits` (`src/core/payments/credit-costs.ts`, `credit-cost-actions.ts`, `src/components/credit-costs-form.tsx`): what each action costs in credits is now a saved setting (first row: BackScreen loop video, default 5); `src/modules/backscreen/loop.ts` and the backdrop page read it. **All customers** (`/admin/customers`, menu group People): search, credits and backdrop counts, Suspend and Allow sign-in (suspending ends sessions), and **View as customer** (Better Auth impersonation) with a red banner and a Stop viewing button in `src/app/app/layout.tsx`, audit entries `impersonate.start` and `impersonate.stop`, and account changes refused while viewing. **Staff and roles** (`/admin/staff`): change a person's tenant role (owner, admin, staff, member); nobody changes their own role and the last owner cannot be demoted. **Account settings** for customers (`/app/account`): Profile name, Sign out of all other devices, Unsubscribe from marketing emails, Download my data (JSON, `/app/account/export`) and Delete my account (removes backdrops, files, credits and sign-in; orders and invoices stay; the address stays on the do-not-email list). New `removeFolder` on file storage. Files: `src/core/customers/`, `src/core/account/`, `src/app/admin/customers`, `src/app/admin/staff`, `src/app/app/account`. Tests: `credit-costs.test.ts`, `people.integration.test.ts`, loop test charges the saved cost. No migration.
 
 ### [0.0.13] - 2026-12-15
 
@@ -73,10 +77,6 @@ Latest release: **0.0.13**. Full history: [CHANGELOG.md](CHANGELOG.md).
 ### [0.0.10] - 2026-12-15
 
 - The **Connect to Gmail** button on the SMTP and sender admin page (`/admin/smtp-sender`) is now always visible. Before the Client ID and Client secret are saved it is greyed out with the line "Save the Client ID and Client secret first."; it was hidden before, so it looked missing. Changed `src/components/gmail-connect-form.tsx`.
-
-### [0.0.9] - 2026-12-15
-
-- **Connect to Gmail** on the SMTP and sender admin page (`/admin/smtp-sender`): save a Google Cloud OAuth client (Client ID and Client secret), click Connect to Gmail, approve on Google's screen, and mail is sent through the Gmail API with no app password. Shows Connected as the address, with Disconnect (revokes the permission at Google). A test email goes to the Master after connecting. The refresh token and client secret are saved encrypted (config namespace `email_google`) and the audit log records connect, disconnect and client changes without secrets. At each level a connected Gmail account wins over saved SMTP settings; then the platform, then the `SMTP_*` variables. Files: new `src/core/email/google.ts`, `google-actions.ts`, `src/components/gmail-connect-form.tsx`, `src/app/admin/smtp-sender/connect/route.ts`, `callback/route.ts`; changed `src/core/email/settings.ts` (`resolveMailerWithSource`, `composeTestEmail`), `src/core/config/tenant-config.ts` (secret namespace), `src/app/admin/smtp-sender/page.tsx`. Tests: `google.test.ts`, `google.integration.test.ts`.
 <!-- changelog:end -->
 
 ## Known gaps

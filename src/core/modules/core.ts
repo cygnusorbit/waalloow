@@ -9,6 +9,8 @@ export const platformManifest: ModuleManifest = {
   settingsTab: false,
   menu: [
     { key: "admin.dashboard", label: "Dashboard", href: "/admin", surface: "admin", group: "Overview", defaultPosition: 10 },
+    { key: "admin.customers", label: "All customers", href: "/admin/customers", surface: "admin", group: "People", defaultPosition: 12 },
+    { key: "admin.staff", label: "Staff and roles", href: "/admin/staff", surface: "admin", group: "People", defaultPosition: 13 },
     { key: "admin.orders", label: "Orders", href: "/admin/orders", surface: "admin", group: "Sales", defaultPosition: 20 },
     { key: "admin.pages", label: "Pages", href: "/admin/pages", surface: "admin", group: "Marketing", defaultPosition: 25 },
     { key: "admin.plans", label: "Plans", href: "/admin/plans", surface: "admin", group: "Sales", defaultPosition: 21 },

@@ -4,7 +4,8 @@ import { buttonClass } from "@/components/auth-form-styles";
 import { requireCustomer } from "@/core/auth/request-context";
 import { buyBackdropAction, createLoopAction } from "@/modules/backscreen/actions";
 import { buildDeps } from "@/modules/backscreen/deps";
-import { hasLoop, LOOP_CREDIT_COST } from "@/modules/backscreen/loop";
+import { hasLoop, LOOP_ACTION } from "@/modules/backscreen/loop";
+import { getCreditCost } from "@/core/payments/credit-costs";
 import { getBalance } from "@/core/payments/ledger";
 import { BackscreenError, getOwnedProject, getSettings } from "@/modules/backscreen/service";
 import { orders } from "@/core/db/schema";
@@ -28,6 +29,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const price = new Intl.NumberFormat("en", { style: "currency", currency: settings.price.currency }).format(settings.price.amount / 100);
   const loopMade = project.status === "purchased" ? await hasLoop(deps, tenant.id, project.id) : false;
   const credits = project.status === "purchased" ? await getBalance(db, tenant.id, session.user.id) : 0;
+  const loopCost = await getCreditCost(db, tenant.id, deps.secretsKey, LOOP_ACTION);
   const makeLoop = createLoopAction.bind(null, project.id);
   const buy = buyBackdropAction.bind(null, project.id);
 
@@ -64,7 +66,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             <a href={`/app/backscreen/${project.id}/loop`} className="text-sm font-medium underline">Download loop video (MP4)</a>
           ) : deps.loop ? (
             <form action={makeLoop} className="space-y-2">
-              <p className="text-sm text-neutral-600">A short looping version for apps that accept video backgrounds. Costs {LOOP_CREDIT_COST} credits. You have {credits}.</p>
+              <p className="text-sm text-neutral-600">A short looping version for apps that accept video backgrounds. Costs {loopCost} credits. You have {credits}.</p>
               <button type="submit" className={`${buttonClass} w-auto`}>Make my loop video</button>
             </form>
           ) : (

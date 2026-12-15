@@ -8,6 +8,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { createPool } from "mysql2/promise";
 import * as s from "../../core/db/schema.ts";
+import { saveCreditCosts } from "../../core/payments/credit-costs.ts";
 import { addCredits, getBalance } from "../../core/payments/ledger.ts";
 import { createLocalStorage } from "../../core/storage/local.ts";
 import { createLoop, hasLoop, LOOP_CREDIT_COST, readLoop } from "./loop.ts";
@@ -65,6 +66,12 @@ test("loop video: needs a purchase and credits, charges once, refunds on failure
     assert.equal((await readLoop(deps, args(paid))).data.length, fakeMp4.length);
     assert.equal(await code(readLoop(deps, args(paid, other))), "not_found", "other users cannot read it");
     assert.equal(await code(readLoop(deps, args(unpaid))), "not_purchased");
+
+    // the Master can change the price: the next loop is charged the saved cost
+    await saveCreditCosts(db, tenantId, { "backscreen.loop": 3 }, deps.secretsKey);
+    const before = await getBalance(db, tenantId, userId);
+    await createLoop(deps, args(await mk("purchased")));
+    assert.equal(await getBalance(db, tenantId, userId), before - 3, "charged the saved cost");
 
     assert.equal(await code(createLoop({ ...deps, loop: null }, args(await mk("purchased")))), "invalid_input", "feature off");
   } finally {

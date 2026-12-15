@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { SignOutButton } from "@/components/sign-out-button";
+import { stopViewingAction } from "@/core/customers/actions";
 import { isMaster } from "@/core/auth/master";
 import { requireCustomer } from "@/core/auth/request-context";
 import { menuOrder } from "@/core/db/schema";
@@ -22,6 +23,7 @@ async function AppFrame({ children }: { children: ReactNode }) {
   const notice = await getNotice(db, tenant.id);
   const themeStyle = themeVars(await getThemeChoice(db, tenant.id)) as React.CSSProperties;
   const credits = await getBalance(db, tenant.id, session.user.id);
+  const viewingAs = (session.session as { impersonatedBy?: string | null }).impersonatedBy ? session.user.email : null;
 
   return (
     <div className="flex min-h-screen bg-(--page-bg)" style={themeStyle}>
@@ -45,11 +47,18 @@ async function AppFrame({ children }: { children: ReactNode }) {
       <div className="flex-1">
         <header className="flex items-center justify-end gap-4 border-b border-neutral-200 px-6 py-3 text-sm">
           <Link href="/app/plan" className="underline">My plan</Link>
+          <Link href="/app/account" className="underline">Account settings</Link>
           <Link href="/app/credits" className="text-neutral-600 underline">{credits} credits</Link>
           {master ? <Link href="/admin" className="underline">Admin</Link> : null}
           <span className="text-neutral-600">{session.user.email}</span>
           <SignOutButton />
         </header>
+        {viewingAs ? (
+          <div role="alert" className="flex items-center gap-4 border-b border-red-300 bg-red-50 px-6 py-2 text-sm text-red-900">
+            <span>You are viewing as {viewingAs}. Account changes are turned off.</span>
+            <form action={stopViewingAction}><button type="submit" className="font-medium underline">Stop viewing</button></form>
+          </div>
+        ) : null}
         {notice.enabled && notice.text ? (
           <div role="note" className="border-b border-amber-300 bg-amber-50 px-6 py-2 text-sm text-amber-900">
             {notice.text}{" "}

@@ -1,5 +1,7 @@
 import { desc, eq } from "drizzle-orm";
+import { CreditCostsForm } from "@/components/credit-costs-form";
 import { CreditPacksForm } from "@/components/credit-packs-form";
+import { CREDIT_ACTIONS, getCreditCosts } from "@/core/payments/credit-costs";
 import { GrantCreditsForm } from "@/components/grant-credits-form";
 import { bundlesToText, getCreditSettings } from "@/core/payments/credit-packs";
 import { parseSecretsKey } from "@/core/crypto/secrets";
@@ -12,6 +14,7 @@ export default async function CreditsPage() {
   await requireMaster();
   const { tenant } = await getRequestTenant();
   const cs = await getCreditSettings(getDb(), tenant.id, parseSecretsKey(process.env.SECRETS_KEY));
+  const costs = await getCreditCosts(getDb(), tenant.id, parseSecretsKey(process.env.SECRETS_KEY));
   const rows = await getDb()
     .select({ id: creditLedger.id, delta: creditLedger.delta, reason: creditLedger.reason, at: creditLedger.createdAt, email: user.email })
     .from(creditLedger)
@@ -22,6 +25,9 @@ export default async function CreditsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Credits</h1>
+      <h2 className="font-medium">Credit costs</h2>
+      <p className="max-w-xl text-sm text-neutral-600">What each action costs a customer, in credits. A change applies from the next time a customer uses it.</p>
+      <CreditCostsForm rows={CREDIT_ACTIONS.map((a) => ({ key: a.key, module: a.module, label: a.label, cost: costs[a.key] ?? a.defaultCost }))} />
       <h2 className="font-medium">Credit packs customers can buy</h2>
       <CreditPacksForm currency={cs.currency} bundles={bundlesToText(cs.bundles, cs.currency)} manualInstructions={cs.manualInstructions} />
       <h2 className="font-medium">Give credits to a customer</h2>

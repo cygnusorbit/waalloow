@@ -1,4 +1,4 @@
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 /**
@@ -9,6 +9,8 @@ export type TenantStorage = {
   put(tenantId: string, key: string, data: Buffer): Promise<void>;
   get(tenantId: string, key: string): Promise<Buffer | null>;
   exists(tenantId: string, key: string): Promise<boolean>;
+  /** Deletes a folder and everything in it (for example one backdrop). Nothing happens if it is not there. */
+  removeFolder(tenantId: string, key: string): Promise<void>;
 };
 
 const SAFE_PART = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -47,6 +49,9 @@ export const createLocalStorage = (root: string): TenantStorage => ({
       if ((e as NodeJS.ErrnoException).code === "ENOENT") return false;
       throw e;
     }
+  },
+  async removeFolder(tenantId, key) {
+    await rm(resolveStoragePath(root, tenantId, key), { recursive: true, force: true });
   },
 });
 

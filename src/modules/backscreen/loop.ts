@@ -2,11 +2,13 @@ import { randomUUID } from "node:crypto";
 import { and, count, eq } from "drizzle-orm";
 import { writeAudit } from "../../core/audit/log.ts";
 import { creditLedger } from "../../core/db/schema.ts";
+import { DEFAULT_LOOP_CREDIT_COST, getCreditCost } from "../../core/payments/credit-costs.ts";
 import { addCredits, getBalance, InsufficientCreditsError, spendCredits } from "../../core/payments/ledger.ts";
 import { BackscreenError, getOwnedProject, loadFinalImage, type Deps } from "./service.ts";
 
-/** What a loop video costs a customer, in credits. */
-export const LOOP_CREDIT_COST = 5;
+/** What a loop video costs when the Master has not changed it (Credits page, "Credit costs"). The charge reads the saved cost. */
+export const LOOP_CREDIT_COST = DEFAULT_LOOP_CREDIT_COST;
+export const LOOP_ACTION = "backscreen.loop";
 export const LOOP_SECONDS = 4;
 
 const loopKey = (projectId: string) => `bs/${projectId}/loop.mp4`;
@@ -36,12 +38,13 @@ export const createLoop = async (deps: Deps, args: { tenantId: string; userId: s
   const refunds = (
     await db.select({ n: count() }).from(creditLedger).where(and(eq(creditLedger.tenantId, args.tenantId), eq(creditLedger.refType, "loop-refund"), eq(creditLedger.refId, p.id)))
   )[0]?.n ?? 0;
+  const cost = await getCreditCost(db, args.tenantId, deps.secretsKey, LOOP_ACTION);
   const entry = { tenantId: args.tenantId, userId: args.userId, reason: "loop_video", refType: "loop", refId: p.id };
   try {
-    const spent = await spendCredits(db, { ...entry, amount: LOOP_CREDIT_COST, idempotencyKey: `loop:${p.id}:${refunds}` });
+    const spent = await spendCredits(db, { ...entry, amount: cost, idempotencyKey: `loop:${p.id}:${refunds}` });
     if (!spent.applied) throw new BackscreenError("limit", "A loop is already being made for this backdrop.");
   } catch (e) {
-    if (e instanceof InsufficientCreditsError) throw new BackscreenError("limit", `A loop costs ${LOOP_CREDIT_COST} credits and you have ${await getBalance(db, args.tenantId, args.userId)}.`);
+    if (e instanceof InsufficientCreditsError) throw new BackscreenError("limit", `A loop costs ${cost} credits and you have ${await getBalance(db, args.tenantId, args.userId)}.`);
     throw e;
   }
 
@@ -51,7 +54,7 @@ export const createLoop = async (deps: Deps, args: { tenantId: string; userId: s
     const video = await deps.loop.generateLoop({ image, brandName: p.brandName, seconds: LOOP_SECONDS });
     await storage.put(args.tenantId, loopKey(p.id), video);
   } catch {
-    await addCredits(db, { tenantId: args.tenantId, userId: args.userId, reason: "loop_refund", refType: "loop-refund", refId: p.id, amount: LOOP_CREDIT_COST, idempotencyKey: `loop-refund:${p.id}:${randomUUID()}` });
+    await addCredits(db, { tenantId: args.tenantId, userId: args.userId, reason: "loop_refund", refType: "loop-refund", refId: p.id, amount: cost, idempotencyKey: `loop-refund:${p.id}:${randomUUID()}` });
     await writeAudit(db, args.tenantId, { actorId: args.userId, action: "loop.failed", target: p.id });
     throw new BackscreenError("limit", "We could not make the loop this time. Your credits were returned. Please try again later.");
   }
