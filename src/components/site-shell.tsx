@@ -51,6 +51,7 @@ async function Frame({ children }: { children: ReactNode }) {
             <a href={legal.privacyUrl || "/privacy"} className="hover:underline">Privacy policy</a>
             <a href={legal.termsUrl || "/terms"} className="hover:underline">Terms</a>
             <Link href="/cookies" className="hover:underline">Cookie policy</Link>
+            <Link href="/generated-content-terms" className="hover:underline">Generated content terms</Link>
             {general.contactEmail ? <a href={`mailto:${general.contactEmail}`} className="hover:underline">Contact</a> : null}
           </nav>
         </div>

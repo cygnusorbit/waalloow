@@ -8,6 +8,8 @@ import sharp from "sharp";
 import * as s from "../../core/db/schema.ts";
 import { exportUserData, deleteAccount } from "../../core/account/account.ts";
 import { mockProvider } from "../../core/ai/mock-provider.ts";
+import { AiVendorError } from "../../core/ai/vendor-http.ts";
+import { hasAcceptedTerms, listRefusals, saveBlockedWords } from "../../core/moderation/moderation.ts";
 import { saveAiSettings } from "../../core/ai/usage.ts";
 import { saveCreditCosts } from "../../core/payments/credit-costs.ts";
 import { savePricing } from "../../core/payments/pricing.ts";
@@ -80,7 +82,7 @@ test("creativestudio: upload, list, run tools, charge, refuse and isolate", { sk
     assert.equal(await getBalance(db, t, alice.id), 17, "default Upscale cost is 3");
 
     // The Master's saved cost is what is charged
-    await saveCreditCosts(db, t, { "backscreen.loop": 5, "creativestudio.remove-background": 4, "creativestudio.upscale": 3, "creativestudio.vectorize": 2, "creativestudio.generate-image": 4, "creativestudio.edit-photo": 4, "creativestudio.restyle": 4, "creativestudio.expand-image": 4, "creativestudio.enhance": 1, "creativestudio.design-poster": 5, "creativestudio.brand-mockup": 1 }, KEY);
+    await saveCreditCosts(db, t, { "backscreen.loop": 5, "creativestudio.remove-background": 4, "creativestudio.upscale": 3, "creativestudio.vectorize": 2, "creativestudio.generate-image": 4, "creativestudio.edit-photo": 4, "creativestudio.restyle": 4, "creativestudio.expand-image": 4, "creativestudio.enhance": 1, "creativestudio.design-poster": 5, "creativestudio.brand-mockup": 1, "creativestudio.logo-designer": 6 }, KEY);
     const cut = await runTool(deps, { tenantId: t, workspaceId: alice.workspaceId, workspaceIds: [alice.workspaceId], userId: alice.id, tool: "remove-background", assetId: up.id, options: {} });
     assert.equal(cut.mime, "image/png");
     assert.equal(await getBalance(db, t, alice.id), 13);
@@ -184,9 +186,40 @@ test("creativestudio: upload, list, run tools, charge, refuse and isolate", { sk
     await assert.rejects(() => runTool(deps, { ...base, tool: "brand-mockup", assetId: up.id, options: { template: "mug", color: "sand" } }), /switched off/);
     await savePricing(db, t, { vendorCosts: {}, targetMarginPct: 50, off: [] }, KEY);
 
+    // Batch C part 2: Logo designer, shared word check and generated content terms
+    const logoOpts = { brandName: "Blue Fox", tagline: "Pet care", about: "a pet shop", style: "modern", palette: "ocean", layout: "above" };
+    const l0 = await getBalance(db, t, alice.id);
+    await assert.rejects(() => runTool(deps, { ...base, tool: "logo-designer", assetId: "", options: logoOpts }), /generated content terms/);
+    assert.equal(await getBalance(db, t, alice.id), l0, "no terms accepted: nothing made, nothing charged");
+    await assert.rejects(() => runTool(deps, { ...base, tool: "logo-designer", assetId: "", options: { ...logoOpts, agree: "on", brandName: "Nike Runners" } }), /We can't make that/);
+    assert.equal(await getBalance(db, t, alice.id), l0, "a blocked word is free");
+    const refusals = await listRefusals(db, t);
+    assert.deepEqual([refusals.total, refusals.byReason["blocked-word"]], [1, 1], "the refusal is counted");
+    assert.ok(!JSON.stringify(refusals).includes("Runners"), "the typed words are not stored");
+    assert.equal(await hasAcceptedTerms(db, t, alice.id), false, "a refused request does not record acceptance");
+    const logoMade = await runTool(deps, { ...base, tool: "logo-designer", assetId: "", options: { ...logoOpts, agree: "on" } });
+    assert.equal(logoMade.mime, "image/png");
+    assert.equal(await getBalance(db, t, alice.id), l0 - 6, "Logo designer costs 6");
+    assert.equal(await hasAcceptedTerms(db, t, alice.id), true);
+    const logoFiles = (await listAssets(db, t, alice.workspaceId, "generated")).filter((f) => f.tool === "logo-designer");
+    assert.deepEqual(logoFiles.map((f) => f.mime).sort(), ["image/png", "image/svg+xml"], "PNG and SVG are both kept");
+    await runTool(deps, { ...base, tool: "logo-designer", assetId: "", options: { ...logoOpts, layout: "name" } });
+    assert.equal(await getBalance(db, t, alice.id), l0 - 12, "Name only still costs 6 and needs no accept again");
+    const refusedByService = { ...mockProvider, key: "refusing", generateImage: async () => { throw new AiVendorError("OpenAI refused the request (400): content_policy_violation"); } };
+    await assert.rejects(() => runTool({ ...deps, provider: refusedByService }, { ...base, tool: "logo-designer", assetId: "", options: logoOpts }), /We can't make that/);
+    assert.equal(await getBalance(db, t, alice.id), l0 - 12, "an image service refusal is free");
+    assert.equal((await listRefusals(db, t)).byReason["image-service"], 1);
+    await saveBlockedWords(db, t, "bluefox", KEY);
+    await assert.rejects(() => runTool(deps, { ...base, tool: "logo-designer", assetId: "", options: logoOpts }), /We can't make that/);
+    await saveBlockedWords(db, t, "", KEY);
+    await assert.rejects(() => runTool(deps, { ...base, tool: "generate-image", assetId: "", options: { prompt: "a Pikachu on a bike" } }), /We can't make that/);
+    await savePricing(db, t, { vendorCosts: {}, targetMarginPct: 50, off: ["creativestudio.logo-designer"] }, KEY);
+    await assert.rejects(() => runTool(deps, { ...base, tool: "logo-designer", assetId: "", options: logoOpts }), /switched off/);
+    await savePricing(db, t, { vendorCosts: {}, targetMarginPct: 50, off: [] }, KEY);
+
     // Filters
     assert.equal((await listAssets(db, t, alice.workspaceId, "uploads")).length, 1);
-    assert.equal((await listAssets(db, t, alice.workspaceId, "generated")).length, 15);
+    assert.equal((await listAssets(db, t, alice.workspaceId, "generated")).length, 19);
 
     // Isolation: another workspace and another tenant cannot see or use these files
     await assert.rejects(() => getAsset(db, t, [bob.workspaceId], up.id), StudioError);
@@ -201,7 +234,7 @@ test("creativestudio: upload, list, run tools, charge, refuse and isolate", { sk
     assert.equal((await getAsset(db, t, [alice.workspaceId], cropped.id)).parentId, null, "a result stays when its source is deleted");
 
     // Download my data lists the files; deleting the account removes rows and files
-    assert.equal((await exportUserData(db, t, alice.id)).creativeStudioFiles.length, 15);
+    assert.equal((await exportUserData(db, t, alice.id)).creativeStudioFiles.length, 19);
     await deleteAccount(db, storage, t, alice.id);
     assert.equal((await db.select().from(s.csAssets).where(eq(s.csAssets.tenantId, t))).length, 0);
     assert.equal(await storage.exists(t, `cs/${cropped.id}/file`), false);

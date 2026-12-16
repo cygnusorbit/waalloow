@@ -50,3 +50,27 @@ export const POSTER_SCHEMES = [
 ] as const;
 export type PosterScheme = (typeof POSTER_SCHEMES)[number]["key"];
 export const POSTER_MAX = { headline: 60, subtitle: 100, details: 120 } as const;
+
+/* ---------- Logo designer (batch C part 2) ---------- */
+export const LOGO_MAX = { name: 40, tagline: 60, about: 200 } as const;
+/** `words` goes into the icon prompt; `text` is the colour our code sets the name in. Fixed lists, so no free text reaches the drawing code. */
+export const LOGO_STYLES = [
+  { key: "modern", label: "Modern", words: "modern, clean geometric shapes" },
+  { key: "playful", label: "Playful", words: "friendly, rounded, playful shapes" },
+  { key: "classic", label: "Classic", words: "classic, balanced, traditional emblem shapes" },
+  { key: "minimal", label: "Minimal", words: "very minimal, a few simple shapes" },
+] as const;
+export type LogoStyle = (typeof LOGO_STYLES)[number]["key"];
+export const LOGO_PALETTES = [
+  { key: "ocean", label: "Ocean blue", text: "#0b3a66", words: "deep blue and teal" },
+  { key: "forest", label: "Forest green", text: "#1f4d2e", words: "forest green and warm yellow" },
+  { key: "sunset", label: "Sunset orange", text: "#8a2f0d", words: "orange and warm red" },
+  { key: "mono", label: "Black and white", text: "#111111", words: "black only" },
+] as const;
+export type LogoPalette = (typeof LOGO_PALETTES)[number]["key"];
+export const LOGO_LAYOUTS = [
+  { key: "above", label: "Icon above the name" },
+  { key: "side", label: "Icon beside the name" },
+  { key: "name", label: "Name only" },
+] as const;
+export type LogoLayout = (typeof LOGO_LAYOUTS)[number]["key"];

@@ -5,7 +5,7 @@ import { sitePages } from "@/core/db/schema";
 import { scoped } from "@/core/db/scoped";
 import { getSeo, sitemapXml } from "@/core/site/seo";
 
-const PUBLIC_PATHS = ["/", "/pricing", "/free-backgrounds", "/privacy", "/terms", "/cookies"];
+const PUBLIC_PATHS = ["/", "/pricing", "/free-backgrounds", "/privacy", "/terms", "/cookies", "/generated-content-terms"];
 
 export async function GET() {
   const { tenant, origin } = await getRequestTenant();

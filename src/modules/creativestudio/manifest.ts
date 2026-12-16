@@ -3,12 +3,16 @@ import type { ModuleManifest } from "@/core/modules/types";
 export const creativestudioManifest: ModuleManifest = {
   key: "creativestudio",
   name: "CreativeStudio",
-  version: "0.0.4",
+  version: "0.0.5",
   tablePrefix: "cs_",
   settingsTab: true,
-  settingsLinks: [{ label: "Credit costs", href: "/admin/credits", note: "What each CreativeStudio tool costs in credits (Crop is free)" }],
+  settingsLinks: [
+    { label: "Credit costs", href: "/admin/credits", note: "What each CreativeStudio tool costs in credits (Crop is free)" },
+    { label: "Moderation", href: "/admin/moderation", note: "Blocked words and refused requests" },
+  ],
   menu: [
     { key: "cs.home", label: "Studio home", href: "/app/creativestudio", surface: "app", group: "creativestudio", defaultPosition: 10 },
+    { key: "cs.logo-designer", label: "Logo designer", href: "/app/creativestudio/tools/logo-designer", surface: "app", group: "creativestudio", defaultPosition: 11 },
     { key: "cs.generate-image", label: "Generate image", href: "/app/creativestudio/tools/generate-image", surface: "app", group: "creativestudio", defaultPosition: 12 },
     { key: "cs.design-poster", label: "Design poster", href: "/app/creativestudio/tools/design-poster", surface: "app", group: "creativestudio", defaultPosition: 13 },
     { key: "cs.edit-photo", label: "Edit photo", href: "/app/creativestudio/tools/edit-photo", surface: "app", group: "creativestudio", defaultPosition: 14 },

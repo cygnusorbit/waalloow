@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ToolForm } from "@/components/studio-forms";
 import { getCreditCosts } from "@/core/payments/credit-costs";
 import { getPricing } from "@/core/payments/pricing";
+import { hasAcceptedTerms } from "@/core/moderation/moderation";
 import { getBalance } from "@/core/payments/ledger";
 import { buildDeps } from "@/modules/creativestudio/deps";
 import { requireStudio } from "@/modules/creativestudio/guard";
@@ -29,6 +30,7 @@ export default async function ToolPage({ params, searchParams }: { params: Promi
   const balance = await getBalance(s.db, s.tenant.id, s.session.user.id);
   const cost = tool.creditAction ? costs[tool.creditAction] : 0;
   const verb = tool.label;
+  const termsAccepted = tool.key === "logo-designer" ? await hasAcceptedTerms(s.db, s.tenant.id, s.session.user.id) : true;
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">{tool.label}</h1>
@@ -45,7 +47,7 @@ export default async function ToolPage({ params, searchParams }: { params: Promi
           </div>
         </section>
       ) : null}
-      <ToolForm tool={tool.key} verb={verb} assets={assets.map((a) => ({ id: a.id, name: a.name }))} assetId={tool.key === "design-poster" ? q.asset : (q.asset ?? result?.id)} canEdit={s.canEdit} needsPicture={tool.needsPicture} optionalPicture={Boolean(tool.optionalPicture)} />
+      <ToolForm tool={tool.key} verb={verb} assets={assets.map((a) => ({ id: a.id, name: a.name }))} assetId={tool.key === "design-poster" ? q.asset : (q.asset ?? result?.id)} canEdit={s.canEdit} needsPicture={tool.needsPicture} optionalPicture={Boolean(tool.optionalPicture)} termsAccepted={termsAccepted} />
     </div>
   );
 }

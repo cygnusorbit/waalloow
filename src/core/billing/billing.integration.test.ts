@@ -179,7 +179,7 @@ test("billing: invoices, coupons, refunds, failed payments, redirects, pages (te
     // ---- legal pages, SEO and pictures are kept side by side in one settings row without erasing each other
     const who = { name: "Acme", email: "a@acme.test" };
     assert.equal((await getLegalPage(db, tA, "privacy", who)).custom, false);
-    await saveLegalPages(db, tA, { privacy: "Privacy\n\nOur own words.", terms: starterText("terms", who).replace(/\n/g, "\r\n"), cookies: "" }, who);
+    await saveLegalPages(db, tA, { privacy: "Privacy\n\nOur own words.", terms: starterText("terms", who).replace(/\n/g, "\r\n"), cookies: "", generated: "" }, who);
     assert.deepEqual([(await getLegalPage(db, tA, "privacy", who)).custom, (await getLegalPage(db, tA, "terms", who)).custom], [true, false], "starter wording sent back unchanged stays starter");
     await saveSeo(db, tA, { title: "Acme", description: "d", imageUrl: "", indexing: false });
     assert.equal((await getSeo(db, tA)).indexing, false);

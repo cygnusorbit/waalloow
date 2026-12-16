@@ -35,6 +35,11 @@ const hue = (text: string) => [...text].reduce((h, c) => (h * 31 + c.charCodeAt(
 /** Placeholder results so every CreativeStudio tool runs without an AI key. A generated picture is a soft colour field; an edit tints the picture it was given. */
 mockProvider.generateImage = async ({ prompt, width, height }) => {
   const h = hue(prompt);
+  if (/logo icon/i.test(prompt)) {
+    // Logo designer asks for one symbol on a plain white background, so the placeholder is a simple symbol on white.
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#ffffff"/><circle cx="${width / 2}" cy="${height * 0.46}" r="${Math.min(width, height) * 0.26}" fill="hsl(${h},70%,45%)"/><path d="M${width * 0.3} ${height * 0.78} L${width * 0.5} ${height * 0.5} L${width * 0.7} ${height * 0.78} Z" fill="hsl(${(h + 40) % 360},75%,30%)"/></svg>`;
+    return sharp(Buffer.from(svg)).png().toBuffer();
+  }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},70%,60%)"/><stop offset="1" stop-color="hsl(${(h + 60) % 360},70%,35%)"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>`;
   return sharp(Buffer.from(svg)).png().toBuffer();
 };

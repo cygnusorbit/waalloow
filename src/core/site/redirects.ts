@@ -9,7 +9,7 @@ export class RedirectError extends Error {}
 
 export const MAX_REDIRECTS = 200;
 /** Paths that already belong to the app. A redirect there would never run, so it is refused with a clear message. */
-const RESERVED = ["/admin", "/app", "/api", "/_next", "/login", "/signup", "/start", "/welcome", "/pricing", "/free-backgrounds", "/p", "/privacy", "/terms", "/cookies", "/unsubscribe", "/brand", "/tenant", "/robots.txt", "/sitemap.xml", "/favicon.ico"];
+const RESERVED = ["/admin", "/app", "/api", "/_next", "/login", "/signup", "/start", "/welcome", "/pricing", "/free-backgrounds", "/p", "/privacy", "/terms", "/cookies", "/generated-content-terms", "/unsubscribe", "/brand", "/tenant", "/robots.txt", "/sitemap.xml", "/favicon.ico"];
 
 export const isReservedPath = (p: string): boolean => RESERVED.some((r) => p === r || p.startsWith(`${r}/`));
 

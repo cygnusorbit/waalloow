@@ -2,13 +2,14 @@
 import { useActionState } from "react";
 import { deleteAssetAction, runToolAction, uploadAction, type StudioState } from "@/modules/creativestudio/actions";
 import { buttonClass, inputClass } from "./auth-form-styles";
-import { EXPAND_RATIOS, GENERATE_SIZE_LABELS, MAX_PROMPT_CHARS, MOCKUP_COLORS, MOCKUP_TEMPLATES, POSTER_LAYOUTS, POSTER_MAX, POSTER_SCHEMES, POSTER_SHAPES, RESTYLES } from "@/core/imaging/studio-options";
+import { ToggleSwitch } from "./toggle-switch";
+import { EXPAND_RATIOS, GENERATE_SIZE_LABELS, LOGO_LAYOUTS, LOGO_MAX, LOGO_PALETTES, LOGO_STYLES, MAX_PROMPT_CHARS, MOCKUP_COLORS, MOCKUP_TEMPLATES, POSTER_LAYOUTS, POSTER_MAX, POSTER_SCHEMES, POSTER_SHAPES, RESTYLES } from "@/core/imaging/studio-options";
 
 type AssetOption = { id: string; name: string };
 
 const Msg = ({ state }: { state: StudioState }) => (state?.error ? <p role="alert" className="text-sm text-red-600">{state.error}</p> : state?.uploaded ? <p role="status" className="text-sm text-green-700">{state.uploaded}</p> : null);
 
-export function ToolForm({ tool, verb, assets, assetId, canEdit, needsPicture = true, optionalPicture = false }: { tool: string; verb: string; assets: AssetOption[]; assetId?: string; canEdit: boolean; needsPicture?: boolean; optionalPicture?: boolean }) {
+export function ToolForm({ tool, verb, assets, assetId, canEdit, needsPicture = true, optionalPicture = false, termsAccepted = true }: { tool: string; verb: string; assets: AssetOption[]; assetId?: string; canEdit: boolean; needsPicture?: boolean; optionalPicture?: boolean; termsAccepted?: boolean }) {
   const [state, run, pending] = useActionState<StudioState, FormData>(runToolAction, undefined);
   return (
     <form action={run} className="max-w-xl space-y-4">
@@ -64,6 +65,46 @@ export function ToolForm({ tool, verb, assets, assetId, canEdit, needsPicture = 
               {POSTER_SCHEMES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
             </select>
           </label>
+        </>
+      ) : null}
+      {tool === "logo-designer" ? (
+        <>
+          <label className="block text-sm font-medium">
+            Brand name
+            <input name="brandName" required maxLength={LOGO_MAX.name} className={`${inputClass} mt-1`} />
+          </label>
+          <label className="block text-sm font-medium">
+            Tagline (optional)
+            <input name="tagline" maxLength={LOGO_MAX.tagline} className={`${inputClass} mt-1`} />
+          </label>
+          <label className="block text-sm font-medium">
+            What does the business do?
+            <textarea name="about" rows={2} maxLength={LOGO_MAX.about} className={`${inputClass} mt-1`} />
+          </label>
+          <label className="block text-sm font-medium">
+            Style
+            <select name="style" defaultValue="modern" className={`${inputClass} mt-1`}>
+              {LOGO_STYLES.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+            </select>
+          </label>
+          <label className="block text-sm font-medium">
+            Colours
+            <select name="palette" defaultValue="ocean" className={`${inputClass} mt-1`}>
+              {LOGO_PALETTES.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+            </select>
+          </label>
+          <label className="block text-sm font-medium">
+            Layout
+            <select name="layout" defaultValue="above" className={`${inputClass} mt-1`}>
+              {LOGO_LAYOUTS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+            </select>
+          </label>
+          {termsAccepted ? null : (
+            <div className="space-y-2 rounded-lg border border-neutral-200 p-3 text-sm">
+              <p>AI can make a logo that looks like one that already exists. We do not search trademarks, so check that your logo does not copy another mark before you use it. <a href="/generated-content-terms" target="_blank" rel="noreferrer" className="underline">Generated content terms</a></p>
+              <ToggleSwitch name="agree" label="I have read the generated content terms" />
+            </div>
+          )}
         </>
       ) : null}
       {tool === "brand-mockup" ? (

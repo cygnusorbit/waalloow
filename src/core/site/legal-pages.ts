@@ -4,9 +4,9 @@ import { patchExtra, readExtra } from "./extra.ts";
 type Db = MySql2Database<Record<string, unknown>>;
 export class LegalPageError extends Error {}
 
-export const LEGAL_KINDS = ["privacy", "terms", "cookies"] as const;
+export const LEGAL_KINDS = ["privacy", "terms", "cookies", "generated"] as const;
 export type LegalKind = (typeof LEGAL_KINDS)[number];
-export const LEGAL_TITLES: Record<LegalKind, string> = { privacy: "Privacy policy", terms: "Terms", cookies: "Cookie policy" };
+export const LEGAL_TITLES: Record<LegalKind, string> = { privacy: "Privacy policy", terms: "Terms", cookies: "Cookie policy", generated: "Generated content terms" };
 export const MAX_LEGAL_LENGTH = 30000;
 
 export const isLegalKind = (s: string): s is LegalKind => (LEGAL_KINDS as readonly string[]).includes(s);
@@ -22,6 +22,8 @@ export const starterText = (kind: LegalKind, who: Who): string => {
   const contact = who.email ? `You can write to us at ${who.email}.` : "You can contact us through the contact details on this site.";
   if (kind === "cookies")
     return `Cookie policy\n\n${name} uses only the cookies it needs to work. They keep you signed in and remember your choice about cookies. They are not used to track you across other sites.\n\nIf we add optional cookies later, such as analytics, we will ask you first and you can say no.\n\n${contact}`;
+  if (kind === "generated")
+    return `Generated content terms\n\nThese terms cover pictures, logos and other files you make with CreativeStudio on ${name}, including the AI tools.\n\nYour words. What you type is sent to an image service so it can make your file. Do not type names of brands, characters or people you have no right to use, or anything unlawful. ${name} may refuse a request, and a refused request costs nothing.\n\nThe result. You may use what you make for your own business and projects. AI can make results that look like something that already exists, so a logo or picture may resemble another mark or work by chance.\n\nTrademarks. ${name} does not search trademark registers or check whether a logo is free to use. Before you rely on a logo, check that it does not copy another mark in your country and line of business. You are responsible for that check and for how you use the result. We give no guarantee about ownership of AI-made results and no indemnity.\n\nYour own files. You confirm you may use the pictures and logos you upload.\n\n${contact}`;
   if (kind === "terms")
     return `Terms\n\nBy using ${name} you agree to these terms.\n\nWhat we provide. ${name} lets you create video-call backdrops and related images. Free samples are watermarked. Paid files are for your own use.\n\nYour account. Keep your sign-in secure. You are responsible for what is done with your account.\n\nPayments and refunds. Prices are shown before you pay. Credits do not expire. If something is wrong with an order, contact us and we will put it right or refund it.\n\nYour content. You keep the rights to the logos and text you give us. You confirm you may use them.\n\nChanges. We may update these terms. The date of the latest version is shown by the site owner.\n\n${contact}`;
   return `Privacy policy\n\n${name} respects your privacy. This page says what we collect and why.\n\nWhat we collect. Your email address to sign you in, the brand details and logo you give us to make your backdrop, and records of your orders and credits.\n\nWhy. To provide the service, take payment, and send you what you ordered. We send marketing email only if you agreed, and every message has an unsubscribe link.\n\nWho sees it. Our payment provider handles card payments. We do not sell your data.\n\nYour choices. You can download or delete your data from Account settings at any time, and unsubscribe from marketing email.\n\n${contact}`;

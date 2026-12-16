@@ -36,7 +36,7 @@ export async function saveLegalPagesAction(_p: SiteFormState, form: FormData): P
     const g = await getGeneralSettings(db, tenantId);
     await saveLegalPages(db, tenantId, input, { name: g.businessName || tenant.name, email: g.contactEmail });
     return { lengths: Object.fromEntries(LEGAL_KINDS.map((k) => [k, input[k].length])) };
-  }, ["/admin/legal-pages", "/privacy", "/terms", "/cookies"]);
+  }, ["/admin/legal-pages", "/privacy", "/terms", "/cookies", "/generated-content-terms"]);
 }
 
 export async function saveSeoAction(_p: SiteFormState, form: FormData): Promise<SiteFormState> {

@@ -27,6 +27,7 @@ export const platformManifest: ModuleManifest = {
     { key: "admin.notifications", label: "Upgrade notifications", href: "/admin/notifications", surface: "admin", group: "Engagement", defaultPosition: 38 },
     { key: "admin.funnel-redirects", label: "Funnel redirects", href: "/admin/funnel-redirects", surface: "admin", group: "Engagement", defaultPosition: 39 },
     { key: "admin.ab-tests", label: "A/B tests", href: "/admin/ab-tests", surface: "admin", group: "Engagement", defaultPosition: 41 },
+    { key: "admin.moderation", label: "Moderation", href: "/admin/moderation", surface: "admin", group: "Modules", defaultPosition: 18 },
     { key: "admin.module-settings", label: "Module settings", href: "/admin/module-settings", surface: "admin", group: "Modules", defaultPosition: 17 },
     { key: "admin.payments", label: "Payments", href: "/admin/payments", surface: "admin", group: "Sales", defaultPosition: 22 },
     { key: "admin.ghl", label: "GoHighLevel", href: "/admin/ghl", surface: "admin", group: "Marketing", defaultPosition: 35 },
