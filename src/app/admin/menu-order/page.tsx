@@ -17,7 +17,7 @@ export default async function MenuOrderPage() {
     sortMenuItems(all, surface, order).map((i) => ({ key: i.key, label: i.label, group: i.group }));
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-semibold">Menu order</h1>
+      <h1 className="text-2xl font-semibold">Menu and module order</h1>
       <p className="max-w-lg text-sm text-neutral-600">Drag items, or use the arrows, to change the order. Changes apply right away.</p>
       <section className="space-y-2"><h2 className="font-medium">Admin menu</h2><MenuOrderList surface="admin" initial={flat("admin")} /></section>
       <section className="space-y-2"><h2 className="font-medium">Customer app menu</h2><MenuOrderList surface="app" initial={flat("app")} /></section>

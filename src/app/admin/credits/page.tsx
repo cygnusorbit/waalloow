@@ -43,7 +43,7 @@ export default async function CreditsPage() {
     .limit(50);
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Credits</h1>
+      <h1 className="text-2xl font-semibold">Add-ons and credits</h1>
       <h2 className="font-medium">Credit costs</h2>
       <p className="max-w-xl text-sm text-neutral-600">What each action costs a customer in credits, what each use costs us, and which CreativeStudio tools are on. A change applies from the next time a customer uses it. The margin lines show the saved values and use the cheapest credit pack below.</p>
       <CreditCostsForm

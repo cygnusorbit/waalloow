@@ -21,7 +21,7 @@ export default async function OrdersPage() {
   const numbers = new Map((await getDb().select({ orderId: invoices.orderId, number: invoices.number }).from(invoices)).map((i) => [i.orderId, i.number]));
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Orders</h1>
+      <h1 className="text-2xl font-semibold">Orders and invoices</h1>
       {rows.length === 0 ? <p className="text-sm text-neutral-600">No orders yet.</p> : (
         <table className="w-full max-w-4xl text-start text-sm">
           <thead><tr className="border-b border-neutral-200 text-neutral-500">

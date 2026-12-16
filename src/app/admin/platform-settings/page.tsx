@@ -15,8 +15,8 @@ const OTHER = [
   ["Payments", "/admin/payments", "Billing: Stripe and payment settings."],
   ["Themes", "/admin/themes", "Appearance: the colours of the site."],
   ["GoHighLevel", "/admin/ghl", "Connection to GoHighLevel."],
-  ["Menu order", "/admin/menu-order", "The order of the menus."],
-  ["Security (2FA)", "/admin/security", "Two-factor sign-in for the Master account."],
+  ["Menu and module order", "/admin/menu-order", "The order of the menus."],
+  ["Security", "/admin/security", "Two-factor sign-in for the Master account."],
 ] as const;
 
 export default async function PlatformSettingsPage() {

@@ -234,7 +234,7 @@ body {
   box-shadow: var(--elev-card);
   padding: 1.5rem;
 }
-.shell main section :is(section, form[class*="max-w-"]) {
+.shell main :is(section, .shadow-card) :is(section, form[class*="max-w-"]) {
   background: transparent;
   box-shadow: none;
   padding: 0;

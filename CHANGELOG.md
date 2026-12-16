@@ -2,6 +2,16 @@
 
 All notable changes to WaallooW are listed here, newest first.
 
+## [0.0.32] - 2026-12-16
+
+- **Fix: the search form in the customers table showed a second card inside the table card** (`src/app/globals.css`, patch `patch_0_0_32_no_card_in_card.py`). Forms and sections inside a Card or TableCard are no longer wrapped as page panels again. Found in the browser after sign-in.
+- **The `/admin` account menu now links back to the customer side** (`src/app/admin/layout.tsx`, patch `patch_0_0_32_admin_account_links.py`): "Home" (`/app`) and "Account settings" (`/app/account`), words from plan 14a, approved by the user. Before, only "Sign out" was there.
+- **Page headings match the renamed menu items** (patch `patch_0_0_32_page_titles.py`): Menu and module order, Subscribers, Orders and invoices, Add-ons and credits, Plans and pricing; the Platform settings link list says Menu and module order and Security.
+- **New launchers in `.patch-backups/`** (git-ignored): `Rebuild and start.command` (stops port 3100, rebuilds, starts; no tests, no database change) and `Reset Master password.command` with `reset_master_password.ts` (writes a new random Master password to `.patch-backups/master-password.txt`).
+- No migration, no new package, no new environment variable.
+- Not verified: the card-in-card fix, the new account menu links and the new headings are built but not yet looked at in the browser; dark mode and the Bordered skin on the new cards; Safari and Firefox; the mobile drawer.
+- Tests: typecheck and lint clean; the full Mac check has not been run on this version.
+
 ## [0.0.31] - 2026-12-16
 
 - **Record for 0.0.30, which was pushed without these notes.** The 0.0.30 push also carried the `/pricing` card restyle (`src/app/pricing/page.tsx`, patch `patch_0_0_30_pricing_cards.py`: plan, backdrop and credit cards use the shared card look, no new wording). The Mac check on that code passed on 2026-12-16 19:57: docker, migrate, seed, typecheck, licence check, lint, tests, `next build` and the sign-in smoke test.

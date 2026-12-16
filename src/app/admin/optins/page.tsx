@@ -12,7 +12,7 @@ export default async function OptinsPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Email opt-ins</h1>
+        <h1 className="text-2xl font-semibold">Subscribers</h1>
         <a href="/admin/optins/export" className="rounded border border-neutral-300 px-3 py-1 text-sm hover:bg-neutral-100">Export CSV</a>
       </div>
       <p className="text-sm text-neutral-600">{active} subscribed, {pending} waiting for the first sign-in link click, {rows.length - active - pending} unsubscribed (latest {rows.length}). Only subscribed people get marketing or go to GoHighLevel.</p>

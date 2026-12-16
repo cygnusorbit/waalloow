@@ -58,7 +58,17 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 <!-- changelog:start -->
 <!-- Generated from CHANGELOG.md by .patch-backups/sync_readme_changelog.py. Do not edit between these markers. -->
 
-Latest release: **0.0.31**. Full history: [CHANGELOG.md](CHANGELOG.md).
+Latest release: **0.0.32**. Full history: [CHANGELOG.md](CHANGELOG.md).
+
+### [0.0.32] - 2026-12-16
+
+- **Fix: the search form in the customers table showed a second card inside the table card** (`src/app/globals.css`, patch `patch_0_0_32_no_card_in_card.py`). Forms and sections inside a Card or TableCard are no longer wrapped as page panels again. Found in the browser after sign-in.
+- **The `/admin` account menu now links back to the customer side** (`src/app/admin/layout.tsx`, patch `patch_0_0_32_admin_account_links.py`): "Home" (`/app`) and "Account settings" (`/app/account`), words from plan 14a, approved by the user. Before, only "Sign out" was there.
+- **Page headings match the renamed menu items** (patch `patch_0_0_32_page_titles.py`): Menu and module order, Subscribers, Orders and invoices, Add-ons and credits, Plans and pricing; the Platform settings link list says Menu and module order and Security.
+- **New launchers in `.patch-backups/`** (git-ignored): `Rebuild and start.command` (stops port 3100, rebuilds, starts; no tests, no database change) and `Reset Master password.command` with `reset_master_password.ts` (writes a new random Master password to `.patch-backups/master-password.txt`).
+- No migration, no new package, no new environment variable.
+- Not verified: the card-in-card fix, the new account menu links and the new headings are built but not yet looked at in the browser; dark mode and the Bordered skin on the new cards; Safari and Firefox; the mobile drawer.
+- Tests: typecheck and lint clean; the full Mac check has not been run on this version.
 
 ### [0.0.31] - 2026-12-16
 
@@ -104,17 +114,6 @@ Latest release: **0.0.31**. Full history: [CHANGELOG.md](CHANGELOG.md).
 - Not verified: a browser look at the new screens after sign-in (the sign-in form cannot be filled by Claude); dark mode contrast on every page; the Bordered skin on every page; right to left on pages inside the shell (class names only); Safari and Firefox; the mobile drawer.
 - Not in this release: the language, shortcuts and bell controls of the reference top bar (the plan has no such features); a `/tenant` shell; the font covers latin letters only.
 - Tests: Mac check script run 2026-12-16: docker, migrate, seed, typecheck, licence check, lint, 249 tests (0 fail, real MySQL), build and the real sign-in smoke test all pass. New `prefs.test.ts` (5), `ui-labels.test.ts` (5).
-
-### [0.0.27] - 2026-12-16
-
-- **New look for `/admin` and `/app`** (semi-dark vertical menu, built from our own markup and the shared tokens; the Vuexy demo was only a visual reference, nothing was copied). New `Shell` (`src/components/shell/shell.tsx`) with a fixed 260 px side menu, a mobile drawer, collapsible groups, a Home or Dashboard link, a breadcrumb in the top bar and an avatar menu (`account-menu.tsx`). New shared parts in `src/components/ui/`: `icons.tsx`, `button.tsx`, `card.tsx`, `badge.tsx`, `banner.tsx`, `page-header.tsx`, `stat-card.tsx`. New colour, shadow and sidebar tokens in `src/app/globals.css`.
-- **Pages moved to the new parts:** `src/app/admin/layout.tsx`, `src/app/admin/page.tsx` (Dashboard cards), `src/app/app/layout.tsx` (workspace switcher, credits, the four banners), `src/app/app/page.tsx` (Home), `src/components/sign-out-button.tsx` (optional `className`).
-- **Semi-dark is a Theme** (`src/core/themes/themes.ts`). A theme now also has a side menu colour and a page tint (`sidebar`, `shellBg`); `themeVars` adds `--sidebar-bg`, `--sidebar-ink`, `--sidebar-strong`, `--sidebar-muted`, `--sidebar-hover`, `--sidebar-line`, `--sidebar-active`, `--sidebar-active-fg` and `--shell-bg`. Menu text colours are worked out from the menu colour, and the highlight and its text follow the theme accent (so "Use my own accent colour" colours it too). New theme "Semi-dark" (accent #7367f0, dark menu #2f3349); the other six keep a light menu and Classic stays the default. The Themes page preview (`theme-form.tsx`) shows the menu.
-- `/admin` is not themed: it keeps the fixed purple semi-dark look (`.shell-admin`).
-- No migration, no new package, no new environment variable.
-- Not verified: a browser look at the new screens (the local server was running an old build); mobile drawer; Safari and Firefox; `/app` no longer uses the theme page background colour (it uses the new shell background).
-- Not in this release: the search box and menu collapse button (names not in plan 3b), changing the remaining `neutral-*`, `red-*` and `amber-*` classes in about 100 files to tokens (next releases), a `/tenant` shell, dark mode.
-- Tests: `themes.test.ts` extended (7 pass in the check run: dark menu gets light text, light menu gets dark text, custom accent follows to the highlight, bad colour ignored); typecheck and lint clean.
 <!-- changelog:end -->
 
 ## Known gaps

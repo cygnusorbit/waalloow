@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { AccountMenu } from "@/components/shell/account-menu";
 import { menuRowClass } from "@/components/shell/menu-styles";
@@ -45,6 +46,8 @@ async function AdminFrame({ children }: { children: ReactNode }) {
       groups={menu.map((g) => ({ group: g.group, items: g.items.map((i) => ({ key: i.key, label: i.label, href: i.href })) }))}
       topbar={
         <AccountMenu email={session.user.email} label={labels.account}>
+          <Link href="/app" className={menuRowClass}>Home</Link>
+          <Link href="/app/account" className={menuRowClass}>Account settings</Link>
           <SignOutButton className={menuRowClass} />
         </AccountMenu>
       }

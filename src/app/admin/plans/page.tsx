@@ -9,7 +9,7 @@ export default async function PlansPage() {
   const plans = await listPlans(getDb());
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Plans</h1>
+      <h1 className="text-2xl font-semibold">Plans and pricing</h1>
       <p className="max-w-xl text-sm text-neutral-600">Plans say what a customer gets. Add a plan any time (for example Pro Plus). Set a price to sell a plan; the plan with the key &ldquo;free&rdquo; is what everyone gets by default.</p>
       <CreatePlanForm />
       <div className="max-w-2xl space-y-4">
