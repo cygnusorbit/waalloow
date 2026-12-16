@@ -58,7 +58,13 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 <!-- changelog:start -->
 <!-- Generated from CHANGELOG.md by .patch-backups/sync_readme_changelog.py. Do not edit between these markers. -->
 
-Latest release: **0.0.30**. Full history: [CHANGELOG.md](CHANGELOG.md).
+Latest release: **0.0.31**. Full history: [CHANGELOG.md](CHANGELOG.md).
+
+### [0.0.31] - 2026-12-16
+
+- **Record for 0.0.30, which was pushed without these notes.** The 0.0.30 push also carried the `/pricing` card restyle (`src/app/pricing/page.tsx`, patch `patch_0_0_30_pricing_cards.py`: plan, backdrop and credit cards use the shared card look, no new wording). The Mac check on that code passed on 2026-12-16 19:57: docker, migrate, seed, typecheck, licence check, lint, tests, `next build` and the sign-in smoke test.
+- Still not done: the `/pricing` monthly and annual switch and a Popular badge (names not in plan 3b), the `/start` wizard look, legal pages in the FAQ style, per-page migration of the other list and settings pages.
+- No code change, no migration, no new package, no new environment variable.
 
 ### [0.0.30] - 2026-12-16
 
@@ -109,16 +115,6 @@ Latest release: **0.0.30**. Full history: [CHANGELOG.md](CHANGELOG.md).
 - Not verified: a browser look at the new screens (the local server was running an old build); mobile drawer; Safari and Firefox; `/app` no longer uses the theme page background colour (it uses the new shell background).
 - Not in this release: the search box and menu collapse button (names not in plan 3b), changing the remaining `neutral-*`, `red-*` and `amber-*` classes in about 100 files to tokens (next releases), a `/tenant` shell, dark mode.
 - Tests: `themes.test.ts` extended (7 pass in the check run: dark menu gets light text, light menu gets dark text, custom accent follows to the highlight, bad colour ignored); typecheck and lint clean.
-
-### [0.0.26] - 2026-12-16
-
-- **CreativeStudio batch C, part 3: Headshots** (menu item "Headshots", `src/core/imaging/headshot.ts`). A person uploads a selfie, picks a Look (Office grey, Studio white, Outdoor blur, Dark studio) and Clothing (Business suit, Smart casual, Keep my clothes) from fixed lists, so no typed words reach the prompt. The image provider restyles the photo; our code crops the result to 4:5 (1200 x 1500) and levels the light. The selfie is processed in memory for that one run and is never saved by us (`actions.ts` does not add it to My Files; `service.ts` passes it straight to the tool); only the finished headshot is saved in My Files, with no link to the selfie, so it is included in Download my data and removed by Delete account.
-- **Consent.** A photo notice (the photo goes to the image provider, is not used by us to train AI, is not kept by us, may be kept briefly by the provider under its terms) is accepted once per person with a slide switch, recorded in the audit log as `creativestudio.headshots-consent` (`moderation.ts`). A second slide switch, "This photo is of me, or I have the person's permission, and the person is 18 or older", is required on every run. Both are checked before anything is sent or charged.
-- **Credits.** New row Headshots 8 (placeholder until the bake-off), with the margin line and the "On" switch; `manifest.ts` version 0.0.6 and menu item "Headshots". Privacy policy starter wording has a new Headshots paragraph (`legal-pages.ts`).
-- No migration, no new package, no new environment variable.
-- Not verified: a real OpenAI or fal.ai headshot (only the mock was used); whether the real face stays recognisably the same person; there is no face detection, so a photo without a face is not refused; the vendors' retention terms were not read, so the notice wording must be matched to them and reviewed by a lawyer before launch; Safari and Firefox rendering.
-- Not in this release: the final label review, Google and CAPTCHA setup.
-- Tests: 238 pass (new `headshot.test.ts`; extended real-database test for consent once, own-photo switch every run, no selfie saved, charge 8, no charge on failure); a browser run of 10 checks.
 <!-- changelog:end -->
 
 ## Known gaps

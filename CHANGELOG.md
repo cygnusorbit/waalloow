@@ -2,6 +2,12 @@
 
 All notable changes to WaallooW are listed here, newest first.
 
+## [0.0.31] - 2026-12-16
+
+- **Record for 0.0.30, which was pushed without these notes.** The 0.0.30 push also carried the `/pricing` card restyle (`src/app/pricing/page.tsx`, patch `patch_0_0_30_pricing_cards.py`: plan, backdrop and credit cards use the shared card look, no new wording). The Mac check on that code passed on 2026-12-16 19:57: docker, migrate, seed, typecheck, licence check, lint, tests, `next build` and the sign-in smoke test.
+- Still not done: the `/pricing` monthly and annual switch and a Popular badge (names not in plan 3b), the `/start` wizard look, legal pages in the FAQ style, per-page migration of the other list and settings pages.
+- No code change, no migration, no new package, no new environment variable.
+
 ## [0.0.30] - 2026-12-16
 
 - **Menus regrouped in the plan's order** (`src/core/modules/core.ts`, `src/app/app/layout.tsx`, `src/modules/*/manifest.ts`, `src/components/shell/shell.tsx`, patch `patch_0_0_30_menu.py`). Admin groups are now Overview, People, Commerce, Email, Engagement, Content, Modules, Integrations, System (plan 14a), each item in the plan's order; Security (2FA) is Security, Menu order is Menu and module order, Email opt-ins is Subscribers, Orders is Orders and invoices, Credits is Add-ons and credits, Plans is Plans and pricing, and Payments sits under Integrations. Customer menu: BackScreen and CreativeStudio (names with capitals), then Brand kit, Team, Billing (Plan and upgrade, Invoices, Payment method, Credits and add-ons) and Account settings. Item keys did not change, so roles and saved order still work.
