@@ -16,3 +16,37 @@ export const RESTYLES = [
 
 export const EXPAND_RATIOS = { "1:1": [1, 1], "4:3": [4, 3], "3:4": [3, 4], "16:9": [16, 9], "9:16": [9, 16] } as const;
 export type ExpandRatio = keyof typeof EXPAND_RATIOS;
+
+/* ---------- Brand mockup and Design poster (batch C) ---------- */
+export const MOCKUP_TEMPLATES = [
+  { key: "card", label: "Business card" },
+  { key: "mug", label: "Coffee mug" },
+  { key: "sign", label: "Wall sign" },
+  { key: "shirt", label: "T-shirt" },
+] as const;
+export type MockupTemplate = (typeof MOCKUP_TEMPLATES)[number]["key"];
+/** Fixed colours only, so no free text ever reaches the drawing code. */
+export const MOCKUP_COLORS = [
+  { key: "sand", label: "Sand", hex: "#e8dcc8" },
+  { key: "slate", label: "Slate", hex: "#3b4252" },
+  { key: "sky", label: "Sky", hex: "#cfe3f4" },
+  { key: "sage", label: "Sage", hex: "#cfe0d1" },
+] as const;
+export type MockupColor = (typeof MOCKUP_COLORS)[number]["key"];
+
+export const POSTER_SHAPES = { portrait: { width: 1200, height: 1800, label: "Portrait (2:3)", ai: "tall" }, square: { width: 1400, height: 1400, label: "Square", ai: "square" }, wide: { width: 1800, height: 1012, label: "Wide (16:9)", ai: "wide" } } as const;
+export type PosterShape = keyof typeof POSTER_SHAPES;
+export const POSTER_LAYOUTS = [
+  { key: "centered", label: "Centred band" },
+  { key: "bottom", label: "Text at the bottom" },
+  { key: "left", label: "Text on the left" },
+] as const;
+export type PosterLayout = (typeof POSTER_LAYOUTS)[number]["key"];
+export const POSTER_SCHEMES = [
+  { key: "light-on-dark", label: "Light text on dark", text: "#ffffff", shade: "#000000", opacity: 0.5 },
+  { key: "dark-on-light", label: "Dark text on light", text: "#111111", shade: "#ffffff", opacity: 0.62 },
+  { key: "ocean", label: "Ocean blue", text: "#ffffff", shade: "#0b3a66", opacity: 0.58 },
+  { key: "sunset", label: "Sunset red", text: "#ffffff", shade: "#9a2f0d", opacity: 0.54 },
+] as const;
+export type PosterScheme = (typeof POSTER_SCHEMES)[number]["key"];
+export const POSTER_MAX = { headline: 60, subtitle: 100, details: 120 } as const;

@@ -2,29 +2,83 @@
 import { useActionState } from "react";
 import { deleteAssetAction, runToolAction, uploadAction, type StudioState } from "@/modules/creativestudio/actions";
 import { buttonClass, inputClass } from "./auth-form-styles";
-import { EXPAND_RATIOS, GENERATE_SIZE_LABELS, MAX_PROMPT_CHARS, RESTYLES } from "@/core/imaging/studio-options";
+import { EXPAND_RATIOS, GENERATE_SIZE_LABELS, MAX_PROMPT_CHARS, MOCKUP_COLORS, MOCKUP_TEMPLATES, POSTER_LAYOUTS, POSTER_MAX, POSTER_SCHEMES, POSTER_SHAPES, RESTYLES } from "@/core/imaging/studio-options";
 
 type AssetOption = { id: string; name: string };
 
 const Msg = ({ state }: { state: StudioState }) => (state?.error ? <p role="alert" className="text-sm text-red-600">{state.error}</p> : state?.uploaded ? <p role="status" className="text-sm text-green-700">{state.uploaded}</p> : null);
 
-export function ToolForm({ tool, verb, assets, assetId, canEdit, needsPicture = true }: { tool: string; verb: string; assets: AssetOption[]; assetId?: string; canEdit: boolean; needsPicture?: boolean }) {
+export function ToolForm({ tool, verb, assets, assetId, canEdit, needsPicture = true, optionalPicture = false }: { tool: string; verb: string; assets: AssetOption[]; assetId?: string; canEdit: boolean; needsPicture?: boolean; optionalPicture?: boolean }) {
   const [state, run, pending] = useActionState<StudioState, FormData>(runToolAction, undefined);
   return (
     <form action={run} className="max-w-xl space-y-4">
       <input type="hidden" name="tool" value={tool} />
-      {needsPicture ? (
+      {needsPicture || optionalPicture ? (
         <>
           <label className="block text-sm font-medium">
-            Picture from My Files
+            {tool === "design-poster" ? "Background picture from My Files (leave empty to have one made from your description)" : tool === "brand-mockup" ? "Logo from My Files" : "Picture from My Files"}
             <select name="assetId" defaultValue={assetId ?? ""} className={`${inputClass} mt-1`}>
               <option value="">None chosen</option>
               {assets.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
           </label>
           <label className="block text-sm font-medium">
-            Or upload a picture (PNG, JPG or WebP, up to 8 MB)
+            {tool === "brand-mockup" ? "Or upload your logo" : "Or upload a picture"} (PNG, JPG or WebP, up to 8 MB)
             <input name="file" type="file" accept="image/png,image/jpeg,image/webp" className="mt-1 block w-full text-sm" />
+          </label>
+        </>
+      ) : null}
+      {tool === "design-poster" ? (
+        <>
+          <label className="block text-sm font-medium">
+            Headline
+            <input name="headline" required maxLength={POSTER_MAX.headline} className={`${inputClass} mt-1`} />
+          </label>
+          <label className="block text-sm font-medium">
+            Subtitle (optional)
+            <input name="subtitle" maxLength={POSTER_MAX.subtitle} className={`${inputClass} mt-1`} />
+          </label>
+          <label className="block text-sm font-medium">
+            Details such as date and place (optional)
+            <input name="details" maxLength={POSTER_MAX.details} className={`${inputClass} mt-1`} />
+          </label>
+          <label className="block text-sm font-medium">
+            Describe the background (used when no picture is chosen above)
+            <textarea name="prompt" rows={2} maxLength={MAX_PROMPT_CHARS} className={`${inputClass} mt-1`} />
+          </label>
+          <label className="block text-sm font-medium">
+            Shape
+            <select name="shape" defaultValue="portrait" className={`${inputClass} mt-1`}>
+              {Object.entries(POSTER_SHAPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+            </select>
+          </label>
+          <label className="block text-sm font-medium">
+            Layout
+            <select name="layout" defaultValue="centered" className={`${inputClass} mt-1`}>
+              {POSTER_LAYOUTS.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}
+            </select>
+          </label>
+          <label className="block text-sm font-medium">
+            Colours
+            <select name="scheme" defaultValue="light-on-dark" className={`${inputClass} mt-1`}>
+              {POSTER_SCHEMES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+            </select>
+          </label>
+        </>
+      ) : null}
+      {tool === "brand-mockup" ? (
+        <>
+          <label className="block text-sm font-medium">
+            Product
+            <select name="template" defaultValue="card" className={`${inputClass} mt-1`}>
+              {MOCKUP_TEMPLATES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+            </select>
+          </label>
+          <label className="block text-sm font-medium">
+            Background colour
+            <select name="color" defaultValue="sand" className={`${inputClass} mt-1`}>
+              {MOCKUP_COLORS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+            </select>
           </label>
         </>
       ) : null}

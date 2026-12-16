@@ -45,7 +45,7 @@ export default async function ToolPage({ params, searchParams }: { params: Promi
           </div>
         </section>
       ) : null}
-      <ToolForm tool={tool.key} verb={verb} assets={assets.map((a) => ({ id: a.id, name: a.name }))} assetId={q.asset ?? result?.id} canEdit={s.canEdit} needsPicture={tool.needsPicture} />
+      <ToolForm tool={tool.key} verb={verb} assets={assets.map((a) => ({ id: a.id, name: a.name }))} assetId={tool.key === "design-poster" ? q.asset : (q.asset ?? result?.id)} canEdit={s.canEdit} needsPicture={tool.needsPicture} optionalPicture={Boolean(tool.optionalPicture)} />
     </div>
   );
 }

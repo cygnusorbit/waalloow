@@ -21,6 +21,8 @@ export const CREDIT_ACTIONS: readonly CreditAction[] = [
   { key: "creativestudio.restyle", module: "CreativeStudio", label: "Restyle", defaultCost: 4 },
   { key: "creativestudio.expand-image", module: "CreativeStudio", label: "Expand image", defaultCost: 4 },
   { key: "creativestudio.enhance", module: "CreativeStudio", label: "Enhance", defaultCost: 1 },
+  { key: "creativestudio.design-poster", module: "CreativeStudio", label: "Design poster", defaultCost: 5 },
+  { key: "creativestudio.brand-mockup", module: "CreativeStudio", label: "Brand mockup", defaultCost: 1 },
 ];
 
 const NAMESPACE = "credit_costs";

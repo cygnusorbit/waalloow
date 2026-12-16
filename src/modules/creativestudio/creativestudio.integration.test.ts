@@ -80,7 +80,7 @@ test("creativestudio: upload, list, run tools, charge, refuse and isolate", { sk
     assert.equal(await getBalance(db, t, alice.id), 17, "default Upscale cost is 3");
 
     // The Master's saved cost is what is charged
-    await saveCreditCosts(db, t, { "backscreen.loop": 5, "creativestudio.remove-background": 4, "creativestudio.upscale": 3, "creativestudio.vectorize": 2, "creativestudio.generate-image": 4, "creativestudio.edit-photo": 4, "creativestudio.restyle": 4, "creativestudio.expand-image": 4, "creativestudio.enhance": 1 }, KEY);
+    await saveCreditCosts(db, t, { "backscreen.loop": 5, "creativestudio.remove-background": 4, "creativestudio.upscale": 3, "creativestudio.vectorize": 2, "creativestudio.generate-image": 4, "creativestudio.edit-photo": 4, "creativestudio.restyle": 4, "creativestudio.expand-image": 4, "creativestudio.enhance": 1, "creativestudio.design-poster": 5, "creativestudio.brand-mockup": 1 }, KEY);
     const cut = await runTool(deps, { tenantId: t, workspaceId: alice.workspaceId, workspaceIds: [alice.workspaceId], userId: alice.id, tool: "remove-background", assetId: up.id, options: {} });
     assert.equal(cut.mime, "image/png");
     assert.equal(await getBalance(db, t, alice.id), 13);
@@ -149,9 +149,44 @@ test("creativestudio: upload, list, run tools, charge, refuse and isolate", { sk
     await savePricing(db, t, { vendorCosts: {}, targetMarginPct: 50, off: [] }, KEY);
     await runTool(deps, { ...base, tool: "restyle", assetId: up.id, options: { style: "watercolor" } });
 
+    // Batch C: Brand mockup (our code, 1 credit) and Design poster (5 credits; AI background or the customer's own picture)
+    await addCredits(db, { tenantId: t, userId: alice.id, amount: 20, reason: "test", idempotencyKey: `g-${randomUUID()}` });
+    const b0 = await getBalance(db, t, alice.id);
+    const mock = await runTool(deps, { ...base, tool: "brand-mockup", assetId: up.id, options: { template: "mug", color: "sand" } });
+    assert.deepEqual([mock.width, mock.height, mock.parentId], [1600, 1200, up.id]);
+    assert.equal(await getBalance(db, t, alice.id), b0 - 1, "Brand mockup costs 1");
+    await assert.rejects(() => runTool(deps, { ...base, tool: "brand-mockup", assetId: up.id, options: { template: "boat", color: "sand" } }), /Choose one of the products/);
+    assert.equal(await getBalance(db, t, alice.id), b0 - 1, "a refused mockup costs nothing");
+
+    const poster = { headline: "Open day", subtitle: "Everyone welcome", details: "Saturday 10 am", shape: "portrait", layout: "bottom", scheme: "ocean" };
+    const aiCountBefore = (await db.select().from(s.aiUsage).where(eq(s.aiUsage.tenantId, t))).length;
+    const made = await runTool(deps, { ...base, tool: "design-poster", assetId: "", options: { ...poster, prompt: "a sunny school garden" } });
+    assert.deepEqual([made.width, made.height], [1200, 1800]);
+    assert.equal(await getBalance(db, t, alice.id), b0 - 6, "Design poster costs 5");
+    assert.equal((await db.select().from(s.aiUsage).where(eq(s.aiUsage.tenantId, t))).length, aiCountBefore + 1, "an AI background is one logged call");
+    const files = await listAssets(db, t, alice.workspaceId, "generated");
+    assert.ok(files.some((f) => f.name.endsWith("-design-poster-background.png")), "the background is kept in My Files so the words can be changed later");
+    const bgFile = files.find((f) => f.name.endsWith("-design-poster-background.png"))!;
+    const again = await runTool(deps, { ...base, tool: "design-poster", assetId: bgFile.id, options: { ...poster, headline: "New words", layout: "left" } });
+    assert.equal(again.parentId, bgFile.id);
+    assert.equal((await db.select().from(s.aiUsage).where(eq(s.aiUsage.tenantId, t))).length, aiCountBefore + 1, "a picture from My Files needs no AI call");
+    assert.equal(await getBalance(db, t, alice.id), b0 - 11);
+    await assert.rejects(() => runTool(deps, { ...base, tool: "design-poster", assetId: "", options: { ...poster, prompt: "   " } }), /Describe the background/);
+    await assert.rejects(() => runTool(deps, { ...base, tool: "design-poster", assetId: bgFile.id, options: { ...poster, headline: "" } }), /Type the headline/);
+    assert.equal(await getBalance(db, t, alice.id), b0 - 11, "refused posters cost nothing");
+    const failBg = { ...mockProvider, key: "failing2", generateImage: async () => { throw new Error("boom"); } };
+    const filesBefore = (await listAssets(db, t, alice.workspaceId)).length;
+    await assert.rejects(() => runTool({ ...deps, provider: failBg }, { ...base, tool: "design-poster", assetId: "", options: { ...poster, prompt: "a tree" } }), /boom/);
+    assert.equal(await getBalance(db, t, alice.id), b0 - 11, "no charge when the background fails");
+    assert.equal((await listAssets(db, t, alice.workspaceId)).length, filesBefore, "nothing half-saved");
+    await savePricing(db, t, { vendorCosts: {}, targetMarginPct: 50, off: ["creativestudio.design-poster", "creativestudio.brand-mockup"] }, KEY);
+    await assert.rejects(() => runTool(deps, { ...base, tool: "design-poster", assetId: "", options: { ...poster, prompt: "x" } }), /switched off/);
+    await assert.rejects(() => runTool(deps, { ...base, tool: "brand-mockup", assetId: up.id, options: { template: "mug", color: "sand" } }), /switched off/);
+    await savePricing(db, t, { vendorCosts: {}, targetMarginPct: 50, off: [] }, KEY);
+
     // Filters
     assert.equal((await listAssets(db, t, alice.workspaceId, "uploads")).length, 1);
-    assert.equal((await listAssets(db, t, alice.workspaceId, "generated")).length, 11);
+    assert.equal((await listAssets(db, t, alice.workspaceId, "generated")).length, 15);
 
     // Isolation: another workspace and another tenant cannot see or use these files
     await assert.rejects(() => getAsset(db, t, [bob.workspaceId], up.id), StudioError);
@@ -166,7 +201,7 @@ test("creativestudio: upload, list, run tools, charge, refuse and isolate", { sk
     assert.equal((await getAsset(db, t, [alice.workspaceId], cropped.id)).parentId, null, "a result stays when its source is deleted");
 
     // Download my data lists the files; deleting the account removes rows and files
-    assert.equal((await exportUserData(db, t, alice.id)).creativeStudioFiles.length, 11);
+    assert.equal((await exportUserData(db, t, alice.id)).creativeStudioFiles.length, 15);
     await deleteAccount(db, storage, t, alice.id);
     assert.equal((await db.select().from(s.csAssets).where(eq(s.csAssets.tenantId, t))).length, 0);
     assert.equal(await storage.exists(t, `cs/${cropped.id}/file`), false);

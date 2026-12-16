@@ -8,6 +8,8 @@ import type { ImageProvider } from "../../core/ai/image-provider.ts";
 import { csAssets } from "../../core/db/schema.ts";
 import { scoped } from "../../core/db/scoped.ts";
 import { cleanPrompt, editPrompt, enhance, finishAiResult, finishExpand, generateSize, planExpand, prepareForAi, restylePrompt } from "../../core/imaging/ai-tools.ts";
+import { makeMockup } from "../../core/imaging/mockup.ts";
+import { makePoster, posterShape, posterText } from "../../core/imaging/poster.ts";
 import { crop, ImageToolError, readImage, removeFlatBackground, upscale, vectorize } from "../../core/imaging/tools.ts";
 import { getCreditCost } from "../../core/payments/credit-costs.ts";
 import { getPricing, isActionOn } from "../../core/payments/pricing.ts";
@@ -27,10 +29,12 @@ export class StudioError extends Error {
   }
 }
 
-export type ToolKey = "remove-background" | "upscale" | "crop" | "vectorize" | "generate-image" | "edit-photo" | "restyle" | "expand-image" | "enhance";
-/** creditAction is the key on the Credits page (Credit costs); Crop has none because it is free. `needsPicture` is false for Generate image; `ai` tools call the image provider. */
-export const TOOLS: readonly { key: ToolKey; label: string; blurb: string; creditAction: string | null; needsPicture: boolean; ai: boolean }[] = [
+export type ToolKey = "remove-background" | "upscale" | "crop" | "vectorize" | "generate-image" | "edit-photo" | "restyle" | "expand-image" | "enhance" | "design-poster" | "brand-mockup";
+/** creditAction is the key on the Credits page (Credit costs); Crop has none because it is free. `needsPicture` is false for Generate image; `optionalPicture` tools may start from a picture but do not need one; `ai` tools call the image provider (Design poster only when no picture is given). */
+export const TOOLS: readonly { key: ToolKey; label: string; blurb: string; creditAction: string | null; needsPicture: boolean; optionalPicture?: boolean; ai: boolean }[] = [
   { key: "generate-image", label: "Generate image", blurb: "Describe a picture and get it made. Saved in My Files.", creditAction: "creativestudio.generate-image", needsPicture: false, ai: true },
+  { key: "design-poster", label: "Design poster", blurb: "Type your words, pick a layout and a colour mood. The background is made for you from a description, or use a picture from My Files. The text is set by our code, so it is spelled exactly as you typed.", creditAction: "creativestudio.design-poster", needsPicture: false, optionalPicture: true, ai: true },
+  { key: "brand-mockup", label: "Brand mockup", blurb: "See your logo on a business card, mug, wall sign or T-shirt. Our code draws the product and places your logo exactly, no AI.", creditAction: "creativestudio.brand-mockup", needsPicture: true, ai: false },
   { key: "edit-photo", label: "Edit photo", blurb: "Describe a change to your picture, such as a new wall colour or evening light.", creditAction: "creativestudio.edit-photo", needsPicture: true, ai: true },
   { key: "restyle", label: "Restyle", blurb: "Turn a picture into a painting, sketch or another look, keeping what is in it.", creditAction: "creativestudio.restyle", needsPicture: true, ai: true },
   { key: "expand-image", label: "Expand image", blurb: "Make the canvas wider or taller; the new edges are painted to match and your picture stays exactly as it was.", creditAction: "creativestudio.expand-image", needsPicture: true, ai: true },
@@ -60,6 +64,12 @@ const saveAsset = async (deps: Deps, a: { tenantId: string; workspaceId: string;
   }
   const [row] = await scoped(deps.db, { tenantId: a.tenantId }).select(csAssets, eq(csAssets.id, id));
   return row!;
+};
+
+/** Removes a file that was just saved when the rest of a run could not be saved. */
+const discardAsset = async (deps: Deps, tenantId: string, id: string) => {
+  await scoped(deps.db, { tenantId }).remove(csAssets, eq(csAssets.id, id));
+  await deps.storage.removeFolder(tenantId, `cs/${id}`);
 };
 
 const fromToolError = <T>(work: () => Promise<T>) =>
@@ -105,7 +115,8 @@ export const deleteAsset = async (deps: Deps, args: { tenantId: string; workspac
   await writeAudit(deps.db, args.tenantId, { actorId: args.userId, action: "creativestudio.delete", target: asset.id });
 };
 
-type Result = { data: Buffer; width: number; height: number; mime: string };
+/** `background` is the picture a poster was set on when the AI made it, so the words can be changed later without a new AI picture. */
+type Result = { data: Buffer; width: number; height: number; mime: string; background?: { data: Buffer; width: number; height: number } };
 
 /** One call to the image provider, counted against the monthly AI budget and logged with its cost. A vendor failure is shown in plain words and the details stay in the server log. */
 const aiCall = async <T>(deps: Deps, tenantId: string, tool: ToolKey, method: "generateImage" | "editImage", fn: (p: ImageProvider) => Promise<T>): Promise<T> => {
@@ -139,6 +150,17 @@ const runOne = async (deps: Deps, tenantId: string, tool: ToolKey, data: Buffer 
       return vectorize(data!);
     case "enhance":
       return enhance(data!);
+    case "brand-mockup":
+      return makeMockup(data!, options.template ?? "", options.color ?? "");
+    case "design-poster": {
+      const text = posterText({ headline: options.headline, subtitle: options.subtitle, details: options.details });
+      const shape = posterShape(options.shape ?? "");
+      if (data) return makePoster(data, { shape: options.shape ?? "", layout: options.layout ?? "", scheme: options.scheme ?? "", text });
+      const prompt = cleanPrompt(options.prompt ?? "", "Describe the background, or choose a picture from My Files,");
+      const { width, height } = generateSize(shape.ai);
+      const bg = await finishAiResult(await aiCall(deps, tenantId, tool, "generateImage", (p) => p.generateImage!({ prompt: `${prompt}. A poster background with calm, uncluttered areas for text. No words, no letters, no logos.`, width, height })), width, height);
+      return { ...(await makePoster(bg.data, { shape: options.shape ?? "", layout: options.layout ?? "", scheme: options.scheme ?? "", text })), background: { data: bg.data, width: bg.width, height: bg.height } };
+    }
     case "generate-image": {
       const prompt = cleanPrompt(options.prompt ?? "");
       const { width, height } = generateSize(options.size ?? "square");
@@ -171,7 +193,7 @@ export const runTool = async (deps: Deps, args: { tenantId: string; workspaceId:
   const tool = findTool(args.tool);
   if (!tool) throw new StudioError("invalid_input", "Unknown tool.");
   if (tool.creditAction && !(await isActionOn(deps.db, args.tenantId, deps.secretsKey, tool.creditAction))) throw new StudioError("limit", `${tool.label} is switched off for now.`);
-  const source = tool.needsPicture ? await readAssetFile(deps, args.tenantId, [args.workspaceId], args.assetId) : null;
+  const source = tool.needsPicture || (tool.optionalPicture && args.assetId) ? await readAssetFile(deps, args.tenantId, [args.workspaceId], args.assetId) : null;
   const cost = tool.creditAction ? await getCreditCost(deps.db, args.tenantId, deps.secretsKey, tool.creditAction) : 0;
   if (cost > 0) {
     const have = await getBalance(deps.db, args.tenantId, args.userId);
@@ -187,12 +209,16 @@ export const runTool = async (deps: Deps, args: { tenantId: string; workspaceId:
       throw e;
     }
   }
-  const base = source ? source.asset.name.replace(/\.[A-Za-z0-9]+$/, "") : slug(args.options.prompt ?? "");
+  const base = source ? source.asset.name.replace(/\.[A-Za-z0-9]+$/, "") : slug(args.options.prompt ?? args.options.headline ?? "");
+  let background: Asset | undefined;
   try {
-    const saved = await saveAsset(deps, { tenantId: args.tenantId, workspaceId: args.workspaceId, userId: args.userId, kind: "generated", tool: tool.key, name: `${base}-${tool.key}.${fileExtension(result.mime)}`.slice(0, 120), parentId: source?.asset.id, mime: result.mime, width: result.width, height: result.height, data: result.data });
+    const mine = { tenantId: args.tenantId, workspaceId: args.workspaceId, userId: args.userId, kind: "generated" as const, tool: tool.key };
+    if (result.background) background = await saveAsset(deps, { ...mine, name: `${base}-${tool.key}-background.png`.slice(0, 120), mime: "image/png", width: result.background.width, height: result.background.height, data: result.background.data });
+    const saved = await saveAsset(deps, { ...mine, name: `${base}-${tool.key}.${fileExtension(result.mime)}`.slice(0, 120), parentId: source?.asset.id, mime: result.mime, width: result.width, height: result.height, data: result.data });
     await writeAudit(deps.db, args.tenantId, { actorId: args.userId, action: "creativestudio.run", target: saved.id, detail: { tool: tool.key, credits: cost } });
     return saved;
   } catch {
+    if (background) await discardAsset(deps, args.tenantId, background.id).catch(() => undefined);
     if (cost > 0) await addCredits(deps.db, { tenantId: args.tenantId, userId: args.userId, amount: cost, reason: "creativestudio_refund", refType: "cs-refund", refId: source?.asset.id ?? runId, idempotencyKey: `cs-refund:${runId}` });
     throw new StudioError("limit", "We could not save the result this time. Your credits were returned. Please try again.");
   }

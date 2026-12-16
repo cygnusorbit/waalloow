@@ -99,7 +99,7 @@ test("customers, roles, suspension, credit costs, export and delete", { skip: !u
     await db.update(s.tenantConfig).set({ value: JSON.stringify({ "backscreen.loop": -4 }) }).where(eq(s.tenantConfig.tenantId, t));
     assert.equal(await getCreditCost(db, t, key, "backscreen.loop"), 5, "a damaged saved value falls back to the default");
     assert.match(await msg(getCreditCost(db, t, key, "nope")), /Unknown/);
-    assert.equal(CREDIT_ACTIONS.length, 9);
+    assert.equal(CREDIT_ACTIONS.length, 11);
 
     // profile, export, delete
     assert.equal(await updateDisplayName(db, alice, "  Alice   B  "), "Alice B");
