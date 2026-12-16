@@ -1,15 +1,13 @@
 import Link from "next/link";
 import { requireMaster } from "@/core/auth/require-master";
 import { modules } from "@/registry";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function ModuleSettingsPage() {
   await requireMaster();
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Module settings</h1>
-        <p className="mt-1 max-w-xl text-sm text-neutral-600">Each module lists where its settings live. Turning a module on or off is on the Module registry page.</p>
-      </div>
+      <PageHeader title="Module settings" description="Each module lists where its settings live. Turning a module on or off is on the Module registry page." />
       {modules.filter((m) => m.settingsTab).map((m) => (
         <section key={m.key} className="max-w-2xl space-y-2">
           <h2 className="text-lg font-semibold">{m.name}</h2>

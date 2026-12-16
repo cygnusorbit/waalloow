@@ -4,6 +4,7 @@ import { AssistantForm } from "@/components/assistant-form";
 import { requireCustomer } from "@/core/auth/request-context";
 import { CALL_APPS } from "@/modules/backscreen/guide";
 import { BackscreenError, getOwnedProject } from "@/modules/backscreen/service";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function HelpPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -18,7 +19,7 @@ export default async function HelpPage({ params }: { params: Promise<{ id: strin
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Set up {project.brandName}</h1>
+        <PageHeader title={<>Set up {project.brandName}</>} />
         <Link href={`/app/backscreen/${project.id}`} className="text-sm underline">Back to your backdrop</Link>
       </div>
       {CALL_APPS.map((a) => (

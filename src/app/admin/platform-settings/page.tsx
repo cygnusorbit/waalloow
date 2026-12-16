@@ -9,6 +9,7 @@ import { getDb } from "@/core/db/client";
 import { getCaptchaSettings } from "@/core/settings/captcha";
 import { getLimits } from "@/core/settings/limits";
 import { getGeneralSettings, getLegalSettings, listDomains } from "@/core/settings/platform-settings";
+import { PageHeader } from "@/components/ui/page-header";
 
 const OTHER = [
   ["SMTP and sender", "/admin/smtp-sender", "Email: the mailbox that sends sign-up links and delivery emails."],
@@ -35,10 +36,7 @@ export default async function PlatformSettingsPage() {
   const h2 = "text-lg font-semibold";
   return (
     <div className="space-y-10">
-      <div>
-        <h1 className="text-2xl font-semibold">Platform settings</h1>
-        <p className="mt-1 max-w-xl text-sm text-neutral-600">Settings for the whole platform. Only the Master can change them, and every save is in the audit log.</p>
-      </div>
+      <PageHeader title="Platform settings" description="Settings for the whole platform. Only the Master can change them, and every save is in the audit log." />
 
       <section className="space-y-3">
         <h2 className={h2}>General</h2>

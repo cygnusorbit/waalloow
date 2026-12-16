@@ -6,6 +6,7 @@ import { resolveMailerWithSource } from "@/core/email/settings";
 import { runHealthChecks } from "@/core/ops/health";
 import { getOps } from "@/core/ops/ops";
 import { getStorage } from "@/core/storage/local";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function BackupsAndHealthPage() {
   await requireMaster();
@@ -16,10 +17,7 @@ export default async function BackupsAndHealthPage() {
   const [checks, ops] = await Promise.all([runHealthChecks(db, tenant.id, { storage: getStorage(), emailSource: source }), getOps(db, tenant.id, key)]);
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Backups and health</h1>
-        <p className="mt-1 max-w-xl text-sm text-neutral-600">A quick check of the parts the site needs. Reload the page to check again. Monitors can call <code>/api/health</code>.</p>
-      </div>
+      <PageHeader title="Backups and health" description={<>A quick check of the parts the site needs. Reload the page to check again. Monitors can call <code>/api/health</code>.</>} />
       <ul className="max-w-xl divide-y divide-neutral-100 text-sm">
         {checks.map((c) => (
           <li key={c.name} className="flex items-start justify-between gap-4 py-2">

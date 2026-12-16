@@ -6,6 +6,7 @@ import { openPaymentMethodAction } from "@/core/billing/actions";
 import { userSubscriptions } from "@/core/db/schema";
 import { formatDate, getLocale } from "@/core/settings/locale";
 import { buildDeps } from "@/modules/backscreen/deps";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function PaymentMethodPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const q = await searchParams;
@@ -21,7 +22,7 @@ export default async function PaymentMethodPage({ searchParams }: { searchParams
   const locale = await getLocale(db, tenant.id);
   return (
     <div className="max-w-3xl space-y-6">
-      <h1 className="text-2xl font-semibold">Payment method</h1>
+      <PageHeader title="Payment method" />
       {q.error ? <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-900">We could not open the card page. Please try again, or contact us.</p> : null}
       {sub?.status === "past_due" ? (
         <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-900">

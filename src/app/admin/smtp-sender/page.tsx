@@ -7,6 +7,7 @@ import { parseSecretsKey } from "@/core/crypto/secrets";
 import { getDb } from "@/core/db/client";
 import { getGoogleSettings, oauthRedirectUri } from "@/core/email/google";
 import { getEmailSettings, resolveMailerWithSource, type EmailSource } from "@/core/email/settings";
+import { PageHeader } from "@/components/ui/page-header";
 
 const STATUS: Record<EmailSource, string> = {
   google: "Email is on. Sending through the Gmail account connected on this page.",
@@ -38,7 +39,7 @@ export default async function SmtpSenderPage({ searchParams }: { searchParams: P
   const message = q.gmail ? GMAIL_MESSAGE[q.gmail] : undefined;
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">SMTP and sender</h1>
+      <PageHeader title="SMTP and sender" />
       <p role="status" className="max-w-xl text-sm text-neutral-600">{STATUS[source]}</p>
       <p className="max-w-xl text-sm text-neutral-600">
         Sign-up links and delivery emails are sent from this mailbox. For Gmail: host smtp.gmail.com, port 465, secure connection on, username and sender address both your Gmail address, and an app password (not your normal password). Or use Connect to Gmail below.

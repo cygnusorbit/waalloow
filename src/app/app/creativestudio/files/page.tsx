@@ -3,6 +3,7 @@ import { DeleteAssetButton, UploadForm } from "@/components/studio-forms";
 import { formatDate, getLocale } from "@/core/settings/locale";
 import { requireStudio } from "@/modules/creativestudio/guard";
 import { listAssets } from "@/modules/creativestudio/service";
+import { PageHeader } from "@/components/ui/page-header";
 
 const FILTERS = [{ key: "all", label: "All" }, { key: "uploads", label: "Uploads" }, { key: "generated", label: "Generated" }] as const;
 
@@ -14,7 +15,7 @@ export default async function MyFiles({ searchParams }: { searchParams: Promise<
   const files = await listAssets(s.db, s.tenant.id, s.workspace.workspaceId, filter);
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">My Files</h1>
+      <PageHeader title="My Files" />
       <nav aria-label="Filter" className="flex gap-4 text-sm">
         {FILTERS.map((f) => (
           <Link key={f.key} href={f.key === "all" ? "/app/creativestudio/files" : `/app/creativestudio/files?show=${f.key}`} aria-current={f.key === filter ? "page" : undefined} className={f.key === filter ? "font-semibold underline" : "underline"}>{f.label}</Link>

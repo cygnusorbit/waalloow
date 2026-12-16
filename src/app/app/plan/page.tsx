@@ -9,6 +9,7 @@ import { formatDate, getLocale } from "@/core/settings/locale";
 import { getUserPlan } from "@/core/subscriptions/service";
 import { buildDeps } from "@/modules/backscreen/deps";
 import { getSettings } from "@/modules/backscreen/service";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function MyPlanPage({ searchParams }: { searchParams: Promise<{ manual?: string; upgraded?: string; error?: string }> }) {
   const q = await searchParams;
@@ -22,7 +23,7 @@ export default async function MyPlanPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="max-w-3xl space-y-6">
-      <h1 className="text-2xl font-semibold">My plan</h1>
+      <PageHeader title="My plan" />
       {q.upgraded ? <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-900">Thank you. Your plan updates as soon as the payment is confirmed, usually within a minute.</p> : null}
       {q.error ? <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-900">We could not start the payment. Please try again.</p> : null}
 

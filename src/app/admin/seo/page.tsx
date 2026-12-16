@@ -6,6 +6,7 @@ import { getBrandFlags } from "@/core/site/brand";
 import { removeBrandAction, removeRedirectAction } from "@/core/site/actions";
 import { listRedirects } from "@/core/site/redirects";
 import { getSeo } from "@/core/site/seo";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function SeoPage() {
   await requireStaff("content");
@@ -15,7 +16,7 @@ export default async function SeoPage() {
   const h2 = "text-lg font-semibold";
   return (
     <div className="space-y-10">
-      <h1 className="text-2xl font-semibold">SEO and redirects</h1>
+      <PageHeader title="SEO and redirects" />
 
       <section className="space-y-3">
         <h2 className={h2}>Search and sharing</h2>
@@ -47,7 +48,7 @@ export default async function SeoPage() {
         <p className="max-w-xl text-sm text-neutral-600">Send an old address to a new one. Addresses the site already uses (such as /pricing) cannot be redirected.</p>
         <RedirectForm />
         {redirects.length === 0 ? <p className="text-sm text-neutral-600">No redirects yet.</p> : (
-          <table className="w-full max-w-3xl text-start text-sm">
+          <table className="w-full text-start text-sm">
             <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pe-4 font-medium">Old address</th><th className="py-2 pe-4 font-medium">New address</th><th className="py-2 pe-4 font-medium">Type</th><th className="py-2 font-medium" /></tr></thead>
             <tbody>
               {redirects.map((r) => (

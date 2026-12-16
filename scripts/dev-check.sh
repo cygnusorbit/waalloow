@@ -46,7 +46,9 @@ fi
 for pid in $(lsof -ti tcp:3100 2>/dev/null); do kill "$pid" 2>/dev/null; done
 
 step "docker compose up mysql" tmo 300 docker compose up -d --wait
-export DATABASE_URL="mysql://root:waalloow_dev@127.0.0.1:3306/waalloow"
+# The check uses its own database so it never touches the accounts and data of the dev database "waalloow".
+docker compose exec -T mysql mysql -uroot -pwaalloow_dev -e "CREATE DATABASE IF NOT EXISTS waalloow_check" >> "$LOG" 2>&1
+export DATABASE_URL="mysql://root:waalloow_dev@127.0.0.1:3306/waalloow_check"
 
 # Local development settings, created once. Random values; .env.local is git-ignored.
 if [ ! -f .env.local ]; then

@@ -4,6 +4,7 @@ import { getRequestTenant } from "@/core/auth/request-context";
 import { parseSecretsKey } from "@/core/crypto/secrets";
 import { getDb } from "@/core/db/client";
 import { getOps, KNOWN_FLAGS, FLAG_KEYS } from "@/core/ops/ops";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function FeatureFlagsPage() {
   await requireMaster();
@@ -11,10 +12,7 @@ export default async function FeatureFlagsPage() {
   const ops = await getOps(getDb(), tenant.id, parseSecretsKey(process.env.SECRETS_KEY));
   return (
     <div className="space-y-10">
-      <div>
-        <h1 className="text-2xl font-semibold">Feature flags and maintenance</h1>
-        <p className="mt-1 max-w-xl text-sm text-neutral-600">Only the Master can change these, and every save is in the audit log.</p>
-      </div>
+      <PageHeader title="Feature flags and maintenance" description="Only the Master can change these, and every save is in the audit log." />
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Maintenance</h2>
         <p className="max-w-xl text-sm text-neutral-600">While maintenance is on, the public site and the customer area show the message, customers cannot open their pages, and no AI call is made. Sign-in and /admin stay open for the Master.</p>

@@ -6,8 +6,11 @@ import { startWizardAction, scanSitePublicAction, type StartState } from "@/modu
 import { STYLE_LABELS } from "@/modules/backscreen/styles";
 import { buttonClass, inputClass } from "./auth-form-styles";
 import { ToggleSwitch } from "./toggle-switch";
+import { Icon } from "@/components/ui/icons";
+import { buttonStyles } from "@/components/ui/button";
 
-const secondaryClass = "rounded-(--radius) border border-neutral-300 px-4 py-2 text-sm disabled:opacity-50";
+const secondaryClass = `${buttonStyles("secondary", "md")} disabled:opacity-50`;
+const STEPS = ["Your brand", "Pick a room", "Your email"] as const;
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 const DEFAULT_STYLE = STYLE_LABELS[0]?.value ?? "";
 
@@ -68,8 +71,21 @@ export function StartWizard({ optinText, privacyUrl, termsUrl }: { optinText: st
   }
 
   return (
-    <form action={submit} onKeyDown={onKeyDown} className="space-y-5">
-      <p className="text-sm text-neutral-600" aria-live="polite">Step {step} of 3</p>
+    <form action={submit} onKeyDown={onKeyDown} className="space-y-6 rounded-md bg-card p-6 shadow-card">
+      <p className="sr-only" aria-live="polite">Step {step} of 3</p>
+      <ol aria-label="Steps" className="flex items-center gap-3">
+        {STEPS.map((label, i) => {
+          const n = i + 1;
+          const done = step > n;
+          return (
+            <li key={label} aria-current={step === n ? "step" : undefined} className="flex flex-1 items-center gap-3 last:flex-none">
+              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[0.9375rem] font-medium ${step >= n ? "bg-primary text-primary-fg" : "bg-primary/16 text-primary"}`}>{done ? <Icon name="check" /> : n}</span>
+              <span className={`hidden text-[0.9375rem] font-medium sm:inline ${step === n ? "text-ink" : "text-muted"}`}>{label}</span>
+              {i < STEPS.length - 1 ? <span aria-hidden="true" className="h-px flex-1 bg-line" /> : null}
+            </li>
+          );
+        })}
+      </ol>
       <input type="hidden" name="noLogo" value={noLogo ? "1" : "0"} />
 
       <div hidden={step !== 1} className="space-y-4">

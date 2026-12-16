@@ -5,6 +5,11 @@ import { getDb } from "@/core/db/client";
 import { listOptins } from "@/core/email/optins";
 import { listSuppressions } from "@/core/email/suppression";
 import { formatDate, getLocale } from "@/core/settings/locale";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { buttonStyles } from "@/components/ui/button";
+
+const smallButton = buttonStyles("secondary", "sm");
 
 const REASON: Record<string, string> = { bounce: "Bounced", complaint: "Complaint", manual: "Added by hand" };
 
@@ -16,22 +21,19 @@ export default async function ConsentLogPage() {
   const day = (d: Date | null | undefined) => (d ? formatDate(d, locale) : "");
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Consent log and suppression</h1>
-        <a href="/admin/optins/export" className="rounded border border-neutral-300 px-3 py-1 text-sm hover:bg-neutral-100">Export CSV</a>
-      </div>
+      <PageHeader title="Consent log and suppression" actions={<a href="/admin/optins/export" className={smallButton}>Export CSV</a>} />
       <section className="space-y-3">
         <h2 className="font-medium">Suppression list</h2>
         <p className="max-w-xl text-sm text-neutral-600">Marketing email is never sent to these addresses. Sign-in links and receipts still go out, except to addresses that bounced or complained.</p>
         <AddSuppressionForm />
         {suppressed.length === 0 ? <p className="text-sm text-neutral-600">No suppressed addresses.</p> : (
-          <table className="w-full max-w-4xl text-start text-sm">
-            <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pe-4 font-medium">Email</th><th className="py-2 pe-4 font-medium">Reason</th><th className="py-2 pe-4 font-medium">Note</th><th className="py-2 pe-4 font-medium">Added</th><th className="py-2" /></tr></thead>
+          <table className="w-full text-start text-sm">
+            <thead><tr><th>Email</th><th>Reason</th><th>Note</th><th>Added</th><th /></tr></thead>
             <tbody>
               {suppressed.map((s) => (
                 <tr key={s.id} className="border-b border-neutral-100">
-                  <td className="py-2 pe-4">{s.email}</td><td className="py-2 pe-4">{REASON[s.reason] ?? s.reason}</td><td className="py-2 pe-4">{s.note ?? ""}</td><td className="py-2 pe-4">{day(s.createdAt)}</td>
-                  <td className="py-2"><RemoveSuppressionForm id={s.id} /></td>
+                  <td>{s.email}</td><td>{REASON[s.reason] ?? s.reason}</td><td>{s.note ?? ""}</td><td>{day(s.createdAt)}</td>
+                  <td><RemoveSuppressionForm id={s.id} /></td>
                 </tr>
               ))}
             </tbody>
@@ -41,17 +43,17 @@ export default async function ConsentLogPage() {
       <section className="space-y-3">
         <h2 className="font-medium">Consent log</h2>
         {optins.length === 0 ? <p className="text-sm text-neutral-600">No sign-ups with consent yet.</p> : (
-          <table className="w-full max-w-5xl text-start text-sm">
-            <thead><tr className="border-b border-neutral-200 text-neutral-500">
-              <th className="py-2 pe-4 font-medium">Email</th><th className="py-2 pe-4 font-medium">Status</th><th className="py-2 pe-4 font-medium">Wording shown</th><th className="py-2 pe-4 font-medium">Source</th><th className="py-2 pe-4 font-medium">Asked</th><th className="py-2 pe-4 font-medium">Confirmed</th><th className="py-2 font-medium">Unsubscribed</th>
+          <table className="w-full text-start text-sm">
+            <thead><tr>
+              <th>Email</th><th>Status</th><th>Wording shown</th><th>Source</th><th>Asked</th><th>Confirmed</th><th>Unsubscribed</th>
             </tr></thead>
             <tbody>
               {optins.map((r) => (
                 <tr key={r.id} className="border-b border-neutral-100 align-top">
-                  <td className="py-2 pe-4">{r.email}</td>
-                  <td className="py-2 pe-4">{r.optedOutAt ? "Unsubscribed" : r.confirmedAt ? "Subscribed" : "Pending"}</td>
-                  <td className="py-2 pe-4 max-w-xs">{r.consentText}</td><td className="py-2 pe-4">{r.source}</td>
-                  <td className="py-2 pe-4">{day(r.createdAt)}</td><td className="py-2 pe-4">{day(r.confirmedAt)}</td><td className="py-2">{day(r.optedOutAt)}</td>
+                  <td>{r.email}</td>
+                  <td><StatusBadge status={r.optedOutAt ? "Unsubscribed" : r.confirmedAt ? "Subscribed" : "Pending"} /></td>
+                  <td className="max-w-xs">{r.consentText}</td><td>{r.source}</td>
+                  <td>{day(r.createdAt)}</td><td>{day(r.confirmedAt)}</td><td>{day(r.optedOutAt)}</td>
                 </tr>
               ))}
             </tbody>

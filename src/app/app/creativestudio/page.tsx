@@ -4,6 +4,7 @@ import { getPricing } from "@/core/payments/pricing";
 import { buildDeps } from "@/modules/creativestudio/deps";
 import { requireStudio } from "@/modules/creativestudio/guard";
 import { TOOLS } from "@/modules/creativestudio/service";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function StudioHome() {
   const s = await requireStudio();
@@ -11,8 +12,7 @@ export default async function StudioHome() {
   const [costs, pricing] = await Promise.all([getCreditCosts(s.db, s.tenant.id, key), getPricing(s.db, s.tenant.id, key)]);
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Studio home</h1>
-      <p className="max-w-xl text-sm text-neutral-600">Pick a tool. Your pictures and the results are kept in <Link className="underline" href="/app/creativestudio/files">My Files</Link>.</p>
+      <PageHeader title="Studio home" description={<>Pick a tool. Your pictures and the results are kept in <Link className="underline" href="/app/creativestudio/files">My Files</Link>.</>} />
       <ul className="grid max-w-3xl gap-4 sm:grid-cols-2">
         {TOOLS.filter((t) => !t.creditAction || !pricing.off.includes(t.creditAction)).map((t) => (
           <li key={t.key} className="rounded-lg border border-neutral-200 bg-(--surface) p-4">

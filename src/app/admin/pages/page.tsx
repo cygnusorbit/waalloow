@@ -4,6 +4,7 @@ import { requireStaff } from "@/core/auth/require-staff";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
 import { listPages } from "@/core/pages/service";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function PagesAdmin() {
   await requireStaff("content");
@@ -11,7 +12,7 @@ export default async function PagesAdmin() {
   const pages = await listPages(getDb(), tenant.id);
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Pages</h1>
+      <PageHeader title="Pages" />
       <CreatePageForm />
       <ul className="max-w-xl divide-y divide-neutral-200 rounded-lg border border-neutral-200">
         {pages.length === 0 ? <li className="p-3 text-sm text-neutral-600">No pages yet.</li> : null}

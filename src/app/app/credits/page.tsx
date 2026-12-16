@@ -8,6 +8,7 @@ import { formatPrice } from "@/core/plans/price";
 import { buildDeps } from "@/modules/backscreen/deps";
 import { CREDIT_ACTIONS, getCreditCosts } from "@/core/payments/credit-costs";
 import { buyCreditsAction } from "./actions";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function CreditsPage({ searchParams }: { searchParams: Promise<{ order?: string; paid?: string; error?: string; coupon?: string }> }) {
   const q = await searchParams;
@@ -22,7 +23,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="max-w-3xl space-y-6">
-      <h1 className="text-2xl font-semibold">Credits</h1>
+      <PageHeader title="Credits" />
       {q.paid ? <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-900">Thank you. Your credits appear as soon as the payment is confirmed, usually within a minute.</p> : null}
       {q.coupon ? <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-900">{q.coupon.slice(0, 120)}</p> : null}
       {q.error ? <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-900">We could not start that purchase. Please try again.</p> : null}

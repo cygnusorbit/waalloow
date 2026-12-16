@@ -11,7 +11,7 @@ bash scripts/dev-check.sh     # starts MySQL (Docker), installs, migrates, seeds
 npm run dev                   # http://localhost:3000  (sign in at /login)
 ```
 
-`dev-check.sh` creates `.env.local` the first time (random secrets; the local Master email and password are inside it).
+`dev-check.sh` creates `.env.local` the first time (random secrets; the local Master email and password are inside it). The check runs on its own database, `waalloow_check`, so it never changes the dev database `waalloow` that the dev server uses.
 Results are written to `scripts/logs/`. `.env.example` lists every setting.
 
 ## Deploying to Hostinger (dev test site)
@@ -58,7 +58,19 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 <!-- changelog:start -->
 <!-- Generated from CHANGELOG.md by .patch-backups/sync_readme_changelog.py. Do not edit between these markers. -->
 
-Latest release: **0.0.32**. Full history: [CHANGELOG.md](CHANGELOG.md).
+Latest release: **0.0.33**. Full history: [CHANGELOG.md](CHANGELOG.md).
+
+### [0.0.33] - 2026-12-16
+
+- **List pages follow the customers pattern** (patch `patch_0_0_33_list_pages.py`): PageHeader, stat cards where counts make sense, one TableCard, avatar cells and status badges in `src/app/admin/{orders,workspaces,optins,consent-log,audit,jobs,subscriptions,refunds-coupons,staff,webhooks,api-keys,tenants}/page.tsx`, `src/app/app/invoices/page.tsx` and `src/app/app/team/members/page.tsx`. New shared part `src/components/ui/status-badge.tsx` (StatusBadge: a status word as a coloured badge, unknown words stay neutral).
+- **Every page heading is the shared PageHeader** (patches `patch_0_0_32_page_sweep.py`, `patch_0_0_33_page_headers.py`): 65 headings and 22 table widths in 60 files, then 47 more headings with their intro line.
+- **`/start` wizard**: card with a numbered three-step indicator (`src/components/start-wizard.tsx`, `src/app/start/page.tsx`, patch `patch_0_0_33_wizard_legal.py`); the step titles are the ones already in the code.
+- **Legal pages in the FAQ look** (`src/components/legal-page.tsx`): title band and one card per section; all text stays visible (sections are open `<details>`).
+- **Detail pages in the User-view layout** (patch `patch_0_0_33_detail_pages.py`): `/admin/tenants/[id]` (profile card, contract and state on the right) and `/app/backscreen/[id]` (image left, actions right). `/admin/pages/[id]` is the Puck editor and is unchanged.
+- **Mac check uses its own database** (`scripts/dev-check.sh`, `scripts/smoke.sh`): the check creates and uses `waalloow_check`, so it no longer touches the dev database `waalloow`.
+- No migration, no new package, no new environment variable.
+- Not done yet: settings forms rebuilt on Field, FormGrid and FormActions (they only got the new heading and the panel cards from CSS); team invites, A/B tests, GoHighLevel, modules, SEO, AI providers, credits, notifications and moderation tables are not in a TableCard; `/pricing` monthly and annual switch and Popular badge (names not in plan 3b); top-bar extras; phases 7 and 8.
+- Not verified: none of this has been rebuilt or looked at in the browser, and the full Mac check has not been run on it; dark mode, Bordered skin, Safari, Firefox and the mobile drawer are unchecked. Typecheck and lint are clean.
 
 ### [0.0.32] - 2026-12-16
 
@@ -95,25 +107,6 @@ Latest release: **0.0.32**. Full history: [CHANGELOG.md](CHANGELOG.md).
 - No migration, no new package, no new environment variable.
 - Not verified: a browser check of the fix after a rebuild (tsc, eslint and the Tailwind compile are clean); the Customizer, dark mode and the Bordered skin on every page; Safari and Firefox; the mobile drawer.
 - Tests: typecheck and lint clean; no test covers the menu hover.
-
-### [0.0.28] - 2026-12-16
-
-- **The shell now follows the measured reference look, with a Customizer.** The Vuexy demo (not licensed, so only measured, nothing copied) was used as a visual reference for sizes, colours, type and behaviour; every word on the new controls is an editable setting.
-- **Font and icons.** Public Sans (SIL Open Font License 1.1, latin letters only, bundled in `src/app/fonts/`, licence beside it) for the shell; Tabler Icons (MIT, licence in `src/components/ui/TablerIcons-LICENSE.txt`) replace our own icons in `src/components/ui/icons.tsx`; new icons: search, sun, moon, close, circle, dot.
-- **Shell measurements** (`shell.tsx`, `globals.css`): 260 px side menu, 38 px rows, group headings, gradient highlight on the current page, 56 px floating top bar, 15 px text, footer, shadows, 6 px corners.
-- **Search box and Interface labels** (`shell-search.tsx`, `src/core/site/ui-labels.ts`, admin page "Interface labels", editor and Master): the top bar has a search over the menu (Ctrl or Cmd + K). Names the plan does not give are settings with plain default words, in three groups: Top bar and side menu, Buttons in the top bar, Customizer panel (38 labels). Saved per site under `extra.uiLabels`; only changed words are stored.
-- **Components** (`src/components/ui/`): Button (38 px, 6 px corners, glow; small 13 px, 4 px corners), Badge (tinted, 4 px corners), Banner, PageHeader, StatCard, `auth-form-styles.ts` (login and forms), toggle switch knob. Inside the shell, form fields get one base look (38 px, 14 px sides) and tables one base look (13 px uppercase heads, 20 px cell sides) from `globals.css`.
-- **Page sweep by tokens, not by editing about 500 class names.** Inside `.shell`, the old class names `neutral-*`, `red-*`, `amber-*`, `green-*` and `white` now read the shell tokens (`--color-neutral-50` and so on in `globals.css`), so every `/admin` and `/app` page follows the new colours and dark mode without a per-file edit. Text on a solid button or switch knob uses `--on-solid` so it stays white in dark mode.
-- **Dark and light mode, and every Customizer setting** (`src/components/shell/shell-customizer.tsx`, `src/core/shell/prefs.ts`): Primary colour (five presets and a colour picker), Theme (Light, Dark, System), Skins (Default, Bordered), Semi dark, Menu (Expanded, Collapsed, opens on hover), Navbar type (Sticky, Static, Hidden), Content (Compact, Wide), Direction (Left to right, Right to left). Chosen with the round settings button at the page edge; a sun and moon button in the top bar and a menu collapse button in the brand row. Kept per browser in the cookie `wl_shell` (only what the person changed).
-- **Appearance defaults** (admin page, editor and Master, `src/core/shell/prefs-store.ts`): the Master sets the look for everyone who has not chosen their own; saved under `extra.appearanceDefaults`; audit action `site.appearance-defaults.save`. Menu item "Appearance defaults" in group Marketing; editor role help text updated.
-- **Right to left sweep** (`.patch-backups/patch_0_0_29_rtl_sweep.py`, 30 files, 229 class changes): physical `pr-`, `pl-`, `ml-`, `mr-`, `text-left`, `text-right` in `src/app/admin`, `src/app/app` and `src/components` became start and end classes (no change in left to right); the toggle switch knob now moves the right way in right to left. Tables and fields inside pages were already direction-aware.
-- **Fix: a test deleted the real Master account** (`src/core/customers/people.integration.test.ts`, patch `patch_0_0_29_people_test_cleanup.py`). Its cleanup deleted users by name, and MySQL compares names without caring about capital letters, so "master" also matched the seeded Master (named "Master") and real customers named Bob or Alice. It now deletes only the ids it created. Found when the Mac check failed with "Master sign-in failed".
-- **Fix: a job queued for "now" could be stored a fraction of a second late** (`src/core/jobs/jobs.ts` `enqueueJob`, patch `patch_0_0_29_job_runafter_floor.py`). The column keeps whole seconds and MySQL rounds a fraction up, so the job was not yet due on the next run and the test "job queue and cleanup" failed about half the time. The time is now floored to the second.
-- `themes.ts`: new `accentVars` (also gives a lighter accent for dark mode when the accent is very dark).
-- No migration, no new package (font and icons were copied from npm packages once), no new environment variable.
-- Not verified: a browser look at the new screens after sign-in (the sign-in form cannot be filled by Claude); dark mode contrast on every page; the Bordered skin on every page; right to left on pages inside the shell (class names only); Safari and Firefox; the mobile drawer.
-- Not in this release: the language, shortcuts and bell controls of the reference top bar (the plan has no such features); a `/tenant` shell; the font covers latin letters only.
-- Tests: Mac check script run 2026-12-16: docker, migrate, seed, typecheck, licence check, lint, 249 tests (0 fail, real MySQL), build and the real sign-in smoke test all pass. New `prefs.test.ts` (5), `ui-labels.test.ts` (5).
 <!-- changelog:end -->
 
 ## Known gaps

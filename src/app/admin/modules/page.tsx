@@ -4,6 +4,7 @@ import { getDb } from "@/core/db/client";
 import { listTenants } from "@/core/tenants/tenants";
 import { listModuleStates } from "@/core/tenants/modules";
 import { modules } from "@/registry";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function ModuleRegistryPage() {
   await requireMaster();
@@ -13,11 +14,8 @@ export default async function ModuleRegistryPage() {
   const rows = await Promise.all(tenantList.map(async (t) => ({ t, states: await listModuleStates(db, t.id, keys) })));
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Module registry</h1>
-        <p className="mt-1 max-w-xl text-sm text-neutral-600">The modules this platform offers, and which tenants have them on. A switch here is a tenant setting; a tenant under White Label or Enterprise can never have more than its parent.</p>
-      </div>
-      <table className="w-full max-w-xl text-start text-sm">
+      <PageHeader title="Module registry" description="The modules this platform offers, and which tenants have them on. A switch here is a tenant setting; a tenant under White Label or Enterprise can never have more than its parent." />
+      <table className="w-full text-start text-sm">
         <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pe-4 font-medium">Module</th><th className="py-2 pe-4 font-medium">Version</th><th className="py-2 font-medium">Menu items</th></tr></thead>
         <tbody>
           {modules.map((m) => <tr key={m.key} className="border-b border-neutral-100"><td className="py-2 pe-4">{m.name}</td><td className="py-2 pe-4">{m.version}</td><td className="py-2">{m.menu.length}</td></tr>)}

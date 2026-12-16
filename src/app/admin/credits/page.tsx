@@ -13,6 +13,7 @@ import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
 import { creditLedger, user } from "@/core/db/schema";
 import { formatDate, formatMoney, getLocale } from "@/core/settings/locale";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function CreditsPage() {
   await requireMaster();
@@ -43,7 +44,7 @@ export default async function CreditsPage() {
     .limit(50);
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Add-ons and credits</h1>
+      <PageHeader title="Add-ons and credits" />
       <h2 className="font-medium">Credit costs</h2>
       <p className="max-w-xl text-sm text-neutral-600">What each action costs a customer in credits, what each use costs us, and which CreativeStudio tools are on. A change applies from the next time a customer uses it. The margin lines show the saved values and use the cheapest credit pack below.</p>
       <CreditCostsForm
@@ -60,7 +61,7 @@ export default async function CreditsPage() {
       <GrantCreditsForm />
       <h2 className="font-medium">Latest movements</h2>
       {rows.length === 0 ? <p className="text-sm text-neutral-600">No credit movements yet.</p> : (
-        <table className="w-full max-w-3xl text-start text-sm">
+        <table className="w-full text-start text-sm">
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-b border-neutral-100"><td className="py-2 pe-4">{r.email}</td><td className="py-2 pe-4">{r.delta > 0 ? `+${r.delta}` : r.delta}</td><td className="py-2 pe-4">{r.reason}</td><td className="py-2">{formatDate(r.at, locale)}</td></tr>

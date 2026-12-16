@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { LoginForm } from "@/components/login-form";
 import { MagicLinkForm } from "@/components/magic-link-form";
 import { AuthCover } from "@/components/auth-cover";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Sign in · WaallooW" };
 
@@ -15,7 +16,7 @@ async function LoginBody({ searchParams }: { searchParams: Promise<{ error?: str
 export default function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   return (
     <AuthCover>
-      <h1 className="text-2xl font-semibold">Sign in</h1>
+      <PageHeader title="Sign in" />
       <section aria-labelledby="link" className="space-y-3">
         <h2 id="link" className="text-sm font-medium">Customers: get a sign-in link by email</h2>
         <MagicLinkForm mode="login" />

@@ -8,6 +8,7 @@ import { getBalance } from "@/core/payments/ledger";
 import { buildDeps } from "@/modules/creativestudio/deps";
 import { requireStudio } from "@/modules/creativestudio/guard";
 import { findTool, getAsset, listAssets, StudioError, TOOLS } from "@/modules/creativestudio/service";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function ToolPage({ params, searchParams }: { params: Promise<{ tool: string }>; searchParams: Promise<{ result?: string; asset?: string }> }) {
   const { tool: key } = await params;
@@ -20,8 +21,7 @@ export default async function ToolPage({ params, searchParams }: { params: Promi
   if (tool.creditAction && pricing.off.includes(tool.creditAction)) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-semibold">{tool.label}</h1>
-        <p className="max-w-xl text-sm text-neutral-600">{tool.label} is switched off for now. <Link className="underline" href="/app/creativestudio">Back to Studio home</Link></p>
+        <PageHeader title={<>{tool.label}</>} description={<>{tool.label} is switched off for now. <Link className="underline" href="/app/creativestudio">Back to Studio home</Link></>} />
       </div>
     );
   }
@@ -33,8 +33,7 @@ export default async function ToolPage({ params, searchParams }: { params: Promi
   const termsAccepted = tool.key === "logo-designer" ? await hasAcceptedTerms(s.db, s.tenant.id, s.session.user.id) : tool.key === "headshots" ? await hasHeadshotConsent(s.db, s.tenant.id, s.session.user.id) : true;
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">{tool.label}</h1>
-      <p className="max-w-xl text-sm text-neutral-600">{tool.blurb} {cost > 0 ? `It costs ${cost} credits and you have ${balance}.` : ""}</p>
+      <PageHeader title={<>{tool.label}</>} description={<>{tool.blurb} {cost > 0 ? `It costs ${cost} credits and you have ${balance}.` : ""}</>} />
       {result ? (
         <section className="max-w-xl space-y-3" aria-label="Result">
           <h2 className="font-medium">Result</h2>

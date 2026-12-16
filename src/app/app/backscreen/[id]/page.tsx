@@ -11,6 +11,8 @@ import { BackscreenError, getOwnedProject, getSettings } from "@/modules/backscr
 import { orders } from "@/core/db/schema";
 import { scoped } from "@/core/db/scoped";
 import { eq } from "drizzle-orm";
+import { PageHeader } from "@/components/ui/page-header";
+import { Card, CardBody } from "@/components/ui/card";
 
 export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ loop?: string }> }) {
   const { id } = await params;
@@ -34,11 +36,15 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const buy = buyBackdropAction.bind(null, project.id);
 
   return (
-    <div className="max-w-3xl space-y-5">
-      <h1 className="text-2xl font-semibold">{project.brandName}</h1>
+    <div className="space-y-6">
+      <PageHeader title={<>{project.brandName}</>} />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+      <Card className="overflow-hidden">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/app/backscreen/${project.id}/file?kind=sample`} alt={`Sample backdrop for ${project.brandName}`} className="w-full rounded-lg border border-neutral-200" />
-
+      <img src={`/app/backscreen/${project.id}/file?kind=sample`} alt={`Sample backdrop for ${project.brandName}`} className="w-full" />
+      </Card>
+      <div className="space-y-6">
+      <Card><CardBody className="space-y-4">
       <a href={`/app/backscreen/${project.id}/live`} className="inline-block text-sm underline">Try it live with your camera</a>
 
       {project.status === "purchased" ? (
@@ -58,7 +64,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           <button type="submit" className={`${buttonClass} w-auto`}>Buy full-quality backdrop · {price}</button>
         </form>
       )}
-    
+      </CardBody></Card>
+
       {project.status === "purchased" ? (
         <section aria-labelledby="loop" className="space-y-2 rounded-lg border border-neutral-200 p-4">
           <h2 id="loop" className="font-semibold">Loop video</h2>
@@ -77,6 +84,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       ) : null}
 
       <Link href={`/app/backscreen/${project.id}/help`} className="inline-block text-sm underline">Help setting it up in Zoom, Teams or Meet</Link>
+      </div>
+      </div>
     </div>
   );
 }

@@ -2,6 +2,18 @@
 
 All notable changes to WaallooW are listed here, newest first.
 
+## [0.0.33] - 2026-12-16
+
+- **List pages follow the customers pattern** (patch `patch_0_0_33_list_pages.py`): PageHeader, stat cards where counts make sense, one TableCard, avatar cells and status badges in `src/app/admin/{orders,workspaces,optins,consent-log,audit,jobs,subscriptions,refunds-coupons,staff,webhooks,api-keys,tenants}/page.tsx`, `src/app/app/invoices/page.tsx` and `src/app/app/team/members/page.tsx`. New shared part `src/components/ui/status-badge.tsx` (StatusBadge: a status word as a coloured badge, unknown words stay neutral).
+- **Every page heading is the shared PageHeader** (patches `patch_0_0_32_page_sweep.py`, `patch_0_0_33_page_headers.py`): 65 headings and 22 table widths in 60 files, then 47 more headings with their intro line.
+- **`/start` wizard**: card with a numbered three-step indicator (`src/components/start-wizard.tsx`, `src/app/start/page.tsx`, patch `patch_0_0_33_wizard_legal.py`); the step titles are the ones already in the code.
+- **Legal pages in the FAQ look** (`src/components/legal-page.tsx`): title band and one card per section; all text stays visible (sections are open `<details>`).
+- **Detail pages in the User-view layout** (patch `patch_0_0_33_detail_pages.py`): `/admin/tenants/[id]` (profile card, contract and state on the right) and `/app/backscreen/[id]` (image left, actions right). `/admin/pages/[id]` is the Puck editor and is unchanged.
+- **Mac check uses its own database** (`scripts/dev-check.sh`, `scripts/smoke.sh`): the check creates and uses `waalloow_check`, so it no longer touches the dev database `waalloow`.
+- No migration, no new package, no new environment variable.
+- Not done yet: settings forms rebuilt on Field, FormGrid and FormActions (they only got the new heading and the panel cards from CSS); team invites, A/B tests, GoHighLevel, modules, SEO, AI providers, credits, notifications and moderation tables are not in a TableCard; `/pricing` monthly and annual switch and Popular badge (names not in plan 3b); top-bar extras; phases 7 and 8.
+- Not verified: none of this has been rebuilt or looked at in the browser, and the full Mac check has not been run on it; dark mode, Bordered skin, Safari, Firefox and the mobile drawer are unchecked. Typecheck and lint are clean.
+
 ## [0.0.32] - 2026-12-16
 
 - **Fix: the search form in the customers table showed a second card inside the table card** (`src/app/globals.css`, patch `patch_0_0_32_no_card_in_card.py`). Forms and sections inside a Card or TableCard are no longer wrapped as page panels again. Found in the browser after sign-in.

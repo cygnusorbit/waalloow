@@ -4,6 +4,7 @@ import { AuthCover } from "@/components/auth-cover";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
 import { getLegalSettings } from "@/core/settings/platform-settings";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Create account · WaallooW" };
 
@@ -16,8 +17,7 @@ async function SignUpForm() {
 export default function SignUpPage() {
   return (
     <AuthCover>
-      <h1 className="text-2xl font-semibold">Create your account</h1>
-      <p className="text-sm text-neutral-600">Make a free sample of your branded video-call backdrop.</p>
+      <PageHeader title="Create your account" description="Make a free sample of your branded video-call backdrop." />
       <Suspense>
         <SignUpForm />
       </Suspense>

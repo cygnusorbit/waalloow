@@ -6,6 +6,9 @@ import { requireMaster } from "@/core/auth/require-master";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
 import { buttonClass, inputClass } from "@/components/auth-form-styles";
+import { PageHeader } from "@/components/ui/page-header";
+import { TableCard } from "@/components/ui/table-card";
+import { PersonCell } from "@/components/ui/avatar";
 
 const smallButton = "rounded border border-neutral-300 px-2 py-1 text-xs font-medium hover:bg-neutral-100";
 const ROLE_HELP = "Owner and admin run the site; staff help with support; member is an ordinary customer.";
@@ -18,19 +21,17 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   const staff = await listCustomers(getDb(), tenant.id, { roles: ["owner", "admin", "staff"] });
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Staff and roles</h1>
-        <p className="mt-1 max-w-xl text-sm text-neutral-600">{ROLE_HELP} The Master login is set up separately and is not changed here.</p>
-      </div>
+      <PageHeader title="Staff and roles" description={<>{ROLE_HELP} The Master login is set up separately and is not changed here.</>} />
       {msg ? <p role="status" className="max-w-xl rounded border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm">{msg}</p> : null}
-      <table className="w-full max-w-3xl text-start text-sm">
-        <thead><tr className="border-b border-neutral-200 text-xs uppercase text-neutral-500"><th className="py-2 pe-4">Email</th><th className="py-2 pe-4">Role</th><th className="py-2">Change</th></tr></thead>
+      <TableCard title="People with a role">
+      <table className="w-full text-start text-sm">
+        <thead><tr><th>Email</th><th>Role</th><th>Change</th></tr></thead>
         <tbody>
           {staff.map((p) => (
             <tr key={p.id} className="border-b border-neutral-100">
-              <td className="py-2 pe-4">{p.email}</td>
-              <td className="py-2 pe-4">{p.role}</td>
-              <td className="py-2">
+              <td><PersonCell name={p.email} /></td>
+              <td>{p.role}</td>
+              <td>
                 {p.id === session.user.id ? <span className="text-xs text-neutral-500">You</span> : (
                   <form action={setRoleAction} className="flex gap-2">
                     <input type="hidden" name="userId" value={p.id} />
@@ -43,6 +44,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           ))}
         </tbody>
       </table>
+      </TableCard>
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Give someone a role</h2>
         <form action={setRoleAction} className="flex max-w-2xl flex-wrap items-end gap-3">
@@ -59,13 +61,13 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           {Object.entries(STAFF_ROLES).map(([k, r]) => <li key={k}><strong>{r.label}</strong>: {r.help}</li>)}
         </ul>
         {adminRoles.length === 0 ? <p className="text-sm text-neutral-600">No admin roles given yet.</p> : (
-          <table className="w-full max-w-3xl text-start text-sm">
-            <thead><tr className="border-b border-neutral-200 text-xs uppercase text-neutral-500"><th className="py-2 pe-4">Email</th><th className="py-2 pe-4">Admin role</th><th /></tr></thead>
+          <table className="w-full text-start text-sm">
+            <thead><tr><th>Email</th><th>Admin role</th><th /></tr></thead>
             <tbody>
               {adminRoles.map((a) => (
                 <tr key={a.id} className="border-b border-neutral-100">
-                  <td className="py-2 pe-4">{a.email}</td><td className="py-2 pe-4">{a.role}</td>
-                  <td className="py-2"><form action={removeStaffAction}><input type="hidden" name="userId" value={a.userId} /><button type="submit" className={smallButton}>Remove role</button></form></td>
+                  <td>{a.email}</td><td>{a.role}</td>
+                  <td><form action={removeStaffAction}><input type="hidden" name="userId" value={a.userId} /><button type="submit" className={smallButton}>Remove role</button></form></td>
                 </tr>
               ))}
             </tbody>

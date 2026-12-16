@@ -5,6 +5,7 @@ import { formatDate, getLocale } from "@/core/settings/locale";
 import { currentWorkspace } from "@/core/workspaces/current";
 import { teamState } from "@/core/workspaces/gate";
 import { canManageWorkspace, listInvites } from "@/core/workspaces/workspaces";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata = { title: "Invites · WaallooW" };
 
@@ -15,7 +16,7 @@ export default async function InvitesPage() {
   if (!team.on) {
     return (
       <div className="max-w-xl space-y-3">
-        <h1 className="text-2xl font-semibold">Invites</h1>
+        <PageHeader title="Invites" />
         <p className="text-sm text-neutral-700">Inviting people is part of the Team plan. <Link href="/app/plan" className="underline">See plans</Link></p>
       </div>
     );
@@ -23,7 +24,7 @@ export default async function InvitesPage() {
   if (!canManageWorkspace(current.role)) {
     return (
       <div className="max-w-xl space-y-3">
-        <h1 className="text-2xl font-semibold">Invites</h1>
+        <PageHeader title="Invites" />
         <p className="text-sm text-neutral-700">Only a workspace owner or admin can invite people.</p>
       </div>
     );
@@ -32,10 +33,7 @@ export default async function InvitesPage() {
   const pending = await listInvites(db, tenant.id, current.workspaceId);
   return (
     <div className="max-w-3xl space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Invites</h1>
-        <p className="mt-1 max-w-xl text-sm text-neutral-600">Each invite is for one email address and works for 7 days. The person must sign in with that address to accept.</p>
-      </div>
+      <PageHeader title="Invites" description="Each invite is for one email address and works for 7 days. The person must sign in with that address to accept." />
       <InviteForm />
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Waiting for an answer</h2>

@@ -2,7 +2,9 @@
 # Starts the production build on a spare port and checks the real pages over HTTP,
 # including a real sign-in as the seeded Master. Exit code 0 = all good.
 cd "$(dirname "$0")/.." || exit 1
+KEEP_DB="${DATABASE_URL:-}"
 set -a; [ -f .env.local ] && . ./.env.local; set +a
+[ -n "$KEEP_DB" ] && export DATABASE_URL="$KEEP_DB"
 PORT=3999
 export BETTER_AUTH_URL="http://localhost:$PORT"
 fail() { echo "SMOKE FAIL: $*"; [ -n "$PID" ] && kill "$PID" 2>/dev/null; exit 1; }

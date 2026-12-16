@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { LivePreview } from "@/components/live-preview";
 import { requireCustomer } from "@/core/auth/request-context";
 import { BackscreenError, getOwnedProject, STYLES } from "@/modules/backscreen/service";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function LivePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -22,8 +23,7 @@ export default async function LivePage({ params }: { params: Promise<{ id: strin
   return (
     <div className="max-w-3xl space-y-4">
       <Link href={`/app/backscreen/${project.id}`} className="text-sm underline">← Back to {project.brandName}</Link>
-      <h1 className="text-2xl font-semibold">Live preview</h1>
-      <p className="text-sm text-neutral-600">See yourself in front of your backdrop. Your camera stays in your browser; nothing is uploaded.</p>
+      <PageHeader title="Live preview" description="See yourself in front of your backdrop. Your camera stays in your browser; nothing is uploaded." />
       <LivePreview options={options} />
     </div>
   );
