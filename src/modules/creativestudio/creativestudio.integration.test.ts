@@ -10,6 +10,7 @@ import { exportUserData, deleteAccount } from "../../core/account/account.ts";
 import { mockProvider } from "../../core/ai/mock-provider.ts";
 import { saveAiSettings } from "../../core/ai/usage.ts";
 import { saveCreditCosts } from "../../core/payments/credit-costs.ts";
+import { savePricing } from "../../core/payments/pricing.ts";
 import { addCredits, getBalance } from "../../core/payments/ledger.ts";
 import { createLocalStorage, type TenantStorage } from "../../core/storage/local.ts";
 import { ensurePersonalWorkspace } from "../../core/workspaces/workspaces.ts";
@@ -135,9 +136,22 @@ test("creativestudio: upload, list, run tools, charge, refuse and isolate", { sk
     assert.equal(await getBalance(db, t, alice.id), beforeFail);
     await saveAiSettings(db, t, { provider: "", costs: { image: 0, loop: 0, assistant: 0 }, monthlyBudget: 0 }, KEY);
 
+    // Pricing settings: a switched-off tool is refused and costs nothing; the cost per use the Master set is what the usage log records
+    await savePricing(db, t, { vendorCosts: { "creativestudio.generate-image": 7 }, targetMarginPct: 50, off: ["creativestudio.restyle"] }, KEY);
+    await addCredits(db, { tenantId: t, userId: alice.id, amount: 10, reason: "test", idempotencyKey: `g-${randomUUID()}` });
+    const beforeOff = await getBalance(db, t, alice.id);
+    await assert.rejects(() => runTool(deps, { ...base, tool: "restyle", assetId: up.id, options: { style: "watercolor" } }), /switched off/);
+    assert.equal(await getBalance(db, t, alice.id), beforeOff, "no credits are taken for a switched-off tool");
+    const usedBefore = (await db.select().from(s.aiUsage).where(eq(s.aiUsage.tenantId, t))).reduce((n, r) => n + r.cost, 0);
+    await runTool(deps, { ...base, tool: "generate-image", assetId: "", options: { prompt: "a tree", size: "square" } });
+    const usedAfter = (await db.select().from(s.aiUsage).where(eq(s.aiUsage.tenantId, t))).reduce((n, r) => n + r.cost, 0);
+    assert.equal(usedAfter - usedBefore, 7, "the usage log records the cost per use set for this tool");
+    await savePricing(db, t, { vendorCosts: {}, targetMarginPct: 50, off: [] }, KEY);
+    await runTool(deps, { ...base, tool: "restyle", assetId: up.id, options: { style: "watercolor" } });
+
     // Filters
     assert.equal((await listAssets(db, t, alice.workspaceId, "uploads")).length, 1);
-    assert.equal((await listAssets(db, t, alice.workspaceId, "generated")).length, 9);
+    assert.equal((await listAssets(db, t, alice.workspaceId, "generated")).length, 11);
 
     // Isolation: another workspace and another tenant cannot see or use these files
     await assert.rejects(() => getAsset(db, t, [bob.workspaceId], up.id), StudioError);
@@ -152,7 +166,7 @@ test("creativestudio: upload, list, run tools, charge, refuse and isolate", { sk
     assert.equal((await getAsset(db, t, [alice.workspaceId], cropped.id)).parentId, null, "a result stays when its source is deleted");
 
     // Download my data lists the files; deleting the account removes rows and files
-    assert.equal((await exportUserData(db, t, alice.id)).creativeStudioFiles.length, 9);
+    assert.equal((await exportUserData(db, t, alice.id)).creativeStudioFiles.length, 11);
     await deleteAccount(db, storage, t, alice.id);
     assert.equal((await db.select().from(s.csAssets).where(eq(s.csAssets.tenantId, t))).length, 0);
     assert.equal(await storage.exists(t, `cs/${cropped.id}/file`), false);

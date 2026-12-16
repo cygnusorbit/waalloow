@@ -86,30 +86,31 @@ export const monthSpend = async (db: Db, tenantId: string, now = new Date()): Pr
 export const AI_BUDGET_MESSAGE = "This feature is paused for now. Please try again later.";
 
 /** Throws AiBudgetError when one more call would pass the monthly budget. Does nothing when no budget is set. */
-export const assertAiBudget = async (db: Db, tenantId: string, action: AiAction, key: Buffer, now = new Date()): Promise<AiSettings> => {
+export const assertAiBudget = async (db: Db, tenantId: string, action: AiAction, key: Buffer, now = new Date(), unitCost?: number): Promise<AiSettings> => {
   // While maintenance is on, no AI call is made (it would cost money for a site nobody can use).
   const notice = await maintenanceNotice(db, tenantId, key);
   if (notice) throw new AiBudgetError(notice);
   const s = await getAiSettings(db, tenantId, key);
-  if (s.monthlyBudget > 0 && (await monthSpend(db, tenantId, now)) + s.costs[action] > s.monthlyBudget) throw new AiBudgetError(AI_BUDGET_MESSAGE);
+  if (s.monthlyBudget > 0 && (await monthSpend(db, tenantId, now)) + (unitCost ?? s.costs[action]) > s.monthlyBudget) throw new AiBudgetError(AI_BUDGET_MESSAGE);
   return s;
 };
 
 /**
  * Runs one AI call: refuses it when the monthly budget is used up, then records it (cost for a success, 0 for a failure).
+ * `unitCost` is what this one kind of call costs us (set per tool on the Credits page); without it the cost of the AI action applies.
  * The record never hides the real error: if saving it fails, the call's own result or error still comes through.
  */
 export const metered = async <T>(
   db: Db,
-  args: { tenantId: string; module: string; action: AiAction; provider: string; key: Buffer },
+  args: { tenantId: string; module: string; action: AiAction; provider: string; key: Buffer; unitCost?: number },
   fn: () => Promise<T>,
 ): Promise<T> => {
-  const settings = await assertAiBudget(db, args.tenantId, args.action, args.key);
+  const settings = await assertAiBudget(db, args.tenantId, args.action, args.key, new Date(), args.unitCost);
   const currency = (await getGeneralSettings(db, args.tenantId)).currency || "USD";
   const log = async (status: "ok" | "failed") => {
     try {
       await scoped(db, { tenantId: args.tenantId }).insert(aiUsage, {
-        id: randomUUID(), module: args.module, action: args.action, provider: args.provider, status, cost: status === "ok" ? settings.costs[args.action] : 0, currency,
+        id: randomUUID(), module: args.module, action: args.action, provider: args.provider, status, cost: status === "ok" ? (args.unitCost ?? settings.costs[args.action]) : 0, currency,
       });
     } catch (e) {
       console.error("[ai] usage could not be recorded:", e instanceof Error ? e.message : e);

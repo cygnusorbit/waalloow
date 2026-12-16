@@ -10,6 +10,7 @@ import { scoped } from "../../core/db/scoped.ts";
 import { cleanPrompt, editPrompt, enhance, finishAiResult, finishExpand, generateSize, planExpand, prepareForAi, restylePrompt } from "../../core/imaging/ai-tools.ts";
 import { crop, ImageToolError, readImage, removeFlatBackground, upscale, vectorize } from "../../core/imaging/tools.ts";
 import { getCreditCost } from "../../core/payments/credit-costs.ts";
+import { getPricing, isActionOn } from "../../core/payments/pricing.ts";
 import { addCredits, getBalance, InsufficientCreditsError, spendCredits } from "../../core/payments/ledger.ts";
 import type { TenantStorage } from "../../core/storage/local.ts";
 
@@ -107,11 +108,13 @@ export const deleteAsset = async (deps: Deps, args: { tenantId: string; workspac
 type Result = { data: Buffer; width: number; height: number; mime: string };
 
 /** One call to the image provider, counted against the monthly AI budget and logged with its cost. A vendor failure is shown in plain words and the details stay in the server log. */
-const aiCall = async <T>(deps: Deps, tenantId: string, method: "generateImage" | "editImage", fn: (p: ImageProvider) => Promise<T>): Promise<T> => {
+const aiCall = async <T>(deps: Deps, tenantId: string, tool: ToolKey, method: "generateImage" | "editImage", fn: (p: ImageProvider) => Promise<T>): Promise<T> => {
   const provider = await resolveImageProvider(deps.db, tenantId, deps.secretsKey, deps.provider);
   if (!provider[method]) throw new StudioError("invalid_input", "The image service that is switched on cannot do this yet. Ask the site owner to pick another one on AI providers and cost.");
+  const actionKey = findTool(tool)?.creditAction;
+  const unitCost = actionKey ? (await getPricing(deps.db, tenantId, deps.secretsKey)).vendorCosts[actionKey] : undefined;
   try {
-    return await metered(deps.db, { tenantId, module: "creativestudio", action: "image", provider: provider.key, key: deps.secretsKey }, () => fn(provider));
+    return await metered(deps.db, { tenantId, module: "creativestudio", action: "image", provider: provider.key, key: deps.secretsKey, unitCost }, () => fn(provider));
   } catch (e) {
     if (e instanceof AiBudgetError) throw new StudioError("limit", e.message);
     if (e instanceof AiVendorError) {
@@ -139,17 +142,17 @@ const runOne = async (deps: Deps, tenantId: string, tool: ToolKey, data: Buffer 
     case "generate-image": {
       const prompt = cleanPrompt(options.prompt ?? "");
       const { width, height } = generateSize(options.size ?? "square");
-      return finishAiResult(await aiCall(deps, tenantId, "generateImage", (p) => p.generateImage!({ prompt, width, height })), width, height);
+      return finishAiResult(await aiCall(deps, tenantId, tool, "generateImage", (p) => p.generateImage!({ prompt, width, height })), width, height);
     }
     case "edit-photo":
     case "restyle": {
       const prompt = tool === "restyle" ? restylePrompt(options.style ?? "") : editPrompt(options.instruction ?? "");
       const src = await prepareForAi(data!);
-      return finishAiResult(await aiCall(deps, tenantId, "editImage", (p) => p.editImage!({ prompt, image: src.data, width: src.width, height: src.height })), src.width, src.height);
+      return finishAiResult(await aiCall(deps, tenantId, tool, "editImage", (p) => p.editImage!({ prompt, image: src.data, width: src.width, height: src.height })), src.width, src.height);
     }
     case "expand-image": {
       const plan = await planExpand(data!, options.ratio ?? "");
-      const painted = await aiCall(deps, tenantId, "editImage", (p) =>
+      const painted = await aiCall(deps, tenantId, tool, "editImage", (p) =>
         p.editImage!({ prompt: "Extend this scene naturally into the blurred empty edges. Keep the centre exactly as it is.", image: plan.canvas, width: plan.canvasWidth, height: plan.canvasHeight }),
       );
       return finishExpand(plan, painted);
@@ -167,6 +170,7 @@ const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(
 export const runTool = async (deps: Deps, args: { tenantId: string; workspaceId: string; workspaceIds: string[]; userId: string; tool: string; assetId: string; options: Record<string, string> }): Promise<Asset> => {
   const tool = findTool(args.tool);
   if (!tool) throw new StudioError("invalid_input", "Unknown tool.");
+  if (tool.creditAction && !(await isActionOn(deps.db, args.tenantId, deps.secretsKey, tool.creditAction))) throw new StudioError("limit", `${tool.label} is switched off for now.`);
   const source = tool.needsPicture ? await readAssetFile(deps, args.tenantId, [args.workspaceId], args.assetId) : null;
   const cost = tool.creditAction ? await getCreditCost(deps.db, args.tenantId, deps.secretsKey, tool.creditAction) : 0;
   if (cost > 0) {
