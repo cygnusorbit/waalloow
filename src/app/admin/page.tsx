@@ -10,14 +10,9 @@ import { getDb } from "@/core/db/client";
 import { tenants, user } from "@/core/db/schema";
 import { getAlerts, getDashboard, RANGES } from "@/core/insights/insights";
 import { formatPrice } from "@/core/plans/price";
-
-const Card = ({ label, value, note }: { label: string; value: string; note?: string }) => (
-  <div className="rounded-lg border border-neutral-200 p-4">
-    <dt className="text-sm text-neutral-500">{label}</dt>
-    <dd className="text-2xl font-semibold">{value}</dd>
-    {note ? <p className="mt-1 text-xs text-neutral-500">{note}</p> : null}
-  </div>
-);
+import { Banner } from "@/components/ui/banner";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatCard } from "@/components/ui/stat-card";
 
 export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const admin = await requireAdminUser();
@@ -38,24 +33,39 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   ]);
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Dashboard</h1>
+      <PageHeader
+        title="Dashboard"
+        actions={
+          <nav aria-label="Period" className="inline-flex rounded-md border border-line bg-card p-0.5 text-sm">
+            {RANGES.map((r) => (
+              <Link
+                key={r}
+                href={`/admin?days=${r}`}
+                aria-current={r === days ? "page" : undefined}
+                className={r === days ? "rounded bg-primary px-3 py-1.5 font-medium text-primary-fg" : "rounded px-3 py-1.5 text-muted hover:text-ink"}
+              >
+                Last {r} days
+              </Link>
+            ))}
+          </nav>
+        }
+      />
       {alerts.length ? (
-        <ul role="alert" className="max-w-2xl space-y-1 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          {alerts.map((a) => <li key={a.key}>{a.text} <Link href={a.href} className="font-medium underline">Open</Link></li>)}
-        </ul>
+        <Banner tone="warning" role="alert">
+          <ul className="space-y-1">
+            {alerts.map((a) => <li key={a.key}>{a.text} <Link href={a.href} className="font-medium underline">Open</Link></li>)}
+          </ul>
+        </Banner>
       ) : null}
-      <nav aria-label="Period" className="flex gap-3 text-sm">
-        {RANGES.map((r) => <Link key={r} href={`/admin?days=${r}`} aria-current={r === days ? "page" : undefined} className={r === days ? "font-semibold underline" : "underline"}>Last {r} days</Link>)}
-      </nav>
-      <dl className="grid max-w-3xl grid-cols-2 gap-4 md:grid-cols-3">
-        <Card label="Revenue" value={d.revenue.length ? d.revenue.map((r) => formatPrice(r.total, r.currency)).join(" + ") : "0"} note={`${d.paidOrders} paid orders, ${d.refundedOrders} refunded`} />
-        <Card label="New customers" value={String(d.newCustomers)} />
-        <Card label="Active paid plans" value={String(d.activePaidPlans)} />
-        <Card label="Credits spent" value={String(d.creditsSpent)} note={`${d.creditsBought} bought`} />
-        <Card label="AI cost" value={formatPrice(d.aiCost.total, d.aiCost.currency)} note={`${d.aiCost.calls} calls, ${d.aiCost.failed} failed`} />
-        <Card label="Tenants and users" value={`${t?.n ?? 0} / ${u?.n ?? 0}`} />
+      <dl className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <StatCard icon="dollar" tone="success" label="Revenue" value={d.revenue.length ? d.revenue.map((r) => formatPrice(r.total, r.currency)).join(" + ") : "0"} note={`${d.paidOrders} paid orders, ${d.refundedOrders} refunded`} />
+        <StatCard icon="users" tone="primary" label="New customers" value={String(d.newCustomers)} />
+        <StatCard icon="card" tone="info" label="Active paid plans" value={String(d.activePaidPlans)} />
+        <StatCard icon="bolt" tone="warning" label="Credits spent" value={String(d.creditsSpent)} note={`${d.creditsBought} bought`} />
+        <StatCard icon="cpu" tone="danger" label="AI cost" value={formatPrice(d.aiCost.total, d.aiCost.currency)} note={`${d.aiCost.calls} calls, ${d.aiCost.failed} failed`} />
+        <StatCard icon="building" tone="primary" label="Tenants and users" value={`${t?.n ?? 0} / ${u?.n ?? 0}`} />
       </dl>
-      {d.truncated ? <p className="text-xs text-amber-700">Some numbers cover only the newest 20,000 rows.</p> : null}
+      {d.truncated ? <p className="text-xs text-warning-ink">Some numbers cover only the newest 20,000 rows.</p> : null}
     </div>
   );
 }

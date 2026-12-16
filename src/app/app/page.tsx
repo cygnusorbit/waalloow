@@ -2,8 +2,15 @@ import Link from "next/link";
 import { requireCustomer } from "@/core/auth/request-context";
 import { getBalance } from "@/core/payments/ledger";
 import { listProjects } from "@/modules/backscreen/service";
+import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Icon } from "@/components/ui/icons";
+import { PageHeader } from "@/components/ui/page-header";
 
 const LABEL = { draft: "Draft", sample_ready: "Sample ready", awaiting_payment: "Awaiting payment", purchased: "Purchased" } as const;
+
+const TONE = { draft: "neutral", sample_ready: "info", awaiting_payment: "warning", purchased: "success" } as const;
 
 type Step = { done: boolean; title: string; text: string; href: string; cta: string };
 
@@ -24,45 +31,50 @@ export default async function CustomerAppHome() {
   const name = session.user.name?.trim() || session.user.email;
 
   return (
-    <div className="max-w-3xl space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Welcome, {name}</h1>
-        <p className="mt-1 text-sm text-neutral-600">
-          {next ? `Next step: ${next.title.toLowerCase()}.` : "Everything is set up. Create another backdrop any time."}
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title={`Welcome, ${name}`}
+        description={next ? `Next step: ${next.title.toLowerCase()}.` : "Everything is set up. Create another backdrop any time."}
+        actions={<ButtonLink href="/app/backscreen/create">New backdrop</ButtonLink>}
+      />
 
-      <ol className="grid gap-3 sm:grid-cols-3">
+      <ol className="grid gap-5 sm:grid-cols-3">
         {steps.map((s, i) => (
-          <li key={s.title} className={`rounded-lg border p-4 ${s.done ? "border-green-300 bg-green-50" : s === next ? "border-neutral-900 bg-white" : "border-neutral-200 bg-white"}`}>
-            <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">{s.done ? "Done" : `Step ${i + 1}`}</p>
-            <p className="mt-1 font-medium">{s.title}</p>
-            <p className="mt-1 text-sm text-neutral-600">{s.text}</p>
-            {!s.done ? <Link href={s.href} className="mt-3 inline-block text-sm font-medium underline">{s.cta}</Link> : null}
+          <li key={s.title}>
+            <Card className={`h-full p-5 ${s.done ? "ring-1 ring-success/50" : s === next ? "ring-2 ring-primary" : ""}`}>
+              <div className="flex items-center gap-3">
+                <span className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold ${s.done ? "bg-success/15 text-success-ink" : "bg-primary/10 text-primary"}`}>
+                  {s.done ? <Icon name="check" /> : i + 1}
+                </span>
+                <p className="text-xs font-medium uppercase tracking-wide text-muted">{s.done ? "Done" : `Step ${i + 1}`}</p>
+              </div>
+              <p className="mt-3 font-medium text-ink">{s.title}</p>
+              <p className="mt-1 text-sm text-muted">{s.text}</p>
+              {!s.done ? <ButtonLink href={s.href} size="sm" className="mt-4">{s.cta}</ButtonLink> : null}
+            </Card>
           </li>
         ))}
       </ol>
 
-      <section aria-labelledby="recent" className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h2 id="recent" className="text-lg font-semibold">Your backdrops</h2>
-          <Link href="/app/backscreen/create" className="text-sm underline">New backdrop</Link>
-        </div>
-        {projects.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-neutral-300 p-4 text-sm text-neutral-600">Nothing here yet. Create your first backdrop to see it here.</p>
-        ) : (
-          <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200">
-            {projects.slice(0, 5).map((p) => (
-              <li key={p.id} className="flex items-center justify-between p-3 text-sm">
-                <Link href={`/app/backscreen/${p.id}`} className="font-medium underline">{p.brandName}</Link>
-                <span className="text-neutral-500">{LABEL[p.status]}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+      <section aria-labelledby="recent">
+        <Card>
+          <h2 id="recent" className="px-5 pt-5 text-lg font-semibold text-ink">Your backdrops</h2>
+          {projects.length === 0 ? (
+            <p className="m-5 rounded-lg border border-dashed border-line p-4 text-sm text-muted">Nothing here yet. Create your first backdrop to see it here.</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-line">
+              {projects.slice(0, 5).map((p) => (
+                <li key={p.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
+                  <Link href={`/app/backscreen/${p.id}`} className="font-medium text-ink hover:text-primary hover:underline">{p.brandName}</Link>
+                  <Badge tone={TONE[p.status]}>{LABEL[p.status]}</Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
       </section>
 
-      {credits > 0 ? <p className="text-sm text-neutral-600">You have {credits} credits.</p> : null}
+      {credits > 0 ? <p className="text-sm text-muted">You have {credits} credits.</p> : null}
     </div>
   );
 }

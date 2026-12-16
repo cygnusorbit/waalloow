@@ -2,6 +2,17 @@
 
 All notable changes to WaallooW are listed here, newest first.
 
+## [0.0.27] - 2026-12-16
+
+- **New look for `/admin` and `/app`** (semi-dark vertical menu, built from our own markup and the shared tokens; the Vuexy demo was only a visual reference, nothing was copied). New `Shell` (`src/components/shell/shell.tsx`) with a fixed 260 px side menu, a mobile drawer, collapsible groups, a Home or Dashboard link, a breadcrumb in the top bar and an avatar menu (`account-menu.tsx`). New shared parts in `src/components/ui/`: `icons.tsx`, `button.tsx`, `card.tsx`, `badge.tsx`, `banner.tsx`, `page-header.tsx`, `stat-card.tsx`. New colour, shadow and sidebar tokens in `src/app/globals.css`.
+- **Pages moved to the new parts:** `src/app/admin/layout.tsx`, `src/app/admin/page.tsx` (Dashboard cards), `src/app/app/layout.tsx` (workspace switcher, credits, the four banners), `src/app/app/page.tsx` (Home), `src/components/sign-out-button.tsx` (optional `className`).
+- **Semi-dark is a Theme** (`src/core/themes/themes.ts`). A theme now also has a side menu colour and a page tint (`sidebar`, `shellBg`); `themeVars` adds `--sidebar-bg`, `--sidebar-ink`, `--sidebar-strong`, `--sidebar-muted`, `--sidebar-hover`, `--sidebar-line`, `--sidebar-active`, `--sidebar-active-fg` and `--shell-bg`. Menu text colours are worked out from the menu colour, and the highlight and its text follow the theme accent (so "Use my own accent colour" colours it too). New theme "Semi-dark" (accent #7367f0, dark menu #2f3349); the other six keep a light menu and Classic stays the default. The Themes page preview (`theme-form.tsx`) shows the menu.
+- `/admin` is not themed: it keeps the fixed purple semi-dark look (`.shell-admin`).
+- No migration, no new package, no new environment variable.
+- Not verified: a browser look at the new screens (the local server was running an old build); mobile drawer; Safari and Firefox; `/app` no longer uses the theme page background colour (it uses the new shell background).
+- Not in this release: the search box and menu collapse button (names not in plan 3b), changing the remaining `neutral-*`, `red-*` and `amber-*` classes in about 100 files to tokens (next releases), a `/tenant` shell, dark mode.
+- Tests: `themes.test.ts` extended (7 pass in the check run: dark menu gets light text, light menu gets dark text, custom accent follows to the highlight, bad colour ignored); typecheck and lint clean.
+
 ## [0.0.26] - 2026-12-16
 
 - **CreativeStudio batch C, part 3: Headshots** (menu item "Headshots", `src/core/imaging/headshot.ts`). A person uploads a selfie, picks a Look (Office grey, Studio white, Outdoor blur, Dark studio) and Clothing (Business suit, Smart casual, Keep my clothes) from fixed lists, so no typed words reach the prompt. The image provider restyles the photo; our code crops the result to 4:5 (1200 x 1500) and levels the light. The selfie is processed in memory for that one run and is never saved by us (`actions.ts` does not add it to My Files; `service.ts` passes it straight to the tool); only the finished headshot is saved in My Files, with no link to the selfie, so it is included in Download my data and removed by Delete account.

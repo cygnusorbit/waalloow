@@ -1,13 +1,15 @@
-export type Theme = { key: string; name: string; accent: string; surface: string; pageBg: string; radius: number };
+/** sidebar = side menu colour; shellBg = the grey behind the cards in the customer app. */
+export type Theme = { key: string; name: string; accent: string; surface: string; pageBg: string; radius: number; sidebar: string; shellBg: string };
 
 /** The built-in looks. A customer-facing area is dressed by one of these, optionally with a custom accent colour. */
 export const THEMES: Theme[] = [
-  { key: "classic", name: "Classic", accent: "#171717", surface: "#fafafa", pageBg: "#ffffff", radius: 6 },
-  { key: "ocean", name: "Ocean", accent: "#0f4c81", surface: "#f1f6fb", pageBg: "#ffffff", radius: 8 },
-  { key: "forest", name: "Forest", accent: "#166534", surface: "#f1f8f3", pageBg: "#ffffff", radius: 4 },
-  { key: "sunset", name: "Sunset", accent: "#c2410c", surface: "#fff7f1", pageBg: "#fffdfb", radius: 12 },
-  { key: "violet", name: "Violet", accent: "#6d28d9", surface: "#f7f3fe", pageBg: "#ffffff", radius: 10 },
-  { key: "sharp", name: "Sharp", accent: "#111827", surface: "#f3f4f6", pageBg: "#ffffff", radius: 0 },
+  { key: "classic", name: "Classic", accent: "#171717", surface: "#fafafa", pageBg: "#ffffff", radius: 6, sidebar: "#ffffff", shellBg: "#f8f7fa" },
+  { key: "ocean", name: "Ocean", accent: "#0f4c81", surface: "#f1f6fb", pageBg: "#ffffff", radius: 8, sidebar: "#ffffff", shellBg: "#f8f7fa" },
+  { key: "forest", name: "Forest", accent: "#166534", surface: "#f1f8f3", pageBg: "#ffffff", radius: 4, sidebar: "#ffffff", shellBg: "#f8f7fa" },
+  { key: "sunset", name: "Sunset", accent: "#c2410c", surface: "#fff7f1", pageBg: "#fffdfb", radius: 12, sidebar: "#ffffff", shellBg: "#f8f7fa" },
+  { key: "violet", name: "Violet", accent: "#6d28d9", surface: "#f7f3fe", pageBg: "#ffffff", radius: 10, sidebar: "#ffffff", shellBg: "#f8f7fa" },
+  { key: "sharp", name: "Sharp", accent: "#111827", surface: "#f3f4f6", pageBg: "#ffffff", radius: 0, sidebar: "#ffffff", shellBg: "#f8f7fa" },
+  { key: "semidark", name: "Semi-dark", accent: "#7367f0", surface: "#f4f3fd", pageBg: "#ffffff", radius: 6, sidebar: "#2f3349", shellBg: "#f8f7fa" },
 ];
 
 export type ThemeChoice = { key: string; accent?: string };
@@ -41,6 +43,7 @@ const tint = (hex: string, amount: number) => toHex(channels(hex).map((v) => v +
 export const themeVars = (choice: ThemeChoice): Record<string, string> => {
   const base = getTheme(choice.key);
   const accent = isHexColour(choice.accent) ? choice.accent.toLowerCase() : base.accent;
+  const darkMenu = luminance(base.sidebar) < 0.35;
   return {
     "--accent": accent,
     "--accent-hover": darken(accent, 0.18),
@@ -48,5 +51,15 @@ export const themeVars = (choice: ThemeChoice): Record<string, string> => {
     "--surface": isHexColour(choice.accent) ? tint(accent, 0.94) : base.surface,
     "--page-bg": base.pageBg,
     "--radius": `${base.radius}px`,
+    // Side menu: text, hover and border colours are derived from the menu colour, so any menu colour stays readable.
+    "--sidebar-bg": base.sidebar,
+    "--sidebar-ink": darkMenu ? "#cfd3ec" : "#444050",
+    "--sidebar-strong": darkMenu ? "#ffffff" : "#2f2b3d",
+    "--sidebar-muted": darkMenu ? "#8c93c4" : "#6d6b77",
+    "--sidebar-hover": darkMenu ? "#e7e9ff14" : "#2f2b3d0f",
+    "--sidebar-line": darkMenu ? "#cfd3ec24" : "#2f2b3d1f",
+    "--sidebar-active": accent,
+    "--sidebar-active-fg": readableOn(accent),
+    "--shell-bg": base.shellBg,
   };
 };

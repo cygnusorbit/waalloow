@@ -46,6 +46,7 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 - Payments foundations: gateway adapter interface plus a manual adapter, price/order/payment/invoice tables, one credits ledger with idempotency and no-overdraft spending, tax maths. Stripe and the other gateways come in phase 4.
 - CreativeStudio (batches A and B, and from batch C Design poster, Brand mockup, Logo designer and Headshots): Studio home, My Files and thirteen image tools under `/app/creativestudio`: Generate image, Headshots, Logo designer, Design poster, Edit photo, Restyle, Expand image, Enhance, Remove background, Brand mockup, Upscale, Crop, Vectorize. Files are in the `cs_assets` table and the storage folder `cs/`; every tool except Crop costs credits the Master can edit, and each tool can be switched off, on the Credits page. The first five use the image provider chosen on AI providers and cost (the mock returns placeholder pictures until OpenAI or fal.ai is switched on). Design poster sets its text with the bundled Inter font in `assets/fonts/` (SIL Open Font License 1.1, licence file beside it), so no system font is needed on the server. Logo designer asks the provider for one icon, traces it and sets the name as outlines with `opentype.js`; typed words in all tools are checked against the Master's blocked words (admin Moderation page), and a person accepts the Generated content terms once before their first logo. Headshots sends an uploaded selfie to the image provider for one run and never saves it (only the finished headshot goes to My Files); a person accepts a photo notice once and confirms the photo is theirs (or permitted) and the person is 18 or older on every run. Needs the `imagetracerjs` and `opentype.js` packages (`npm install`) and migration 0015.
 - Per-tenant config (theme, email, GHL) stored by namespace, secrets encrypted with `SECRETS_KEY`.
+- Look and feel: `/admin` and `/app` share one shell (`src/components/shell/`, parts in `src/components/ui/`, colours as tokens in `src/app/globals.css`). Themes (Classic, Ocean, Forest, Sunset, Violet, Sharp, Semi-dark) set the accent, corner style and side menu colour of `/app`; Semi-dark has the dark menu. `/admin` keeps a fixed purple semi-dark look.
 - Seed: `npm run db:seed` creates the platform tenant, starter plans (placeholders) and the Master account.
 
 ## Commands
@@ -57,7 +58,18 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 <!-- changelog:start -->
 <!-- Generated from CHANGELOG.md by .patch-backups/sync_readme_changelog.py. Do not edit between these markers. -->
 
-Latest release: **0.0.26**. Full history: [CHANGELOG.md](CHANGELOG.md).
+Latest release: **0.0.27**. Full history: [CHANGELOG.md](CHANGELOG.md).
+
+### [0.0.27] - 2026-12-16
+
+- **New look for `/admin` and `/app`** (semi-dark vertical menu, built from our own markup and the shared tokens; the Vuexy demo was only a visual reference, nothing was copied). New `Shell` (`src/components/shell/shell.tsx`) with a fixed 260 px side menu, a mobile drawer, collapsible groups, a Home or Dashboard link, a breadcrumb in the top bar and an avatar menu (`account-menu.tsx`). New shared parts in `src/components/ui/`: `icons.tsx`, `button.tsx`, `card.tsx`, `badge.tsx`, `banner.tsx`, `page-header.tsx`, `stat-card.tsx`. New colour, shadow and sidebar tokens in `src/app/globals.css`.
+- **Pages moved to the new parts:** `src/app/admin/layout.tsx`, `src/app/admin/page.tsx` (Dashboard cards), `src/app/app/layout.tsx` (workspace switcher, credits, the four banners), `src/app/app/page.tsx` (Home), `src/components/sign-out-button.tsx` (optional `className`).
+- **Semi-dark is a Theme** (`src/core/themes/themes.ts`). A theme now also has a side menu colour and a page tint (`sidebar`, `shellBg`); `themeVars` adds `--sidebar-bg`, `--sidebar-ink`, `--sidebar-strong`, `--sidebar-muted`, `--sidebar-hover`, `--sidebar-line`, `--sidebar-active`, `--sidebar-active-fg` and `--shell-bg`. Menu text colours are worked out from the menu colour, and the highlight and its text follow the theme accent (so "Use my own accent colour" colours it too). New theme "Semi-dark" (accent #7367f0, dark menu #2f3349); the other six keep a light menu and Classic stays the default. The Themes page preview (`theme-form.tsx`) shows the menu.
+- `/admin` is not themed: it keeps the fixed purple semi-dark look (`.shell-admin`).
+- No migration, no new package, no new environment variable.
+- Not verified: a browser look at the new screens (the local server was running an old build); mobile drawer; Safari and Firefox; `/app` no longer uses the theme page background colour (it uses the new shell background).
+- Not in this release: the search box and menu collapse button (names not in plan 3b), changing the remaining `neutral-*`, `red-*` and `amber-*` classes in about 100 files to tokens (next releases), a `/tenant` shell, dark mode.
+- Tests: `themes.test.ts` extended (7 pass in the check run: dark menu gets light text, light menu gets dark text, custom accent follows to the highlight, bad colour ignored); typecheck and lint clean.
 
 ### [0.0.26] - 2026-12-16
 
@@ -100,21 +112,12 @@ Latest release: **0.0.26**. Full history: [CHANGELOG.md](CHANGELOG.md).
 - Not verified: the margin lines use the cheapest pack and ignore tax, payment fees and coupons; real vendor prices are still unknown until the bake-off is run, so no cost is filled in by default (every line asks for one). Safari and Firefox rendering of the new form was not seen.
 - Not in this release: the final label review, Google and CAPTCHA setup (they wait for the final domain), batch C tools and phases 6 to 8 of the roadmap.
 - Tests: 221 pass, including `src/core/payments/pricing.test.ts` (validation, cheapest pack, margin and minimum credits) and the real-database test (a switched-off tool is refused and costs nothing, the usage log records the tool's cost per use); a browser run of the admin form (save, bad amount refused, loss warning, reload keeps values, switch off hides the tool on Studio home, switch on brings it back) passed.
-
-### [0.0.22] - 2026-12-16
-
-- **CreativeStudio batch B: five new tools** in the CreativeStudio menu group and on Studio home: **Generate image** (describe a picture; no source picture needed), **Edit photo** (describe a change to a picture), **Restyle** (watercolor, pencil, oil, flat, neon or vintage film look), **Expand image** (new shape 1:1, 4:3, 3:4, 16:9 or 9:16; the new edges are painted and the original pixels are put back exactly) and **Enhance** (our own code: noise, tones, sharpness, colour; no AI). Code: `src/modules/creativestudio/service.ts` (`TOOLS`, `runOne`, `aiCall`), `src/core/imaging/ai-tools.ts` (prompt clean-up, sizes, Expand canvas and paste-back, Enhance), `src/core/imaging/studio-options.ts` (choices the forms show), `src/components/studio-forms.tsx`, `src/modules/creativestudio/manifest.ts` (version 0.0.3, five menu entries).
-- **Image provider adapter grows two calls**: `generateImage` and `editImage` next to `generateBackdrop` (`src/core/ai/image-provider.ts`). The mock provider answers both with placeholder pictures so every tool works without a key (`mock-provider.ts`); OpenAI uses `/v1/images/generations` and `/v1/images/edits` (`openai-provider.ts`); fal.ai uses the default FLUX model and FLUX Kontext for edits (`fal-client.ts`, new optional `FAL_EDIT_ENDPOINT`). Each call goes through `metered()` and the monthly budget cap, so it appears in "AI providers and cost" usage; a provider that lacks a call is refused in plain words, and a vendor error shows a short message while the details stay in the server log.
-- **Credits.** Five new rows on the admin Credits page, Credit costs: Generate image 4, Edit photo 4, Restyle 4, Expand image 4, Enhance 1. These are placeholders until the bake-off prices are known. Same rule as batch A: balance checked first, credits taken only when the result is saved, returned if saving fails; a failed or refused AI call costs nothing.
-- Env: `.env.example` gains `FAL_EDIT_ENDPOINT`. No migration (`cs_assets.tool` is a 32-character text column).
-- Not verified: the OpenAI edit and fal.ai Kontext request formats are checked against the code only, not against the live services; the real result quality and prices come from the bake-off. Until a real provider is chosen on "AI providers and cost", the tools return placeholder pictures. AI calls are logged under the action "Backdrop image" and use that cost line.
-- Not in this release: Logo designer, Brand mockup, Design poster, Headshots (batch C, after a legal and privacy review), loop video changes.
-- Tests: 216 pass, including `src/core/imaging/ai-tools.test.ts` and an extended real-database test (`creativestudio.integration.test.ts`: charge on success, no charge when the provider fails or cannot do the call, monthly budget stop, Expand shape, workspace isolation); a browser run of all five tools, the menu, Studio home and the admin Credits page passed.
 <!-- changelog:end -->
 
 ## Known gaps
 
 - `/tenant` is hidden (404) until the tenant surface is built.
+- The new shell is not yet checked in Safari and Firefox or on a phone; many older screens still use fixed grey, red and amber classes instead of tokens (a sweep is planned).
 - No Stripe or other live gateway yet; only the manual adapter.
 - CreativeStudio Upscale is a sharpening resize and Remove background only handles one flat background colour; real AI versions are not built yet.
 - Locked-feature upgrade previews and staff role visibility are not decided yet.

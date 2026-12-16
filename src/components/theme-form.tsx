@@ -14,8 +14,13 @@ export function ThemeForm({ current }: { current: ThemeChoice }) {
         {THEMES.map((t) => (
           <label key={t.key} className="cursor-pointer rounded-lg border border-neutral-200 p-3 has-[:checked]:border-neutral-900 has-[:checked]:ring-1 has-[:checked]:ring-neutral-900">
             <input type="radio" name="theme" value={t.key} defaultChecked={t.key === current.key} className="sr-only" />
-            <div className="h-16 overflow-hidden border border-neutral-200" style={{ background: t.surface, borderRadius: t.radius }}>
-              <div className="m-2 h-5 w-16" style={{ background: t.accent, borderRadius: t.radius }} />
+            <div className="flex h-20 overflow-hidden border border-neutral-200" style={{ background: t.shellBg, borderRadius: t.radius }}>
+              <div className="w-1/4 p-1.5" style={{ background: t.sidebar }}>
+                <div className="h-2" style={{ background: t.accent, borderRadius: t.radius }} />
+              </div>
+              <div className="flex-1 p-1.5">
+                <div className="h-full bg-card" style={{ borderRadius: t.radius }} />
+              </div>
             </div>
             <p className="mt-2 text-sm font-medium">{t.name}</p>
           </label>

@@ -11,7 +11,7 @@ export default async function ThemesPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold">Themes</h1>
-      <p className="max-w-xl text-sm text-neutral-600">Colours and corner style for the customer app and your public pages.</p>
+      <p className="max-w-xl text-sm text-neutral-600">Colours, side menu and corner style for the customer app and your public pages.</p>
       <ThemeForm current={current} />
     </div>
   );
