@@ -58,7 +58,14 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 <!-- changelog:start -->
 <!-- Generated from CHANGELOG.md by .patch-backups/sync_readme_changelog.py. Do not edit between these markers. -->
 
-Latest release: **0.0.28**. Full history: [CHANGELOG.md](CHANGELOG.md).
+Latest release: **0.0.29**. Full history: [CHANGELOG.md](CHANGELOG.md).
+
+### [0.0.29] - 2026-12-16
+
+- **Fix: the collapse button in the side menu looked dead** (`src/components/shell/shell.tsx`, `src/app/globals.css`, patch `patch_0_0_29_menu_toggle_hold.py`). A collapsed menu opens while the pointer is over it, and the button sits inside the menu, so after a click the menu stayed wide and only the page behind moved. Now, after the button collapses the menu, it stays collapsed until the pointer has left it once (`data-hold` on the side menu); the four collapsed-menu selectors in `globals.css` honour it.
+- No migration, no new package, no new environment variable.
+- Not verified: a browser check of the fix after a rebuild (tsc, eslint and the Tailwind compile are clean); the Customizer, dark mode and the Bordered skin on every page; Safari and Firefox; the mobile drawer.
+- Tests: typecheck and lint clean; no test covers the menu hover.
 
 ### [0.0.28] - 2026-12-16
 
@@ -110,17 +117,6 @@ Latest release: **0.0.28**. Full history: [CHANGELOG.md](CHANGELOG.md).
 - Not verified: a real OpenAI or fal.ai icon (only the mock was used, so cut-out quality on real pictures is untested); the image-service refusal check matches common wording in the error text and may miss a vendor's phrasing; the starting blocked list catches names, not look-alike pictures; Safari and Firefox rendering; the wording of the Generated content terms needs a lawyer.
 - Not in this release: Headshots (0.0.26), the final label review, Google and CAPTCHA setup.
 - Tests: 236 pass (new `moderation.test.ts`, `logo-designer.test.ts`, extended real-database test for terms, refusals, charges and the off switch); a browser run of 15 checks.
-
-### [0.0.24] - 2026-12-16
-
-- **CreativeStudio batch C, part 1: two new tools** in the CreativeStudio menu group and on Studio home. **Brand mockup** (`src/core/imaging/mockup.ts`) draws a business card, coffee mug, wall sign or T-shirt on one of four fixed background colours and places the customer's own logo on it with the existing logo compositor (`compositeLogo`, which adds a backing plate when the logo would be hard to read). Our code only, no AI, so the logo is always exact. **Design poster** (`src/core/imaging/poster.ts`) sets a headline, subtitle and details line in three layouts (centred band, text at the bottom, text on the left), three shapes (portrait, square, wide) and four colour moods over a background that is either made from a description by the image provider or taken from a picture in My Files. The words are set by our code, so they are spelled exactly as typed; text is shrunk to fit and a text that cannot fit is refused in words. When the background is made by the AI, it is also saved in My Files (`...-design-poster-background.png`), so the words can be changed later by choosing it as the background (no new AI picture).
-- **Bundled font.** `assets/fonts/Inter-Bold-subset.otf` and `Inter-Regular-subset.otf` (Inter, SIL Open Font License 1.1, subset to Latin letters, digits and common punctuation; licence text in `assets/fonts/Inter-LICENSE.txt`). The poster text uses the font file directly, so it looks the same on any server and no system font is needed.
-- **Credits.** Two new rows on the admin Credits page, Credit costs: Design poster 5 and Brand mockup 1 (placeholders until the bake-off prices are known). They also get "What we pay per use", the margin line and the "On" slide switch (`credit-costs.ts`, `manifest.ts` version 0.0.4, menu items "Design poster" and "Brand mockup"). Same rules as batch B: the balance is checked first, credits are taken only when the result is saved, and a failed or refused run costs nothing. A poster costs the same whether the background is made by the AI or taken from My Files (one price per tool).
-- Studio tool page: for Design poster the background picker is not pre-filled with the poster just made, so a second run does not put text on text (`tools/[tool]/page.tsx`, `studio-forms.tsx`).
-- No migration, no new environment variable, no new npm package.
-- Not verified: any real OpenAI or fal.ai background (only the mock provider was used); Safari and Firefox rendering; how the poster font looks on the Hostinger server (the font file is bundled, so it should match, but it is untested there); there is no content check yet on poster words or background descriptions (moderation comes with Logo designer in 0.0.25).
-- Not in this release: Logo designer (0.0.25, with terms of use, the trademark disclaimer and content moderation) and Headshots (0.0.26, with the consent, retention and no-training work), the final label review, Google and CAPTCHA setup.
-- Tests: 227 pass, including `src/core/imaging/batch-c.test.ts` (mockup and poster sizes, escaping, text shrinking, refusals) and the extended real-database test (charge, refusals, no charge on failure, the kept background, off switch); a browser run of 11 checks (menu, Credits rows, mockup, poster, refusals, My Files, off switch).
 <!-- changelog:end -->
 
 ## Known gaps

@@ -359,18 +359,18 @@ body {
     display: none;
   }
   /* A collapsed menu is icons only and opens while the pointer is over it or the keyboard is inside it. */
-  .shell[data-menu="collapsed"] .shell-aside:not(:hover):not(:has(:focus-visible)) {
+  .shell[data-menu="collapsed"] .shell-aside:is(:not(:hover), [data-hold]):not(:has(:focus-visible)) {
     width: var(--menu-w);
   }
-  .shell[data-menu="collapsed"] .shell-aside:not(:hover):not(:has(:focus-visible)) :is(.shell-label, .shell-sub) {
+  .shell[data-menu="collapsed"] .shell-aside:is(:not(:hover), [data-hold]):not(:has(:focus-visible)) :is(.shell-label, .shell-sub) {
     display: none;
   }
-  .shell[data-menu="collapsed"] .shell-aside:not(:hover):not(:has(:focus-visible)) .shell-row {
+  .shell[data-menu="collapsed"] .shell-aside:is(:not(:hover), [data-hold]):not(:has(:focus-visible)) .shell-row {
     justify-content: center;
     padding-inline: 0;
     gap: 0;
   }
-  .shell[data-menu="collapsed"] .shell-aside:not(:hover):not(:has(:focus-visible)) .shell-brand-link {
+  .shell[data-menu="collapsed"] .shell-aside:is(:not(:hover), [data-hold]):not(:has(:focus-visible)) .shell-brand-link {
     justify-content: center;
     padding-inline: 0;
   }

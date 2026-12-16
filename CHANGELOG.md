@@ -2,6 +2,13 @@
 
 All notable changes to WaallooW are listed here, newest first.
 
+## [0.0.29] - 2026-12-16
+
+- **Fix: the collapse button in the side menu looked dead** (`src/components/shell/shell.tsx`, `src/app/globals.css`, patch `patch_0_0_29_menu_toggle_hold.py`). A collapsed menu opens while the pointer is over it, and the button sits inside the menu, so after a click the menu stayed wide and only the page behind moved. Now, after the button collapses the menu, it stays collapsed until the pointer has left it once (`data-hold` on the side menu); the four collapsed-menu selectors in `globals.css` honour it.
+- No migration, no new package, no new environment variable.
+- Not verified: a browser check of the fix after a rebuild (tsc, eslint and the Tailwind compile are clean); the Customizer, dark mode and the Bordered skin on every page; Safari and Firefox; the mobile drawer.
+- Tests: typecheck and lint clean; no test covers the menu hover.
+
 ## [0.0.28] - 2026-12-16
 
 - **The shell now follows the measured reference look, with a Customizer.** The Vuexy demo (not licensed, so only measured, nothing copied) was used as a visual reference for sizes, colours, type and behaviour; every word on the new controls is an editable setting.

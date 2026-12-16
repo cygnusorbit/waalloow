@@ -134,6 +134,8 @@ export function Shell({ variant, brand, home, groups, labels, defaults, own: ini
   const [drawerPath, setDrawerPath] = useState<string | null>(null);
   const [own, setOwn] = useState<Partial<ShellPrefs>>(initialOwn);
   const [panelOpen, setPanelOpen] = useState(false);
+  // After the button collapses the menu, keep it collapsed until the pointer has left it once.
+  const [hold, setHold] = useState(false);
   const prefs = resolvePrefs(defaults, own);
   const deviceDark = useSyncExternalStore(subscribeDevice, deviceIsDark, () => false);
   const isDark = prefs.mode === "dark" || (prefs.mode === "system" && deviceDark);
@@ -175,6 +177,8 @@ export function Shell({ variant, brand, home, groups, labels, defaults, own: ini
       {drawerOpen ? <div aria-hidden="true" className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setDrawerPath(null)} /> : null}
 
       <aside
+        data-hold={hold ? "" : undefined}
+        onMouseLeave={() => setHold(false)}
         className={`shell-aside fixed inset-y-0 start-0 z-40 flex w-65 flex-col bg-sidebar text-sidebar-ink shadow-menu transition-[transform,visibility,width] duration-200 motion-reduce:transition-none ${
           drawerOpen ? "" : "shell-aside-closed"
         }`}
@@ -190,7 +194,10 @@ export function Shell({ variant, brand, home, groups, labels, defaults, own: ini
             type="button"
             aria-label={collapsed ? labels.expandMenu : labels.collapseMenu}
             aria-pressed={collapsed}
-            onClick={() => change({ menu: collapsed ? "expanded" : "collapsed" })}
+            onClick={() => {
+              change({ menu: collapsed ? "expanded" : "collapsed" });
+              setHold(!collapsed);
+            }}
             className={`shell-label hidden rounded-full p-0.5 text-sidebar-ink hover:bg-sidebar-hover lg:block ${FOCUS}`}
           >
             <Icon name={collapsed ? "circle" : "dot"} className="h-5 w-5" />
