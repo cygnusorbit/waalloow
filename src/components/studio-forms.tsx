@@ -3,7 +3,7 @@ import { useActionState } from "react";
 import { deleteAssetAction, runToolAction, uploadAction, type StudioState } from "@/modules/creativestudio/actions";
 import { buttonClass, inputClass } from "./auth-form-styles";
 import { ToggleSwitch } from "./toggle-switch";
-import { EXPAND_RATIOS, GENERATE_SIZE_LABELS, LOGO_LAYOUTS, LOGO_MAX, LOGO_PALETTES, LOGO_STYLES, MAX_PROMPT_CHARS, MOCKUP_COLORS, MOCKUP_TEMPLATES, POSTER_LAYOUTS, POSTER_MAX, POSTER_SCHEMES, POSTER_SHAPES, RESTYLES } from "@/core/imaging/studio-options";
+import { EXPAND_RATIOS, GENERATE_SIZE_LABELS, HEADSHOT_CLOTHING, HEADSHOT_LOOKS, LOGO_LAYOUTS, LOGO_MAX, LOGO_PALETTES, LOGO_STYLES, MAX_PROMPT_CHARS, MOCKUP_COLORS, MOCKUP_TEMPLATES, POSTER_LAYOUTS, POSTER_MAX, POSTER_SCHEMES, POSTER_SHAPES, RESTYLES } from "@/core/imaging/studio-options";
 
 type AssetOption = { id: string; name: string };
 
@@ -65,6 +65,33 @@ export function ToolForm({ tool, verb, assets, assetId, canEdit, needsPicture = 
               {POSTER_SCHEMES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
             </select>
           </label>
+        </>
+      ) : null}
+      {tool === "headshots" ? (
+        <>
+          <label className="block text-sm font-medium">
+            Your photo (PNG, JPG or WebP, up to 8 MB)
+            <input name="selfie" type="file" required accept="image/png,image/jpeg,image/webp" className="mt-1 block w-full text-sm" />
+          </label>
+          <label className="block text-sm font-medium">
+            Look
+            <select name="look" defaultValue="office" className={`${inputClass} mt-1`}>
+              {HEADSHOT_LOOKS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+            </select>
+          </label>
+          <label className="block text-sm font-medium">
+            Clothing
+            <select name="clothing" defaultValue="suit" className={`${inputClass} mt-1`}>
+              {HEADSHOT_CLOTHING.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+            </select>
+          </label>
+          {termsAccepted ? null : (
+            <div className="space-y-2 rounded-lg border border-neutral-200 p-3 text-sm">
+              <p>Your photo is sent to our image provider to make the headshot. We do not save the photo and we do not use it to train AI. The provider may keep it for a short time under its own terms. The finished headshot is saved in My Files until you delete it. <a href="/privacy" target="_blank" rel="noreferrer" className="underline">Privacy policy</a></p>
+              <ToggleSwitch name="agree" label="I have read the photo notice" />
+            </div>
+          )}
+          <ToggleSwitch name="own" label="This photo is of me, or I have the person's permission, and the person is 18 or older" />
         </>
       ) : null}
       {tool === "logo-designer" ? (

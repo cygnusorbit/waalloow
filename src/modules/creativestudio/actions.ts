@@ -46,11 +46,14 @@ export async function runToolAction(_p: StudioState, form: FormData): Promise<St
     const deps = buildDeps();
     const base = { tenantId: s.tenant.id, workspaceId: s.workspace.workspaceId, userId: s.session.user.id };
     let assetId = text(form, "assetId");
-    const f = await readFile(form, "file");
+    const picked = findTool(tool)!;
+    // Headshots: the selfie goes straight to the tool and is not added to My Files.
+    const selfie = picked.selfie ? await readFile(form, "selfie") : null;
+    const f = picked.selfie ? null : await readFile(form, "file");
     if (f) assetId = (await uploadAsset(deps, { ...base, fileName: f.fileName, data: f.data })).id;
     if (!assetId && findTool(tool)!.needsPicture) throw new StudioError("invalid_input", "Choose a picture first.");
-    const options = Object.fromEntries([...form.entries()].filter(([k, v]) => typeof v === "string" && !["tool", "assetId"].includes(k) && !k.startsWith("$ACTION")).map(([k, v]) => [k, String(v)]));
-    resultId = (await runTool(deps, { ...base, workspaceIds: s.workspaceIds, tool, assetId, options })).id;
+    const options = Object.fromEntries([...form.entries()].filter(([k, v]) => typeof v === "string" && !["tool", "assetId", "selfie"].includes(k) && !k.startsWith("$ACTION")).map(([k, v]) => [k, String(v)]));
+    resultId = (await runTool(deps, { ...base, workspaceIds: s.workspaceIds, tool, assetId, options, picture: selfie?.data })).id;
   } catch (e) {
     if (e instanceof StudioError) return { error: e.message };
     throw e;

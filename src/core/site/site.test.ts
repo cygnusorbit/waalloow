@@ -12,6 +12,7 @@ test("legal pages: starter wording names the site and contact; text is capped", 
     assert.ok(t.includes("Acme") && t.includes("hi@acme.test"), k);
   }
   assert.ok(starterText("privacy", { name: "", email: "" }).includes("this site"));
+  assert.ok(starterText("privacy", { name: "", email: "" }).includes("Headshots. A photo you upload"));
   assert.equal(validateLegalPageText("  a\r\nb  "), "a\nb");
   assert.throws(() => validateLegalPageText("x".repeat(30001)), LegalPageError);
 });

@@ -8,11 +8,12 @@ import type { ImageProvider } from "../../core/ai/image-provider.ts";
 import { csAssets } from "../../core/db/schema.ts";
 import { scoped } from "../../core/db/scoped.ts";
 import { cleanPrompt, editPrompt, enhance, finishAiResult, finishExpand, generateSize, planExpand, prepareForAi, restylePrompt } from "../../core/imaging/ai-tools.ts";
+import { finishHeadshot, headshotChoices, headshotPrompt } from "../../core/imaging/headshot.ts";
 import { logoChoices, logoIconPrompt, logoText, makeLogo } from "../../core/imaging/logo-designer.ts";
 import { makeMockup } from "../../core/imaging/mockup.ts";
 import { makePoster, posterShape, posterText } from "../../core/imaging/poster.ts";
 import { crop, ImageToolError, readImage, removeFlatBackground, upscale, vectorize } from "../../core/imaging/tools.ts";
-import { assertAllowed, hasAcceptedTerms, ModerationError, recordRefusal, recordTermsAccepted, REFUSED_MESSAGE } from "../../core/moderation/moderation.ts";
+import { assertAllowed, hasAcceptedTerms, hasHeadshotConsent, ModerationError, recordHeadshotConsent, recordRefusal, recordTermsAccepted, REFUSED_MESSAGE } from "../../core/moderation/moderation.ts";
 import { getCreditCost } from "../../core/payments/credit-costs.ts";
 import { getPricing, isActionOn } from "../../core/payments/pricing.ts";
 import { addCredits, getBalance, InsufficientCreditsError, spendCredits } from "../../core/payments/ledger.ts";
@@ -31,9 +32,10 @@ export class StudioError extends Error {
   }
 }
 
-export type ToolKey = "remove-background" | "upscale" | "crop" | "vectorize" | "generate-image" | "edit-photo" | "restyle" | "expand-image" | "enhance" | "design-poster" | "brand-mockup" | "logo-designer";
+export type ToolKey = "remove-background" | "upscale" | "crop" | "vectorize" | "generate-image" | "edit-photo" | "restyle" | "expand-image" | "enhance" | "design-poster" | "brand-mockup" | "logo-designer" | "headshots";
 /** creditAction is the key on the Credits page (Credit costs); Crop has none because it is free. `needsPicture` is false for Generate image; `optionalPicture` tools may start from a picture but do not need one; `ai` tools call the image provider (Design poster only when no picture is given). */
-export const TOOLS: readonly { key: ToolKey; label: string; blurb: string; creditAction: string | null; needsPicture: boolean; optionalPicture?: boolean; ai: boolean }[] = [
+export const TOOLS: readonly { key: ToolKey; label: string; blurb: string; creditAction: string | null; needsPicture: boolean; optionalPicture?: boolean; selfie?: boolean; ai: boolean }[] = [
+  { key: "headshots", label: "Headshots", blurb: "Upload a selfie and get a professional headshot. Your selfie is sent to our image provider to make the result and is never saved by us.", creditAction: "creativestudio.headshots", needsPicture: false, selfie: true, ai: true },
   { key: "generate-image", label: "Generate image", blurb: "Describe a picture and get it made. Saved in My Files.", creditAction: "creativestudio.generate-image", needsPicture: false, ai: true },
   { key: "design-poster", label: "Design poster", blurb: "Type your words, pick a layout and a colour mood. The background is made for you from a description, or use a picture from My Files. The text is set by our code, so it is spelled exactly as you typed.", creditAction: "creativestudio.design-poster", needsPicture: false, optionalPicture: true, ai: true },
   { key: "logo-designer", label: "Logo designer", blurb: "Type your brand name, pick a style and colours, and get a logo as a transparent PNG and a clean SVG. The icon is drawn by AI; our code sets your name in real letters, so it is spelled exactly as you typed.", creditAction: "creativestudio.logo-designer", needsPicture: false, ai: true },
@@ -183,6 +185,12 @@ const runOne = async (deps: Deps, tenantId: string, tool: ToolKey, data: Buffer 
       const logo = await makeLogo(icon, { text, layout: layout.key, palette: palette.key });
       return { data: logo.data, width: logo.width, height: logo.height, mime: logo.mime, extras: [{ suffix: "", ...logo.svg }] };
     }
+    case "headshots": {
+      const { look, clothing } = headshotChoices({ look: options.look, clothing: options.clothing });
+      const src = await prepareForAi(data!);
+      const out = await aiCall(deps, tenantId, tool, "editImage", (p) => p.editImage!({ prompt: headshotPrompt(look, clothing), image: src.data, width: src.width, height: src.height }));
+      return finishHeadshot(out);
+    }
     case "generate-image": {
       const prompt = cleanPrompt(options.prompt ?? "");
       const { width, height } = generateSize(options.size ?? "square");
@@ -214,7 +222,7 @@ const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(
  * Nothing is charged unless the tool succeeds: the balance is checked first, the tool runs, then the credits are taken,
  * and they are given back if saving the result fails.
  */
-export const runTool = async (deps: Deps, args: { tenantId: string; workspaceId: string; workspaceIds: string[]; userId: string; tool: string; assetId: string; options: Record<string, string> }): Promise<Asset> => {
+export const runTool = async (deps: Deps, args: { tenantId: string; workspaceId: string; workspaceIds: string[]; userId: string; tool: string; assetId: string; options: Record<string, string>; picture?: Buffer }): Promise<Asset> => {
   const tool = findTool(args.tool);
   if (!tool) throw new StudioError("invalid_input", "Unknown tool.");
   if (tool.creditAction && !(await isActionOn(deps.db, args.tenantId, deps.secretsKey, tool.creditAction))) throw new StudioError("limit", `${tool.label} is switched off for now.`);
@@ -231,13 +239,22 @@ export const runTool = async (deps: Deps, args: { tenantId: string; workspaceId:
     if (args.options.agree !== "on") throw new StudioError("invalid_input", "Please read the generated content terms and turn on the switch to accept them first.");
     await recordTermsAccepted(deps.db, args.tenantId, args.userId);
   }
+  if (tool.selfie) {
+    // A selfie comes in with the request and is never saved: it is used for this one run and dropped.
+    if (!args.picture) throw new StudioError("invalid_input", "Choose a photo first.");
+    if (args.options.own !== "on") throw new StudioError("invalid_input", "Please confirm the photo is of you, or that you have the person's permission, and that the person is 18 or older.");
+    if (!(await hasHeadshotConsent(deps.db, args.tenantId, args.userId))) {
+      if (args.options.agree !== "on") throw new StudioError("invalid_input", "Please read the photo notice and turn on the switch to accept it first.");
+      await recordHeadshotConsent(deps.db, args.tenantId, args.userId);
+    }
+  }
   const source = tool.needsPicture || (tool.optionalPicture && args.assetId) ? await readAssetFile(deps, args.tenantId, [args.workspaceId], args.assetId) : null;
   const cost = tool.creditAction ? await getCreditCost(deps.db, args.tenantId, deps.secretsKey, tool.creditAction) : 0;
   if (cost > 0) {
     const have = await getBalance(deps.db, args.tenantId, args.userId);
     if (have < cost) throw new StudioError("limit", `${tool.label} costs ${cost} credits and you have ${have}.`);
   }
-  const result = await fromToolError(() => runOne(deps, args.tenantId, tool.key, source?.data ?? null, args.options)).catch(async (e) => {
+  const result = await fromToolError(() => runOne(deps, args.tenantId, tool.key, source?.data ?? args.picture ?? null, args.options)).catch(async (e) => {
     if (e instanceof ServiceRefusal) await recordRefusal(deps.db, args.tenantId, args.userId, { tool: tool.key, reason: "image-service" });
     throw e;
   });
@@ -250,7 +267,7 @@ export const runTool = async (deps: Deps, args: { tenantId: string; workspaceId:
       throw e;
     }
   }
-  const base = source ? source.asset.name.replace(/\.[A-Za-z0-9]+$/, "") : slug(args.options.prompt ?? args.options.headline ?? args.options.brandName ?? "");
+  const base = tool.selfie ? "headshot" : source ? source.asset.name.replace(/\.[A-Za-z0-9]+$/, "") : slug(args.options.prompt ?? args.options.headline ?? args.options.brandName ?? "");
   const extras: Asset[] = [];
   try {
     const mine = { tenantId: args.tenantId, workspaceId: args.workspaceId, userId: args.userId, kind: "generated" as const, tool: tool.key };

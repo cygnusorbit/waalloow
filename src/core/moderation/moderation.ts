@@ -123,3 +123,11 @@ export const hasAcceptedTerms = async (db: Db, tenantId: string, userId: string)
   return rows.length > 0;
 };
 export const recordTermsAccepted = (db: Db, tenantId: string, userId: string) => writeAudit(db, tenantId, { actorId: userId, action: TERMS_ACTION, target: "generated-content-terms" });
+
+/** Headshots: a person accepts the photo notice once (what is sent, what is kept, no training). Also audit-log based, per person. */
+export const HEADSHOT_CONSENT_ACTION = "creativestudio.headshots-consent";
+export const hasHeadshotConsent = async (db: Db, tenantId: string, userId: string): Promise<boolean> => {
+  const rows = await scoped(db, { tenantId }).select(auditLog, and(eq(auditLog.action, HEADSHOT_CONSENT_ACTION), eq(auditLog.actorId, userId))).limit(1);
+  return rows.length > 0;
+};
+export const recordHeadshotConsent = (db: Db, tenantId: string, userId: string) => writeAudit(db, tenantId, { actorId: userId, action: HEADSHOT_CONSENT_ACTION, target: "headshots-photo-notice" });

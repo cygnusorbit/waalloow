@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ToolForm } from "@/components/studio-forms";
 import { getCreditCosts } from "@/core/payments/credit-costs";
 import { getPricing } from "@/core/payments/pricing";
-import { hasAcceptedTerms } from "@/core/moderation/moderation";
+import { hasAcceptedTerms, hasHeadshotConsent } from "@/core/moderation/moderation";
 import { getBalance } from "@/core/payments/ledger";
 import { buildDeps } from "@/modules/creativestudio/deps";
 import { requireStudio } from "@/modules/creativestudio/guard";
@@ -30,7 +30,7 @@ export default async function ToolPage({ params, searchParams }: { params: Promi
   const balance = await getBalance(s.db, s.tenant.id, s.session.user.id);
   const cost = tool.creditAction ? costs[tool.creditAction] : 0;
   const verb = tool.label;
-  const termsAccepted = tool.key === "logo-designer" ? await hasAcceptedTerms(s.db, s.tenant.id, s.session.user.id) : true;
+  const termsAccepted = tool.key === "logo-designer" ? await hasAcceptedTerms(s.db, s.tenant.id, s.session.user.id) : tool.key === "headshots" ? await hasHeadshotConsent(s.db, s.tenant.id, s.session.user.id) : true;
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">{tool.label}</h1>

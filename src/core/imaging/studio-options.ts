@@ -74,3 +74,19 @@ export const LOGO_LAYOUTS = [
   { key: "name", label: "Name only" },
 ] as const;
 export type LogoLayout = (typeof LOGO_LAYOUTS)[number]["key"];
+
+/* ---------- Headshots (batch C part 3) ---------- */
+export const HEADSHOT_LOOKS = [
+  { key: "office", label: "Office grey", words: "a soft neutral grey office background, gently blurred" },
+  { key: "studio", label: "Studio white", words: "a clean bright white studio background with soft even light" },
+  { key: "outdoor", label: "Outdoor blur", words: "a softly blurred outdoor background with natural daylight" },
+  { key: "dark", label: "Dark studio", words: "a dark charcoal studio background with soft side light" },
+] as const;
+export type HeadshotLook = (typeof HEADSHOT_LOOKS)[number]["key"];
+export const HEADSHOT_CLOTHING = [
+  { key: "suit", label: "Business suit", words: "wearing a smart business suit" },
+  { key: "casual", label: "Smart casual", words: "wearing smart casual clothes" },
+  { key: "keep", label: "Keep my clothes", words: "keeping the clothes exactly as they are" },
+] as const;
+export type HeadshotClothing = (typeof HEADSHOT_CLOTHING)[number]["key"];
+export const HEADSHOT_SIZE = { width: 1200, height: 1500 } as const;

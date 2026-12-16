@@ -9,7 +9,7 @@ import * as s from "../../core/db/schema.ts";
 import { exportUserData, deleteAccount } from "../../core/account/account.ts";
 import { mockProvider } from "../../core/ai/mock-provider.ts";
 import { AiVendorError } from "../../core/ai/vendor-http.ts";
-import { hasAcceptedTerms, listRefusals, saveBlockedWords } from "../../core/moderation/moderation.ts";
+import { hasAcceptedTerms, hasHeadshotConsent, listRefusals, saveBlockedWords } from "../../core/moderation/moderation.ts";
 import { saveAiSettings } from "../../core/ai/usage.ts";
 import { saveCreditCosts } from "../../core/payments/credit-costs.ts";
 import { savePricing } from "../../core/payments/pricing.ts";
@@ -82,7 +82,7 @@ test("creativestudio: upload, list, run tools, charge, refuse and isolate", { sk
     assert.equal(await getBalance(db, t, alice.id), 17, "default Upscale cost is 3");
 
     // The Master's saved cost is what is charged
-    await saveCreditCosts(db, t, { "backscreen.loop": 5, "creativestudio.remove-background": 4, "creativestudio.upscale": 3, "creativestudio.vectorize": 2, "creativestudio.generate-image": 4, "creativestudio.edit-photo": 4, "creativestudio.restyle": 4, "creativestudio.expand-image": 4, "creativestudio.enhance": 1, "creativestudio.design-poster": 5, "creativestudio.brand-mockup": 1, "creativestudio.logo-designer": 6 }, KEY);
+    await saveCreditCosts(db, t, { "backscreen.loop": 5, "creativestudio.remove-background": 4, "creativestudio.upscale": 3, "creativestudio.vectorize": 2, "creativestudio.generate-image": 4, "creativestudio.edit-photo": 4, "creativestudio.restyle": 4, "creativestudio.expand-image": 4, "creativestudio.enhance": 1, "creativestudio.design-poster": 5, "creativestudio.brand-mockup": 1, "creativestudio.logo-designer": 6, "creativestudio.headshots": 8 }, KEY);
     const cut = await runTool(deps, { tenantId: t, workspaceId: alice.workspaceId, workspaceIds: [alice.workspaceId], userId: alice.id, tool: "remove-background", assetId: up.id, options: {} });
     assert.equal(cut.mime, "image/png");
     assert.equal(await getBalance(db, t, alice.id), 13);
@@ -217,9 +217,31 @@ test("creativestudio: upload, list, run tools, charge, refuse and isolate", { sk
     await assert.rejects(() => runTool(deps, { ...base, tool: "logo-designer", assetId: "", options: logoOpts }), /switched off/);
     await savePricing(db, t, { vendorCosts: {}, targetMarginPct: 50, off: [] }, KEY);
 
+    // Batch C part 3: Headshots (selfie never saved, consent once, own-photo confirmation every run)
+    const selfie = await sharp({ create: { width: 640, height: 800, channels: 3, background: "#c49a7a" } }).png().toBuffer();
+    const hs = { look: "studio", clothing: "suit" };
+    await addCredits(db, { tenantId: t, userId: alice.id, amount: 30, reason: "test", idempotencyKey: `g-${randomUUID()}` });
+    const h0 = await getBalance(db, t, alice.id);
+    const filesBeforeHs = (await db.select().from(s.csAssets).where(eq(s.csAssets.tenantId, t))).length;
+    await assert.rejects(() => runTool(deps, { ...base, tool: "headshots", assetId: "", options: { ...hs, own: "on", agree: "on" } }), /Choose a photo first/);
+    await assert.rejects(() => runTool(deps, { ...base, tool: "headshots", assetId: "", picture: selfie, options: { ...hs, agree: "on" } }), /18 or older/);
+    await assert.rejects(() => runTool(deps, { ...base, tool: "headshots", assetId: "", picture: selfie, options: { ...hs, own: "on" } }), /photo notice/);
+    assert.equal(await hasHeadshotConsent(db, t, alice.id), false, "a refused run does not record consent");
+    assert.equal(await getBalance(db, t, alice.id), h0, "refused runs cost nothing");
+    const shot = await runTool(deps, { ...base, tool: "headshots", assetId: "", picture: selfie, options: { ...hs, own: "on", agree: "on" } });
+    assert.deepEqual([shot.width, shot.height, shot.parentId], [1200, 1500, null]);
+    assert.equal(await getBalance(db, t, alice.id), h0 - 8, "Headshots costs 8");
+    assert.equal((await db.select().from(s.csAssets).where(eq(s.csAssets.tenantId, t))).length, filesBeforeHs + 1, "only the result is saved, the selfie never");
+    await runTool(deps, { ...base, tool: "headshots", assetId: "", picture: selfie, options: { ...hs, own: "on" } });
+    assert.equal(await getBalance(db, t, alice.id), h0 - 16, "consent is asked once, the own-photo confirmation every run");
+    await assert.rejects(() => runTool({ ...deps, provider: { ...mockProvider, key: "failing3", editImage: async () => { throw new Error("boom"); } } }, { ...base, tool: "headshots", assetId: "", picture: selfie, options: { ...hs, own: "on" } }), /boom/);
+    assert.equal(await getBalance(db, t, alice.id), h0 - 16, "no charge when the AI fails");
+    await assert.rejects(() => runTool(deps, { ...base, tool: "headshots", assetId: "", picture: Buffer.from("not a picture"), options: { ...hs, own: "on" } }), StudioError);
+    assert.equal(await getBalance(db, t, alice.id), h0 - 16, "a file that is not a picture costs nothing");
+
     // Filters
     assert.equal((await listAssets(db, t, alice.workspaceId, "uploads")).length, 1);
-    assert.equal((await listAssets(db, t, alice.workspaceId, "generated")).length, 19);
+    assert.equal((await listAssets(db, t, alice.workspaceId, "generated")).length, 21);
 
     // Isolation: another workspace and another tenant cannot see or use these files
     await assert.rejects(() => getAsset(db, t, [bob.workspaceId], up.id), StudioError);
@@ -234,7 +256,7 @@ test("creativestudio: upload, list, run tools, charge, refuse and isolate", { sk
     assert.equal((await getAsset(db, t, [alice.workspaceId], cropped.id)).parentId, null, "a result stays when its source is deleted");
 
     // Download my data lists the files; deleting the account removes rows and files
-    assert.equal((await exportUserData(db, t, alice.id)).creativeStudioFiles.length, 19);
+    assert.equal((await exportUserData(db, t, alice.id)).creativeStudioFiles.length, 21);
     await deleteAccount(db, storage, t, alice.id);
     assert.equal((await db.select().from(s.csAssets).where(eq(s.csAssets.tenantId, t))).length, 0);
     assert.equal(await storage.exists(t, `cs/${cropped.id}/file`), false);
