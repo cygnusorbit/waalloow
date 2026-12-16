@@ -10,9 +10,17 @@ export type BackdropRequest = {
   height: number;
 };
 
+/** CreativeStudio calls. A provider may offer only some of them; the tool says so when the active provider lacks one. */
+export type GenerateRequest = { prompt: string; width: number; height: number };
+export type EditRequest = { prompt: string; image: Buffer; width: number; height: number };
+
 export type ImageProvider = {
   key: string;
   generateBackdrop(req: BackdropRequest): Promise<Buffer>;
+  /** Makes a picture from a text prompt. */
+  generateImage?(req: GenerateRequest): Promise<Buffer>;
+  /** Changes a picture following a text instruction. `image` is a PNG or JPEG. */
+  editImage?(req: EditRequest): Promise<Buffer>;
 };
 
 const registry = new Map<string, ImageProvider>();

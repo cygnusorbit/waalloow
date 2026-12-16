@@ -70,18 +70,27 @@ export const createFalClient = (opts: FalClientOptions) => {
   };
 };
 
-export type FalProviderOptions = FalClientOptions & { endpoint?: string };
+export type FalProviderOptions = FalClientOptions & { endpoint?: string; editEndpoint?: string };
 
-/** fal.ai image generation (FLUX by default). The picture is asked for at 16:9, then cropped to the size the module wants. */
+const falShape = (width: number, height: number) => (width > height * 1.15 ? "landscape_16_9" : height > width * 1.15 ? "portrait_16_9" : "square_hd");
+
+/** fal.ai images (FLUX by default; edits use FLUX Kontext). The picture is asked for at a supported shape, then cropped to the size the caller wants. */
 export const createFalProvider = (opts: FalProviderOptions): ImageProvider => {
   const client = createFalClient(opts);
+  const finish = async (result: FalResult, width: number, height: number) => {
+    const url = firstFileUrl(result);
+    if (!url) throw new AiVendorError("fal did not return an image.");
+    return sharp(await client.download(url)).resize(width, height, { fit: "cover" }).png().toBuffer();
+  };
+  const generate = async (prompt: string, width: number, height: number) =>
+    finish(await client.run(opts.endpoint ?? "fal-ai/flux-pro/v1.1", { prompt, image_size: falShape(width, height), num_images: 1, output_format: "png" }), width, height);
   return {
     key: "fal",
-    async generateBackdrop(req) {
-      const result = await client.run(opts.endpoint ?? "fal-ai/flux-pro/v1.1", { prompt: buildPrompt(req), image_size: "landscape_16_9", num_images: 1, output_format: "png" });
-      const url = firstFileUrl(result);
-      if (!url) throw new AiVendorError("fal did not return an image.");
-      return sharp(await client.download(url)).resize(req.width, req.height, { fit: "cover" }).png().toBuffer();
+    generateBackdrop: (req) => generate(buildPrompt(req), req.width, req.height),
+    generateImage: ({ prompt, width, height }) => generate(prompt, width, height),
+    async editImage({ prompt, image, width, height }) {
+      const uri = `data:image/png;base64,${image.toString("base64")}`;
+      return finish(await client.run(opts.editEndpoint ?? "fal-ai/flux-pro/kontext", { prompt, image_url: uri, output_format: "png" }), width, height);
     },
   };
 };
@@ -90,6 +99,6 @@ export const createFalProvider = (opts: FalProviderOptions): ImageProvider => {
 export const registerFalProviderFromEnv = (env: Record<string, string | undefined> = process.env): boolean => {
   const apiKey = env.FAL_KEY?.trim();
   if (!apiKey || apiKey === "#") return false;
-  registerImageProvider(createFalProvider({ apiKey, endpoint: env.FAL_IMAGE_ENDPOINT?.trim() || undefined }));
+  registerImageProvider(createFalProvider({ apiKey, endpoint: env.FAL_IMAGE_ENDPOINT?.trim() || undefined, editEndpoint: env.FAL_EDIT_ENDPOINT?.trim() || undefined }));
   return true;
 };

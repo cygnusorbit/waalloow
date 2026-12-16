@@ -30,4 +30,15 @@ export const mockProvider: ImageProvider = {
   },
 };
 
+const hue = (text: string) => [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+
+/** Placeholder results so every CreativeStudio tool runs without an AI key. A generated picture is a soft colour field; an edit tints the picture it was given. */
+mockProvider.generateImage = async ({ prompt, width, height }) => {
+  const h = hue(prompt);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},70%,60%)"/><stop offset="1" stop-color="hsl(${(h + 60) % 360},70%,35%)"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>`;
+  return sharp(Buffer.from(svg)).png().toBuffer();
+};
+mockProvider.editImage = async ({ prompt, image, width, height }) =>
+  sharp(image).rotate().resize(width, height, { fit: "cover" }).modulate({ hue: hue(prompt), saturation: 1.2 }).png().toBuffer();
+
 registerImageProvider(mockProvider);

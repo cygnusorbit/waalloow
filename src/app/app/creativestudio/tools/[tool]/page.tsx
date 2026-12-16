@@ -32,11 +32,11 @@ export default async function ToolPage({ params, searchParams }: { params: Promi
           <p className="text-sm text-neutral-600">{result.name}{result.width && result.height ? `, ${result.width} x ${result.height} pixels` : ""}. Saved in My Files.</p>
           <div className="flex flex-wrap items-center gap-4 text-sm">
             <a className="underline" href={`/app/creativestudio/file/${result.id}?download=1`}>Download</a>
-            {result.mime !== "image/svg+xml" ? TOOLS.filter((t) => t.key !== tool.key).map((t) => <Link key={t.key} className="underline" href={`/app/creativestudio/tools/${t.key}?asset=${result.id}`}>Next: {t.label}</Link>) : null}
+            {result.mime !== "image/svg+xml" ? TOOLS.filter((t) => t.key !== tool.key && t.needsPicture).map((t) => <Link key={t.key} className="underline" href={`/app/creativestudio/tools/${t.key}?asset=${result.id}`}>Next: {t.label}</Link>) : null}
           </div>
         </section>
       ) : null}
-      <ToolForm tool={tool.key} verb={verb} assets={assets.map((a) => ({ id: a.id, name: a.name }))} assetId={q.asset ?? result?.id} canEdit={s.canEdit} />
+      <ToolForm tool={tool.key} verb={verb} assets={assets.map((a) => ({ id: a.id, name: a.name }))} assetId={q.asset ?? result?.id} canEdit={s.canEdit} needsPicture={tool.needsPicture} />
     </div>
   );
 }

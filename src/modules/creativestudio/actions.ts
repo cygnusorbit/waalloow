@@ -48,7 +48,7 @@ export async function runToolAction(_p: StudioState, form: FormData): Promise<St
     let assetId = text(form, "assetId");
     const f = await readFile(form, "file");
     if (f) assetId = (await uploadAsset(deps, { ...base, fileName: f.fileName, data: f.data })).id;
-    if (!assetId) throw new StudioError("invalid_input", "Choose a picture first.");
+    if (!assetId && findTool(tool)!.needsPicture) throw new StudioError("invalid_input", "Choose a picture first.");
     const options = Object.fromEntries([...form.entries()].filter(([k, v]) => typeof v === "string" && !["tool", "assetId"].includes(k) && !k.startsWith("$ACTION")).map(([k, v]) => [k, String(v)]));
     resultId = (await runTool(deps, { ...base, workspaceIds: s.workspaceIds, tool, assetId, options })).id;
   } catch (e) {

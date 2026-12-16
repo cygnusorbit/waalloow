@@ -2,27 +2,68 @@
 import { useActionState } from "react";
 import { deleteAssetAction, runToolAction, uploadAction, type StudioState } from "@/modules/creativestudio/actions";
 import { buttonClass, inputClass } from "./auth-form-styles";
+import { EXPAND_RATIOS, GENERATE_SIZE_LABELS, MAX_PROMPT_CHARS, RESTYLES } from "@/core/imaging/studio-options";
 
 type AssetOption = { id: string; name: string };
 
 const Msg = ({ state }: { state: StudioState }) => (state?.error ? <p role="alert" className="text-sm text-red-600">{state.error}</p> : state?.uploaded ? <p role="status" className="text-sm text-green-700">{state.uploaded}</p> : null);
 
-export function ToolForm({ tool, verb, assets, assetId, canEdit }: { tool: string; verb: string; assets: AssetOption[]; assetId?: string; canEdit: boolean }) {
+export function ToolForm({ tool, verb, assets, assetId, canEdit, needsPicture = true }: { tool: string; verb: string; assets: AssetOption[]; assetId?: string; canEdit: boolean; needsPicture?: boolean }) {
   const [state, run, pending] = useActionState<StudioState, FormData>(runToolAction, undefined);
   return (
     <form action={run} className="max-w-xl space-y-4">
       <input type="hidden" name="tool" value={tool} />
-      <label className="block text-sm font-medium">
-        Picture from My Files
-        <select name="assetId" defaultValue={assetId ?? ""} className={`${inputClass} mt-1`}>
-          <option value="">None chosen</option>
-          {assets.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-        </select>
-      </label>
-      <label className="block text-sm font-medium">
-        Or upload a picture (PNG, JPG or WebP, up to 8 MB)
-        <input name="file" type="file" accept="image/png,image/jpeg,image/webp" className="mt-1 block w-full text-sm" />
-      </label>
+      {needsPicture ? (
+        <>
+          <label className="block text-sm font-medium">
+            Picture from My Files
+            <select name="assetId" defaultValue={assetId ?? ""} className={`${inputClass} mt-1`}>
+              <option value="">None chosen</option>
+              {assets.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+          </label>
+          <label className="block text-sm font-medium">
+            Or upload a picture (PNG, JPG or WebP, up to 8 MB)
+            <input name="file" type="file" accept="image/png,image/jpeg,image/webp" className="mt-1 block w-full text-sm" />
+          </label>
+        </>
+      ) : null}
+      {tool === "generate-image" ? (
+        <>
+          <label className="block text-sm font-medium">
+            What should the picture show?
+            <textarea name="prompt" required rows={3} maxLength={MAX_PROMPT_CHARS} className={`${inputClass} mt-1`} />
+          </label>
+          <label className="block text-sm font-medium">
+            Shape
+            <select name="size" defaultValue="square" className={`${inputClass} mt-1`}>
+              {Object.entries(GENERATE_SIZE_LABELS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+            </select>
+          </label>
+        </>
+      ) : null}
+      {tool === "edit-photo" ? (
+        <label className="block text-sm font-medium">
+          What should change?
+          <textarea name="instruction" required rows={3} maxLength={MAX_PROMPT_CHARS} className={`${inputClass} mt-1`} />
+        </label>
+      ) : null}
+      {tool === "restyle" ? (
+        <label className="block text-sm font-medium">
+          Style
+          <select name="style" defaultValue={RESTYLES[0].key} className={`${inputClass} mt-1`}>
+            {RESTYLES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+          </select>
+        </label>
+      ) : null}
+      {tool === "expand-image" ? (
+        <label className="block text-sm font-medium">
+          New shape
+          <select name="ratio" defaultValue="16:9" className={`${inputClass} mt-1`}>
+            {Object.keys(EXPAND_RATIOS).map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+        </label>
+      ) : null}
       {tool === "upscale" ? (
         <label className="block text-sm font-medium">
           Size

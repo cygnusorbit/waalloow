@@ -7,6 +7,8 @@ import { createPool } from "mysql2/promise";
 import sharp from "sharp";
 import * as s from "../../core/db/schema.ts";
 import { exportUserData, deleteAccount } from "../../core/account/account.ts";
+import { mockProvider } from "../../core/ai/mock-provider.ts";
+import { saveAiSettings } from "../../core/ai/usage.ts";
 import { saveCreditCosts } from "../../core/payments/credit-costs.ts";
 import { addCredits, getBalance } from "../../core/payments/ledger.ts";
 import { createLocalStorage, type TenantStorage } from "../../core/storage/local.ts";
@@ -29,7 +31,7 @@ const setup = async () => {
   const pool = createPool({ uri: url as string, timezone: "Z", connectionLimit: 4 });
   const db = drizzle(pool, { schema: s, mode: "default" });
   const storage: TenantStorage = createLocalStorage(await mkdtemp(path.join(tmpdir(), "cs-")));
-  const deps: Deps = { db, storage, secretsKey: KEY };
+  const deps: Deps = { db, storage, secretsKey: KEY, provider: mockProvider };
   const tenant = async () => {
     const id = randomUUID();
     await db.insert(s.tenants).values({ id, type: "direct", name: "T" });
@@ -77,7 +79,7 @@ test("creativestudio: upload, list, run tools, charge, refuse and isolate", { sk
     assert.equal(await getBalance(db, t, alice.id), 17, "default Upscale cost is 3");
 
     // The Master's saved cost is what is charged
-    await saveCreditCosts(db, t, { "backscreen.loop": 5, "creativestudio.remove-background": 4, "creativestudio.upscale": 3, "creativestudio.vectorize": 2 }, KEY);
+    await saveCreditCosts(db, t, { "backscreen.loop": 5, "creativestudio.remove-background": 4, "creativestudio.upscale": 3, "creativestudio.vectorize": 2, "creativestudio.generate-image": 4, "creativestudio.edit-photo": 4, "creativestudio.restyle": 4, "creativestudio.expand-image": 4, "creativestudio.enhance": 1 }, KEY);
     const cut = await runTool(deps, { tenantId: t, workspaceId: alice.workspaceId, workspaceIds: [alice.workspaceId], userId: alice.id, tool: "remove-background", assetId: up.id, options: {} });
     assert.equal(cut.mime, "image/png");
     assert.equal(await getBalance(db, t, alice.id), 13);
@@ -96,9 +98,46 @@ test("creativestudio: upload, list, run tools, charge, refuse and isolate", { sk
     await assert.rejects(() => runTool(deps, { tenantId: t, workspaceId: alice.workspaceId, workspaceIds: [alice.workspaceId], userId: alice.id, tool: "sparkle", assetId: up.id, options: {} }), /Unknown tool/);
     assert.equal(await getBalance(db, t, alice.id), 11);
 
+    // Batch B: AI tools on the mock provider. Balance is 11 here.
+    const base = { tenantId: t, workspaceId: alice.workspaceId, workspaceIds: [alice.workspaceId], userId: alice.id };
+    const gen = await runTool(deps, { ...base, tool: "generate-image", assetId: "", options: { prompt: "a quiet blue living room", size: "wide" } });
+    assert.deepEqual([gen.width, gen.height], [1344, 768]);
+    assert.equal(gen.parentId, null, "a generated picture has no source");
+    assert.equal(await getBalance(db, t, alice.id), 7, "Generate image costs 4");
+    await assert.rejects(() => runTool(deps, { ...base, tool: "generate-image", assetId: "", options: { prompt: "   ", size: "wide" } }), /Describe what you want/);
+    assert.equal(await getBalance(db, t, alice.id), 7, "an empty prompt costs nothing");
+
+    await addCredits(db, { tenantId: t, userId: alice.id, amount: 13, reason: "test", idempotencyKey: `g-${randomUUID()}` });
+    const edited = await runTool(deps, { ...base, tool: "edit-photo", assetId: up.id, options: { instruction: "make the wall green" } });
+    assert.equal(edited.parentId, up.id);
+    const styled = await runTool(deps, { ...base, tool: "restyle", assetId: up.id, options: { style: "watercolor" } });
+    assert.equal(styled.mime, "image/png");
+    await assert.rejects(() => runTool(deps, { ...base, tool: "restyle", assetId: up.id, options: { style: "nope" } }), /Choose one of the styles/);
+    const wide = await runTool(deps, { ...base, tool: "expand-image", assetId: up.id, options: { ratio: "16:9" } });
+    assert.ok(Math.abs(wide.width! / wide.height! - 16 / 9) < 0.02, "the canvas has the new shape");
+    await assert.rejects(() => runTool(deps, { ...base, tool: "expand-image", assetId: wide.id, options: { ratio: "16:9" } }), /already has that shape/);
+    const better = await runTool(deps, { ...base, tool: "enhance", assetId: up.id, options: {} });
+    assert.deepEqual([better.width, better.height], [120, 80]);
+    assert.equal(await getBalance(db, t, alice.id), 7, "three AI tools at 4 and Enhance at 1");
+
+    // A provider failure costs nothing; a provider that cannot do the job is refused in plain words
+    const failing = { ...mockProvider, key: "failing", editImage: async () => { throw new Error("boom"); } };
+    const beforeFail = await getBalance(db, t, alice.id);
+    await assert.rejects(() => runTool({ ...deps, provider: failing }, { ...base, tool: "restyle", assetId: up.id, options: { style: "pencil" } }), /boom/);
+    assert.equal(await getBalance(db, t, alice.id), beforeFail, "no charge when the provider fails");
+    const noEdit = { key: "noedit", generateBackdrop: mockProvider.generateBackdrop };
+    await assert.rejects(() => runTool({ ...deps, provider: noEdit }, { ...base, tool: "edit-photo", assetId: up.id, options: { instruction: "x" } }), /cannot do this yet/);
+    assert.equal(await getBalance(db, t, alice.id), beforeFail);
+
+    // The monthly AI budget stops the call and nothing is charged
+    await saveAiSettings(db, t, { provider: "", costs: { image: 100, loop: 0, assistant: 0 }, monthlyBudget: 50 }, KEY);
+    await assert.rejects(() => runTool(deps, { ...base, tool: "generate-image", assetId: "", options: { prompt: "tree", size: "square" } }), /paused/);
+    assert.equal(await getBalance(db, t, alice.id), beforeFail);
+    await saveAiSettings(db, t, { provider: "", costs: { image: 0, loop: 0, assistant: 0 }, monthlyBudget: 0 }, KEY);
+
     // Filters
     assert.equal((await listAssets(db, t, alice.workspaceId, "uploads")).length, 1);
-    assert.equal((await listAssets(db, t, alice.workspaceId, "generated")).length, 4);
+    assert.equal((await listAssets(db, t, alice.workspaceId, "generated")).length, 9);
 
     // Isolation: another workspace and another tenant cannot see or use these files
     await assert.rejects(() => getAsset(db, t, [bob.workspaceId], up.id), StudioError);
@@ -113,7 +152,7 @@ test("creativestudio: upload, list, run tools, charge, refuse and isolate", { sk
     assert.equal((await getAsset(db, t, [alice.workspaceId], cropped.id)).parentId, null, "a result stays when its source is deleted");
 
     // Download my data lists the files; deleting the account removes rows and files
-    assert.equal((await exportUserData(db, t, alice.id)).creativeStudioFiles.length, 4);
+    assert.equal((await exportUserData(db, t, alice.id)).creativeStudioFiles.length, 9);
     await deleteAccount(db, storage, t, alice.id);
     assert.equal((await db.select().from(s.csAssets).where(eq(s.csAssets.tenantId, t))).length, 0);
     assert.equal(await storage.exists(t, `cs/${cropped.id}/file`), false);

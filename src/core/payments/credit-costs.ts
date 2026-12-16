@@ -16,6 +16,11 @@ export const CREDIT_ACTIONS: readonly CreditAction[] = [
   { key: "creativestudio.remove-background", module: "CreativeStudio", label: "Remove background", defaultCost: 2 },
   { key: "creativestudio.upscale", module: "CreativeStudio", label: "Upscale", defaultCost: 3 },
   { key: "creativestudio.vectorize", module: "CreativeStudio", label: "Vectorize", defaultCost: 2 },
+  { key: "creativestudio.generate-image", module: "CreativeStudio", label: "Generate image", defaultCost: 4 },
+  { key: "creativestudio.edit-photo", module: "CreativeStudio", label: "Edit photo", defaultCost: 4 },
+  { key: "creativestudio.restyle", module: "CreativeStudio", label: "Restyle", defaultCost: 4 },
+  { key: "creativestudio.expand-image", module: "CreativeStudio", label: "Expand image", defaultCost: 4 },
+  { key: "creativestudio.enhance", module: "CreativeStudio", label: "Enhance", defaultCost: 1 },
 ];
 
 const NAMESPACE = "credit_costs";
