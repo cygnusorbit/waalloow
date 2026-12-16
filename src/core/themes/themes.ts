@@ -37,6 +37,24 @@ const darken = (hex: string, by: number) => toHex(channels(hex).map((v) => v * (
 const tint = (hex: string, amount: number) => toHex(channels(hex).map((v) => v + (255 - v) * amount));
 
 /**
+ * The accent variables for one colour. The "-dk" ones are what dark mode uses: the same colour, or a lighter one
+ * when it is so dark that it would vanish on a dark page.
+ */
+export const accentVars = (accent: string): Record<string, string> => {
+  const lift = luminance(accent) < 0.1 ? tint(accent, 0.6) : accent;
+  return {
+    "--accent": accent,
+    "--accent-hover": darken(accent, 0.18),
+    "--accent-fg": readableOn(accent),
+    "--accent-dk": lift,
+    "--accent-dk-hover": darken(lift, 0.18),
+    "--accent-dk-fg": readableOn(lift),
+    "--sidebar-active": accent,
+    "--sidebar-active-fg": readableOn(accent),
+  };
+};
+
+/**
  * The CSS variables for a choice. Only values built here reach the page: a fixed catalog plus a
  * validated #rrggbb colour, so no free text from a setting ever lands in a style attribute.
  */
@@ -45,21 +63,17 @@ export const themeVars = (choice: ThemeChoice): Record<string, string> => {
   const accent = isHexColour(choice.accent) ? choice.accent.toLowerCase() : base.accent;
   const darkMenu = luminance(base.sidebar) < 0.35;
   return {
-    "--accent": accent,
-    "--accent-hover": darken(accent, 0.18),
-    "--accent-fg": readableOn(accent),
+    ...accentVars(accent),
     "--surface": isHexColour(choice.accent) ? tint(accent, 0.94) : base.surface,
     "--page-bg": base.pageBg,
     "--radius": `${base.radius}px`,
     // Side menu: text, hover and border colours are derived from the menu colour, so any menu colour stays readable.
     "--sidebar-bg": base.sidebar,
-    "--sidebar-ink": darkMenu ? "#cfd3ec" : "#444050",
+    "--sidebar-ink": darkMenu ? "#cfcde4" : "#444050",
     "--sidebar-strong": darkMenu ? "#ffffff" : "#2f2b3d",
-    "--sidebar-muted": darkMenu ? "#8c93c4" : "#6d6b77",
+    "--sidebar-muted": darkMenu ? "#76778e" : "#6d6b77",
     "--sidebar-hover": darkMenu ? "#e7e9ff14" : "#2f2b3d0f",
     "--sidebar-line": darkMenu ? "#cfd3ec24" : "#2f2b3d1f",
-    "--sidebar-active": accent,
-    "--sidebar-active-fg": readableOn(accent),
     "--shell-bg": base.shellBg,
   };
 };

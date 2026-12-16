@@ -19,11 +19,11 @@ export default async function WorkspacesPage() {
         <p className="mt-1 max-w-xl text-sm text-neutral-600">Every customer gets a workspace the first time they open the app. Team plans (an entitlement named team.seats) let the owner invite people.</p>
       </div>
       {rows.length === 0 ? <p className="text-sm text-neutral-600">No workspaces yet.</p> : (
-        <table className="w-full max-w-4xl text-left text-sm">
-          <thead><tr className="border-b border-neutral-200 text-xs uppercase text-neutral-500"><th className="py-2 pr-4">Workspace</th><th className="py-2 pr-4">Owner</th><th className="py-2 pr-4">Members</th><th className="py-2">Created</th></tr></thead>
+        <table className="w-full max-w-4xl text-start text-sm">
+          <thead><tr className="border-b border-neutral-200 text-xs uppercase text-neutral-500"><th className="py-2 pe-4">Workspace</th><th className="py-2 pe-4">Owner</th><th className="py-2 pe-4">Members</th><th className="py-2">Created</th></tr></thead>
           <tbody>
             {rows.map((w) => (
-              <tr key={w.id} className="border-b border-neutral-100"><td className="py-2 pr-4">{w.name}</td><td className="py-2 pr-4">{w.ownerEmail ?? ""}</td><td className="py-2 pr-4">{w.members}</td><td className="py-2">{formatDate(w.createdAt, locale)}</td></tr>
+              <tr key={w.id} className="border-b border-neutral-100"><td className="py-2 pe-4">{w.name}</td><td className="py-2 pe-4">{w.ownerEmail ?? ""}</td><td className="py-2 pe-4">{w.members}</td><td className="py-2">{formatDate(w.createdAt, locale)}</td></tr>
             ))}
           </tbody>
         </table>

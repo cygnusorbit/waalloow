@@ -36,15 +36,15 @@ export default async function AiProvidersPage() {
       <AiKeysForm rows={AI_VENDORS.map((v) => ({ vendor: v, label: AI_VENDOR_LABELS[v], masked: saved[v] ? maskKey(saved[v]) : null }))} />
       <h2 className="font-medium">Usage by month</h2>
       {usage.length === 0 ? <p className="text-sm text-neutral-600">No AI calls recorded yet.</p> : (
-        <table className="w-full max-w-3xl text-left text-sm">
+        <table className="w-full max-w-3xl text-start text-sm">
           <thead><tr className="border-b border-neutral-200 text-neutral-500">
-            <th className="py-2 pr-4 font-medium">Month</th><th className="py-2 pr-4 font-medium">Module</th><th className="py-2 pr-4 font-medium">What</th><th className="py-2 pr-4 font-medium">Calls</th><th className="py-2 pr-4 font-medium">Failed</th><th className="py-2 font-medium">Cost</th>
+            <th className="py-2 pe-4 font-medium">Month</th><th className="py-2 pe-4 font-medium">Module</th><th className="py-2 pe-4 font-medium">What</th><th className="py-2 pe-4 font-medium">Calls</th><th className="py-2 pe-4 font-medium">Failed</th><th className="py-2 font-medium">Cost</th>
           </tr></thead>
           <tbody>
             {usage.map((r) => (
               <tr key={`${r.month}|${r.module}|${r.action}`} className="border-b border-neutral-100">
-                <td className="py-2 pr-4">{r.month}</td><td className="py-2 pr-4">{r.module}</td>
-                <td className="py-2 pr-4">{AI_ACTION_LABELS[r.action as AiAction] ?? r.action}</td><td className="py-2 pr-4">{r.ok}</td><td className="py-2 pr-4">{r.failed}</td><td className="py-2">{money(r.cost)}</td>
+                <td className="py-2 pe-4">{r.month}</td><td className="py-2 pe-4">{r.module}</td>
+                <td className="py-2 pe-4">{AI_ACTION_LABELS[r.action as AiAction] ?? r.action}</td><td className="py-2 pe-4">{r.ok}</td><td className="py-2 pe-4">{r.failed}</td><td className="py-2">{money(r.cost)}</td>
               </tr>
             ))}
           </tbody>

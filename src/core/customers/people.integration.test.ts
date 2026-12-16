@@ -26,8 +26,10 @@ test("customers, roles, suspension, credit costs, export and delete", { skip: !u
   const key = Buffer.alloc(32, 7);
   const dir = await mkdtemp(path.join(os.tmpdir(), "wlw-"));
   const storage = createLocalStorage(dir);
+  const createdUsers: string[] = [];
   const mkUser = async (label: string, role: string | null = null) => {
     const id = randomUUID();
+    createdUsers.push(id);
     await db.insert(s.user).values({ id, name: label, email: `${label}-${id}@x.test`, role });
     return id;
   };
@@ -130,7 +132,7 @@ test("customers, roles, suspension, credit costs, export and delete", { skip: !u
     const ids = [...tenantIds];
     for (const tb of [s.tenantConfig, s.creditLedger, s.bsProjects, s.emailOptins, s.tenantUsers]) await db.delete(tb).where(inArray(tb.tenantId, ids));
     await db.delete(s.tenants).where(inArray(s.tenants.id, ids));
-    await db.delete(s.user).where(inArray(s.user.name, ["master", "owner", "second", "alice", "bob", "stranger", "Alice B"]));
+    if (createdUsers.length) await db.delete(s.user).where(inArray(s.user.id, createdUsers));
     await rm(dir, { recursive: true, force: true });
     await pool.end();
   }

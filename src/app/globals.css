@@ -32,13 +32,14 @@ body {
 :root {
   --shell-bg: #f8f7fa;
   --card: #ffffff;
-  --line: #dbdade;
+  --line: #e6e6e8;
+  --line-strong: #d1d0d4;
   --ink: #444050;
   --ink-muted: #6d6b77;
   --ink-faint: #8f8d99;
   --sidebar-bg: #2f3349;
-  --sidebar-ink: #cfd3ec;
-  --sidebar-muted: #8c93c4;
+  --sidebar-ink: #cfcde4;
+  --sidebar-muted: #76778e;
   --sidebar-hover: rgb(231 233 255 / 0.08);
   --sidebar-line: rgb(207 211 236 / 0.14);
   --sidebar-strong: #ffffff;
@@ -50,8 +51,16 @@ body {
   --warning-ink: color-mix(in srgb, var(--warning) 55%, black);
   --danger-ink: color-mix(in srgb, var(--danger) 70%, black);
   --info-ink: color-mix(in srgb, var(--info) 60%, black);
-  --elev-card: 0 0.1875rem 0.75rem rgb(47 43 61 / 0.1);
+  --elev-card: 0 0.1875rem 0.75rem rgb(47 43 61 / 0.14);
+  --elev-nav: 0 0.125rem 0.5rem rgb(47 43 61 / 0.12);
+  --elev-menu: 0 0.125rem 0.5rem rgb(19 17 32 / 0.18);
   --elev-float: 0 0.25rem 1.125rem rgb(47 43 61 / 0.16);
+  /* Greys the old class names map to, and the colour of text on a solid button or switch knob. */
+  --n100: #f1f0f2;
+  --n400: #acaab1;
+  --n700: #5b5867;
+  --n900: #2f2b3d;
+  --on-solid: #ffffff;
 }
 
 @theme inline {
@@ -79,12 +88,61 @@ body {
   --color-info-ink: var(--info-ink);
   --shadow-card: var(--elev-card);
   --shadow-float: var(--elev-float);
+  --shadow-nav: var(--elev-nav);
+  --shadow-menu: var(--elev-menu);
 }
 
 .shell {
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-public-sans), Arial, Helvetica, sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.375;
   --sidebar-active: #7367f0;
   --sidebar-active-fg: #ffffff;
+  /* Old class names (neutral, red, amber, green, white) read these tokens inside the shell, so every page follows the shell look and dark mode. */
+  --color-white: var(--card);
+  --color-neutral-50: var(--shell-bg);
+  --color-neutral-100: var(--n100);
+  --color-neutral-200: var(--line);
+  --color-neutral-300: var(--line-strong);
+  --color-neutral-400: var(--n400);
+  --color-neutral-500: var(--ink-faint);
+  --color-neutral-600: var(--ink-muted);
+  --color-neutral-700: var(--n700);
+  --color-neutral-800: var(--ink);
+  --color-neutral-900: var(--n900);
+  --color-red-50: color-mix(in srgb, var(--danger) 10%, var(--card));
+  --color-red-100: color-mix(in srgb, var(--danger) 18%, var(--card));
+  --color-red-200: color-mix(in srgb, var(--danger) 30%, var(--card));
+  --color-red-300: color-mix(in srgb, var(--danger) 45%, var(--card));
+  --color-red-400: color-mix(in srgb, var(--danger) 70%, var(--card));
+  --color-red-500: var(--danger);
+  --color-red-600: var(--danger-ink);
+  --color-red-700: var(--danger-ink);
+  --color-red-800: var(--danger-ink);
+  --color-red-900: var(--danger-ink);
+  --color-red-950: var(--danger-ink);
+  --color-amber-50: color-mix(in srgb, var(--warning) 10%, var(--card));
+  --color-amber-100: color-mix(in srgb, var(--warning) 18%, var(--card));
+  --color-amber-200: color-mix(in srgb, var(--warning) 30%, var(--card));
+  --color-amber-300: color-mix(in srgb, var(--warning) 45%, var(--card));
+  --color-amber-400: color-mix(in srgb, var(--warning) 70%, var(--card));
+  --color-amber-500: var(--warning);
+  --color-amber-600: var(--warning-ink);
+  --color-amber-700: var(--warning-ink);
+  --color-amber-800: var(--warning-ink);
+  --color-amber-900: var(--warning-ink);
+  --color-amber-950: var(--warning-ink);
+  --color-green-50: color-mix(in srgb, var(--success) 10%, var(--card));
+  --color-green-100: color-mix(in srgb, var(--success) 18%, var(--card));
+  --color-green-200: color-mix(in srgb, var(--success) 30%, var(--card));
+  --color-green-300: color-mix(in srgb, var(--success) 45%, var(--card));
+  --color-green-400: color-mix(in srgb, var(--success) 70%, var(--card));
+  --color-green-500: var(--success);
+  --color-green-600: var(--success-ink);
+  --color-green-700: var(--success-ink);
+  --color-green-800: var(--success-ink);
+  --color-green-900: var(--success-ink);
+  --color-green-950: var(--success-ink);
 }
 
 /* The admin has no customer theme, so it gets the purple accent; every existing admin form and switch follows it. */
@@ -99,11 +157,221 @@ body {
   .shell select,
   .shell textarea {
     background-color: var(--card);
-    border-color: var(--line);
+    border-color: var(--line-strong);
     border-radius: 0.375rem;
+  }
+  .shell :where(h1, h2, h3, h4, h5, h6) {
+    color: var(--ink);
+    font-weight: 500;
   }
   .shell :where(input, select, textarea):focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 1px;
+  }
+}
+
+/*
+ * Form controls and tables inside a page (not the top bar or side menu). Unlayered, so one look wins over the
+ * spacing classes written on each field: 38 px high, 14 px sides, 6 px corners, 15 px text.
+ */
+.shell main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]), select, textarea) {
+  border-radius: 0.375rem;
+  padding: 0.3625rem 0.875rem;
+  font-size: 0.9375rem;
+  line-height: 1.625;
+}
+.shell main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]), select, textarea):focus {
+  border-color: var(--accent);
+}
+.shell main th {
+  padding-block: 1rem;
+  padding-inline: 1.25rem 1rem;
+  text-align: start;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.375;
+  letter-spacing: 0.2px;
+  text-transform: uppercase;
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+.shell main td {
+  padding-block: 0.78rem;
+  padding-inline: 1.25rem 1rem;
+  font-size: 0.9375rem;
+  line-height: 1.375;
+  border-bottom: 1px solid var(--line);
+}
+
+/*
+ * Appearance preferences. The shell root carries data-mode, data-skin, data-semi, data-menu, data-navbar and
+ * data-content plus dir; everything below keys on those. Dark values are measured on the reference's dark look.
+ */
+:root {
+  --accent-dk: #8b94c9;
+  --accent-dk-hover: #7078b3;
+  --accent-dk-fg: #171717;
+}
+.shell-admin {
+  --accent-dk: #7367f0;
+  --accent-dk-hover: #5e50ee;
+  --accent-dk-fg: #ffffff;
+}
+.shell {
+  --menu-w: 16.25rem;
+  --content-w: 87rem;
+}
+
+/* Dark: chosen, or "system" while the device is dark. The same block twice, once per condition. */
+.shell[data-mode="dark"] {
+  color-scheme: dark;
+  --shell-bg: #25293c !important;
+  --card: #2f3349;
+  --line: #434968;
+  --line-strong: #56597a;
+  --ink: #cfd3ec;
+  --ink-muted: #b6bee3;
+  --ink-faint: #8a92b9;
+  --n100: #343950;
+  --n400: #7983bb;
+  --n700: #c3cae8;
+  --n900: #e1e4f5;
+  --success-ink: color-mix(in srgb, var(--success) 70%, white);
+  --warning-ink: color-mix(in srgb, var(--warning) 70%, white);
+  --danger-ink: color-mix(in srgb, var(--danger) 70%, white);
+  --info-ink: color-mix(in srgb, var(--info) 70%, white);
+  --elev-card: 0 0.1875rem 0.75rem rgb(10 12 24 / 0.45);
+  --elev-nav: 0 0.125rem 0.5rem rgb(10 12 24 / 0.4);
+  --elev-menu: 0 0.125rem 0.5rem rgb(10 12 24 / 0.5);
+  --elev-float: 0 0.25rem 1.125rem rgb(10 12 24 / 0.5);
+  --accent: var(--accent-dk) !important;
+  --accent-hover: var(--accent-dk-hover) !important;
+  --accent-fg: var(--accent-dk-fg) !important;
+  --sidebar-active: var(--accent-dk) !important;
+  --sidebar-active-fg: var(--accent-dk-fg) !important;
+  --sidebar-bg: #2f3349 !important;
+  --sidebar-ink: #cfcde4 !important;
+  --sidebar-strong: #ffffff !important;
+  --sidebar-muted: #76778e !important;
+  --sidebar-hover: rgb(231 233 255 / 0.08) !important;
+  --sidebar-line: rgb(207 211 236 / 0.14) !important;
+}
+@media (prefers-color-scheme: dark) {
+  .shell[data-mode="system"] {
+  color-scheme: dark;
+  --shell-bg: #25293c !important;
+  --card: #2f3349;
+  --line: #434968;
+  --line-strong: #56597a;
+  --ink: #cfd3ec;
+  --ink-muted: #b6bee3;
+  --ink-faint: #8a92b9;
+  --n100: #343950;
+  --n400: #7983bb;
+  --n700: #c3cae8;
+  --n900: #e1e4f5;
+  --success-ink: color-mix(in srgb, var(--success) 70%, white);
+  --warning-ink: color-mix(in srgb, var(--warning) 70%, white);
+  --danger-ink: color-mix(in srgb, var(--danger) 70%, white);
+  --info-ink: color-mix(in srgb, var(--info) 70%, white);
+  --elev-card: 0 0.1875rem 0.75rem rgb(10 12 24 / 0.45);
+  --elev-nav: 0 0.125rem 0.5rem rgb(10 12 24 / 0.4);
+  --elev-menu: 0 0.125rem 0.5rem rgb(10 12 24 / 0.5);
+  --elev-float: 0 0.25rem 1.125rem rgb(10 12 24 / 0.5);
+  --accent: var(--accent-dk) !important;
+  --accent-hover: var(--accent-dk-hover) !important;
+  --accent-fg: var(--accent-dk-fg) !important;
+  --sidebar-active: var(--accent-dk) !important;
+  --sidebar-active-fg: var(--accent-dk-fg) !important;
+  --sidebar-bg: #2f3349 !important;
+  --sidebar-ink: #cfcde4 !important;
+  --sidebar-strong: #ffffff !important;
+  --sidebar-muted: #76778e !important;
+  --sidebar-hover: rgb(231 233 255 / 0.08) !important;
+  --sidebar-line: rgb(207 211 236 / 0.14) !important;
+  }
+}
+
+/* Side menu colour: Semi dark on keeps it dark in the light look, off makes it light (dark mode always has it dark). */
+.shell[data-semi="on"] {
+  --sidebar-bg: #2f3349 !important;
+  --sidebar-ink: #cfcde4 !important;
+  --sidebar-strong: #ffffff !important;
+  --sidebar-muted: #76778e !important;
+  --sidebar-hover: rgb(231 233 255 / 0.08) !important;
+  --sidebar-line: rgb(207 211 236 / 0.14) !important;
+}
+.shell[data-semi="off"][data-mode="light"] {
+  --sidebar-bg: #ffffff !important;
+  --sidebar-ink: #444050 !important;
+  --sidebar-strong: #2f2b3d !important;
+  --sidebar-muted: #6d6b77 !important;
+  --sidebar-hover: rgb(47 43 61 / 0.06) !important;
+  --sidebar-line: rgb(47 43 61 / 0.12) !important;
+}
+@media (prefers-color-scheme: light) {
+  .shell[data-semi="off"][data-mode="system"] {
+  --sidebar-bg: #ffffff !important;
+  --sidebar-ink: #444050 !important;
+  --sidebar-strong: #2f2b3d !important;
+  --sidebar-muted: #6d6b77 !important;
+  --sidebar-hover: rgb(47 43 61 / 0.06) !important;
+  --sidebar-line: rgb(47 43 61 / 0.12) !important;
+  }
+}
+
+/* Bordered skin: lines instead of shadows. After the dark blocks, so it wins in both looks. */
+.shell[data-skin="bordered"] {
+  --elev-card: none;
+  --elev-nav: none;
+  --elev-menu: none;
+}
+.shell[data-skin="bordered"] :is(.shadow-card, .shadow-nav) {
+  border: 1px solid var(--line);
+}
+.shell[data-skin="bordered"] .shell-aside {
+  border-inline-end: 1px solid var(--sidebar-line);
+}
+
+/* The side menu on a small screen is a drawer: shut it is off-screen at the start side, open it just shows. */
+@media (max-width: 63.999rem) {
+  .shell-aside.shell-aside-closed {
+    visibility: hidden;
+    transform: translateX(-100%);
+  }
+  .shell[dir="rtl"] .shell-aside.shell-aside-closed {
+    transform: translateX(100%);
+  }
+}
+
+/* Layout: content width, menu width, navbar type. */
+.shell[data-content="wide"] {
+  --content-w: none;
+}
+.shell[data-menu="collapsed"] {
+  --menu-w: 5.125rem;
+}
+.shell[data-navbar="static"] .shell-nav {
+  position: static;
+}
+@media (min-width: 64rem) {
+  .shell[data-navbar="hidden"] .shell-nav {
+    display: none;
+  }
+  /* A collapsed menu is icons only and opens while the pointer is over it or the keyboard is inside it. */
+  .shell[data-menu="collapsed"] .shell-aside:not(:hover):not(:has(:focus-visible)) {
+    width: var(--menu-w);
+  }
+  .shell[data-menu="collapsed"] .shell-aside:not(:hover):not(:has(:focus-visible)) :is(.shell-label, .shell-sub) {
+    display: none;
+  }
+  .shell[data-menu="collapsed"] .shell-aside:not(:hover):not(:has(:focus-visible)) .shell-row {
+    justify-content: center;
+    padding-inline: 0;
+    gap: 0;
+  }
+  .shell[data-menu="collapsed"] .shell-aside:not(:hover):not(:has(:focus-visible)) .shell-brand-link {
+    justify-content: center;
+    padding-inline: 0;
   }
 }

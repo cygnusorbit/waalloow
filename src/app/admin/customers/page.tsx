@@ -28,17 +28,17 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         <button type="submit" className={smallButton}>Search</button>
       </form>
       {customers.length === 0 ? <p className="text-sm text-neutral-600">No customers found.</p> : (
-        <table className="w-full text-left text-sm">
-          <thead><tr className="border-b border-neutral-200 text-xs uppercase text-neutral-500"><th className="py-2 pr-4">Email</th><th className="py-2 pr-4">Name</th><th className="py-2 pr-4">Role</th><th className="py-2 pr-4">Credits</th><th className="py-2 pr-4">Backdrops</th><th className="py-2 pr-4">Joined</th><th className="py-2">Actions</th></tr></thead>
+        <table className="w-full text-start text-sm">
+          <thead><tr className="border-b border-neutral-200 text-xs uppercase text-neutral-500"><th className="py-2 pe-4">Email</th><th className="py-2 pe-4">Name</th><th className="py-2 pe-4">Role</th><th className="py-2 pe-4">Credits</th><th className="py-2 pe-4">Backdrops</th><th className="py-2 pe-4">Joined</th><th className="py-2">Actions</th></tr></thead>
           <tbody>
             {customers.map((c) => (
               <tr key={c.id} className="border-b border-neutral-100 align-top">
-                <td className="py-2 pr-4">{c.email}{c.banned ? <span className="ml-2 rounded bg-red-100 px-1.5 py-0.5 text-xs text-red-700">Suspended</span> : null}</td>
-                <td className="py-2 pr-4">{c.name}</td>
-                <td className="py-2 pr-4">{c.role}</td>
-                <td className="py-2 pr-4">{c.credits}</td>
-                <td className="py-2 pr-4">{c.backdrops}</td>
-                <td className="py-2 pr-4">{formatDate(c.createdAt, locale)}</td>
+                <td className="py-2 pe-4">{c.email}{c.banned ? <span className="ms-2 rounded bg-red-100 px-1.5 py-0.5 text-xs text-red-700">Suspended</span> : null}</td>
+                <td className="py-2 pe-4">{c.name}</td>
+                <td className="py-2 pe-4">{c.role}</td>
+                <td className="py-2 pe-4">{c.credits}</td>
+                <td className="py-2 pe-4">{c.backdrops}</td>
+                <td className="py-2 pe-4">{formatDate(c.createdAt, locale)}</td>
                 <td className="py-2">
                   {c.id === session.user.id ? <span className="text-xs text-neutral-500">You</span> : !admin.master ? <span className="text-xs text-neutral-500">Read only</span> : (
                     <div className="flex flex-wrap gap-2">

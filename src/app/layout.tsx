@@ -7,6 +7,7 @@ import { getGeneralSettings } from "@/core/settings/platform-settings";
 import { getBrandFlags } from "@/core/site/brand";
 import { getSeo } from "@/core/site/seo";
 import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -17,6 +18,14 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+});
+
+/** The font of the admin and customer shell. Bundled here (SIL Open Font License 1.1), so no font is fetched while the site runs. */
+const publicSans = localFont({
+  src: "./fonts/PublicSans-Variable-latin.woff2",
+  variable: "--font-public-sans",
+  weight: "100 900",
+  display: "swap",
 });
 
 /** Title, description, share image, favicon and the "do not list" rule come from SEO and redirects and General settings. */
@@ -47,7 +56,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${publicSans.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <Suspense>

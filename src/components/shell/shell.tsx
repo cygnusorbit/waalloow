@@ -2,8 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/ui/icons";
+import { ShellCustomizer } from "@/components/shell/shell-customizer";
+import { ShellSearch, type SearchItem } from "@/components/shell/shell-search";
+import { COOKIE_NAME, cookieValue, resolvePrefs, shellAttrs, type ShellPrefs } from "@/core/shell/prefs";
+import type { UiLabels } from "@/core/site/ui-labels";
+import { accentVars } from "@/core/themes/themes";
 
 export type NavItem = { key: string; label: string; href: string };
 export type NavGroup = { group: string; items: NavItem[] };
@@ -15,6 +20,14 @@ type ShellProps = {
   /** The first link, outside any group (Dashboard in the admin, Home in the app). */
   home?: { label: string; href: string };
   groups: NavGroup[];
+  /** Every word on the shell controls and the Customizer (Interface labels settings). */
+  labels: UiLabels;
+  /** The platform's look for everyone: built-in defaults plus what the Master set on Appearance defaults. */
+  defaults: ShellPrefs;
+  /** What this person changed (from the cookie). */
+  own: Partial<ShellPrefs>;
+  /** Whether the theme's own side menu is dark, for the Semi dark switch. */
+  semiDarkDefault: boolean;
   /** Right side of the top bar. */
   topbar: ReactNode;
   banners?: ReactNode;
@@ -51,9 +64,31 @@ const bestMatch = (pathname: string, hrefs: string[]): string | null =>
     .filter((h) => pathname === h || pathname.startsWith(`${h}/`))
     .sort((a, b) => b.length - a.length)[0] ?? null;
 
-const LINK_ACTIVE = "bg-(--sidebar-active) text-(--sidebar-active-fg) shadow-[0_2px_8px_0_color-mix(in_srgb,var(--sidebar-active)_45%,transparent)]";
+/** One menu row: 38 px high, 12 px in from each side, 6 px corners, 15 px text. */
+const ROW = "shell-row mx-3 flex h-9.5 items-center rounded-md px-3 text-[0.9375rem] leading-[1.375]";
+/** The current page: the accent fading in from the left, with a soft glow of the same colour. */
+const LINK_ACTIVE =
+  "bg-[linear-gradient(270deg,color-mix(in_srgb,var(--sidebar-active)_70%,transparent),var(--sidebar-active))] text-(--sidebar-active-fg) shadow-[0_2px_6px_0_color-mix(in_srgb,var(--sidebar-active)_30%,transparent)]";
 const LINK_IDLE = "text-sidebar-ink hover:bg-sidebar-hover";
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--sidebar-active)";
+const ICON_BUTTON = "rounded-full p-2 text-ink hover:bg-shell focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+
+const YEAR = 60 * 60 * 24 * 365;
+const cookieTail = () => `; path=/; samesite=lax${window.location.protocol === "https:" ? "; secure" : ""}`;
+const writeCookie = (own: Partial<ShellPrefs>) => {
+  document.cookie = `${COOKIE_NAME}=${cookieValue(own)}; max-age=${YEAR}${cookieTail()}`;
+};
+const clearCookie = () => {
+  document.cookie = `${COOKIE_NAME}=; max-age=0${cookieTail()}`;
+};
+
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+const subscribeDevice = (notify: () => void) => {
+  const q = window.matchMedia(DARK_QUERY);
+  q.addEventListener("change", notify);
+  return () => q.removeEventListener("change", notify);
+};
+const deviceIsDark = () => window.matchMedia(DARK_QUERY).matches;
 
 function NavSection({ group, activeHref }: { group: NavGroup; activeHref: string | null }) {
   const panelId = useId();
@@ -62,30 +97,27 @@ function NavSection({ group, activeHref }: { group: NavGroup; activeHref: string
   const open = manual ?? containsActive;
 
   return (
-    <li>
+    <li className="mt-1.5">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
+        aria-label={group.group}
         onClick={() => setManual(!open)}
-        className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-[0.9375rem] text-sidebar-ink hover:bg-sidebar-hover ${open ? "bg-sidebar-hover" : ""} ${FOCUS}`}
+        className={`${ROW} w-[calc(100%-1.5rem)] gap-2 text-sidebar-ink ${containsActive ? "bg-sidebar-hover" : "hover:bg-sidebar-hover"} ${FOCUS}`}
       >
-        <Icon name={groupIcon(group.group)} className="h-5 w-5 shrink-0" />
-        <span className="flex-1 truncate text-left">{group.group}</span>
-        <Icon name="chevron" className={`h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
+        <Icon name={groupIcon(group.group)} className="h-5.5 w-5.5 shrink-0" />
+        <span className="shell-label flex-1 truncate text-start">{group.group}</span>
+        <Icon name="chevron" className={`shell-label h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : "rtl:-scale-x-100"}`} />
       </button>
       {open ? (
-        <ul id={panelId} className="mt-1 space-y-1">
+        <ul id={panelId} className="shell-sub">
           {group.items.map((i) => {
             const active = i.href === activeHref;
             return (
-              <li key={i.key}>
-                <Link
-                  href={i.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-3 rounded-md py-2 pl-4 pr-3 text-sm ${active ? LINK_ACTIVE : LINK_IDLE} ${FOCUS}`}
-                >
-                  <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full border border-current ${active ? "bg-current" : ""}`} />
+              <li key={i.key} className="mt-1.5">
+                <Link href={i.href} aria-current={active ? "page" : undefined} className={`${ROW} gap-5 ${active ? LINK_ACTIVE : LINK_IDLE} ${FOCUS}`}>
+                  <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full border border-current ${active ? "bg-current" : ""}`} />
                   <span className="truncate">{i.label}</span>
                 </Link>
               </li>
@@ -97,50 +129,80 @@ function NavSection({ group, activeHref }: { group: NavGroup; activeHref: string
   );
 }
 
-export function Shell({ variant, brand, home, groups, topbar, banners, sidebarFooter, footerNote, style, children }: ShellProps) {
+export function Shell({ variant, brand, home, groups, labels, defaults, own: initialOwn, semiDarkDefault, topbar, banners, sidebarFooter, footerNote, style, children }: ShellProps) {
   const pathname = usePathname();
   const [drawerPath, setDrawerPath] = useState<string | null>(null);
+  const [own, setOwn] = useState<Partial<ShellPrefs>>(initialOwn);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const prefs = resolvePrefs(defaults, own);
+  const deviceDark = useSyncExternalStore(subscribeDevice, deviceIsDark, () => false);
+  const isDark = prefs.mode === "dark" || (prefs.mode === "system" && deviceDark);
   // The drawer belongs to one address, so it closes by itself when the page changes.
   const drawerOpen = drawerPath === pathname;
   const activeHref = bestMatch(pathname, groups.flatMap((g) => g.items.map((i) => i.href)));
   const homeActive = Boolean(home) && pathname === home?.href;
-  const current = groups.flatMap((g) => g.items.map((i) => ({ group: g.group, item: i }))).find((x) => x.item.href === activeHref);
+  const searchItems: SearchItem[] = [
+    ...(home ? [{ label: home.label, group: "", href: home.href }] : []),
+    ...groups.flatMap((g) => g.items.map((i) => ({ label: i.label, group: g.group, href: i.href }))),
+  ];
+
+  const change = (patch: Partial<ShellPrefs>) => {
+    const next = { ...own, ...patch };
+    setOwn(next);
+    writeCookie(next);
+  };
+  const reset = () => {
+    setOwn({});
+    clearCookie();
+  };
 
   useEffect(() => {
-    if (!drawerOpen) return;
+    if (!drawerOpen && !panelOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setDrawerPath(null);
+      if (e.key !== "Escape") return;
+      setDrawerPath(null);
+      setPanelOpen(false);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [drawerOpen]);
+  }, [drawerOpen, panelOpen]);
+
+  const rootStyle = { ...style, ...(prefs.primary ? accentVars(prefs.primary) : {}) } as CSSProperties;
+  const collapsed = prefs.menu === "collapsed";
 
   return (
-    <div className={`shell ${variant === "admin" ? "shell-admin" : ""} min-h-screen bg-shell text-ink`} style={style}>
+    <div className={`shell ${variant === "admin" ? "shell-admin" : ""} min-h-screen bg-shell text-muted`} style={rootStyle} {...shellAttrs(prefs)}>
       {drawerOpen ? <div aria-hidden="true" className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setDrawerPath(null)} /> : null}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-65 flex-col border-r border-sidebar-line bg-sidebar text-sidebar-ink transition-[transform,visibility] duration-200 motion-reduce:transition-none lg:visible lg:translate-x-0 ${
-          drawerOpen ? "translate-x-0" : "invisible -translate-x-full"
+        className={`shell-aside fixed inset-y-0 start-0 z-40 flex w-65 flex-col bg-sidebar text-sidebar-ink shadow-menu transition-[transform,visibility,width] duration-200 motion-reduce:transition-none ${
+          drawerOpen ? "" : "shell-aside-closed"
         }`}
       >
-        <Link href={brand.href} className="flex h-16 shrink-0 items-center gap-3 px-5 text-xl font-semibold text-sidebar-strong">
-          <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg bg-(--sidebar-active) text-base font-bold text-(--sidebar-active-fg)">
-            {brand.name.charAt(0).toUpperCase()}
-          </span>
-          <span className="truncate">{brand.name}</span>
-        </Link>
-        <nav aria-label={variant === "admin" ? "Admin" : "Main"} className="flex-1 overflow-y-auto px-3 pb-4">
-          <ul className="space-y-1">
+        <div className="shell-brand flex h-16 shrink-0 items-center pe-4">
+          <Link href={brand.href} className="shell-brand-link flex min-w-0 flex-1 items-center gap-3.5 ps-5.5 text-[1.375rem] font-bold leading-none text-sidebar-ink">
+            <span aria-hidden="true" className="flex h-6 w-8 shrink-0 items-center justify-center rounded-md bg-(--sidebar-active) text-sm font-bold text-(--sidebar-active-fg)">
+              {brand.name.charAt(0).toUpperCase()}
+            </span>
+            <span className="shell-label truncate">{brand.name}</span>
+          </Link>
+          <button
+            type="button"
+            aria-label={collapsed ? labels.expandMenu : labels.collapseMenu}
+            aria-pressed={collapsed}
+            onClick={() => change({ menu: collapsed ? "expanded" : "collapsed" })}
+            className={`shell-label hidden rounded-full p-0.5 text-sidebar-ink hover:bg-sidebar-hover lg:block ${FOCUS}`}
+          >
+            <Icon name={collapsed ? "circle" : "dot"} className="h-5 w-5" />
+          </button>
+        </div>
+        <nav aria-label={variant === "admin" ? "Admin" : "Main"} className="flex-1 overflow-y-auto py-1 pb-4">
+          <ul>
             {home ? (
-              <li>
-                <Link
-                  href={home.href}
-                  aria-current={homeActive ? "page" : undefined}
-                  className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-[0.9375rem] ${homeActive ? LINK_ACTIVE : LINK_IDLE} ${FOCUS}`}
-                >
-                  <Icon name="home" className="h-5 w-5 shrink-0" />
-                  <span className="truncate">{home.label}</span>
+              <li className="mt-1.5">
+                <Link href={home.href} aria-label={home.label} aria-current={homeActive ? "page" : undefined} className={`${ROW} gap-2 ${homeActive ? LINK_ACTIVE : LINK_IDLE} ${FOCUS}`}>
+                  <Icon name="home" className="h-5.5 w-5.5 shrink-0" />
+                  <span className="shell-label truncate">{home.label}</span>
                 </Link>
               </li>
             ) : null}
@@ -149,38 +211,46 @@ export function Shell({ variant, brand, home, groups, topbar, banners, sidebarFo
             ))}
           </ul>
         </nav>
-        {sidebarFooter ? <div className="shrink-0 border-t border-sidebar-line p-4 text-sm">{sidebarFooter}</div> : null}
+        {sidebarFooter ? <div className="shell-label shrink-0 border-t border-sidebar-line p-4 text-sm">{sidebarFooter}</div> : null}
       </aside>
 
-      <div className="flex min-h-screen flex-col lg:pl-65">
-        <div className="sticky top-0 z-20 px-4 pt-3 lg:px-6">
-          <header className="flex h-14 items-center gap-3 rounded-lg bg-card/90 px-4 shadow-card backdrop-blur">
+      <div className="flex min-h-screen flex-col lg:ps-(--menu-w)">
+        <div className="shell-nav sticky top-0 z-20 px-4 pt-4 lg:px-6">
+          <header className="mx-auto flex h-14 w-full max-w-(--content-w) items-center gap-3 rounded-md bg-card px-6 shadow-nav">
             <button
               type="button"
-              aria-label="Menu"
+              aria-label={labels.openMenu}
               onClick={() => setDrawerPath(pathname)}
-              className="-ml-1 rounded-md p-1.5 text-ink hover:bg-shell focus-visible:outline-2 focus-visible:outline-primary lg:hidden"
+              className="-ms-1 rounded-md p-1.5 text-ink hover:bg-shell focus-visible:outline-2 focus-visible:outline-primary lg:hidden"
             >
               <Icon name="menu" />
             </button>
-            <p className="min-w-0 flex-1 truncate text-sm">
-              {current ? (
-                <>
-                  <span className="text-muted">{current.group}</span>
-                  <span aria-hidden="true" className="mx-2 text-faint">/</span>
-                  <span className="font-medium text-ink">{current.item.label}</span>
-                </>
-              ) : homeActive && home ? (
-                <span className="font-medium text-ink">{home.label}</span>
-              ) : null}
-            </p>
-            <div className="flex items-center gap-2">{topbar}</div>
+            <div className="min-w-0 flex-1">
+              <ShellSearch items={searchItems} placeholder={labels.searchPlaceholder} emptyText={labels.searchEmpty} />
+            </div>
+            <div className="flex items-center gap-2">
+              <button type="button" aria-label={isDark ? labels.switchToLight : labels.switchToDark} onClick={() => change({ mode: isDark ? "light" : "dark" })} className={ICON_BUTTON}>
+                <Icon name={isDark ? "sun" : "moon"} className="h-5.5 w-5.5" />
+              </button>
+              {topbar}
+            </div>
           </header>
         </div>
-        {banners ? <div className="space-y-2 px-4 pt-4 lg:px-6">{banners}</div> : null}
-        <main className="flex-1 px-4 py-6 lg:px-6">{children}</main>
-        {footerNote ? <footer className="px-4 pb-6 text-xs text-faint lg:px-6">{footerNote}</footer> : null}
+        {banners ? <div className="mx-auto w-full max-w-(--content-w) space-y-2 px-4 pt-4 lg:px-6">{banners}</div> : null}
+        <main className="mx-auto w-full max-w-(--content-w) flex-1 px-4 py-6 lg:px-6">{children}</main>
+        {footerNote ? <footer className="mx-auto w-full max-w-(--content-w) px-4 py-4 text-[0.9375rem] text-muted lg:px-6">{footerNote}</footer> : null}
       </div>
+
+      <ShellCustomizer
+        open={panelOpen}
+        onOpen={() => setPanelOpen(true)}
+        onClose={() => setPanelOpen(false)}
+        prefs={prefs}
+        semiDarkDefault={semiDarkDefault}
+        labels={labels}
+        onChange={change}
+        onReset={reset}
+      />
     </div>
   );
 }

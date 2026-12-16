@@ -17,16 +17,16 @@ export default async function OptinsPage() {
       </div>
       <p className="text-sm text-neutral-600">{active} subscribed, {pending} waiting for the first sign-in link click, {rows.length - active - pending} unsubscribed (latest {rows.length}). Only subscribed people get marketing or go to GoHighLevel.</p>
       {rows.length === 0 ? <p className="text-sm text-neutral-600">No sign-ups with consent yet.</p> : (
-        <table className="w-full max-w-4xl text-left text-sm">
+        <table className="w-full max-w-4xl text-start text-sm">
           <thead><tr className="border-b border-neutral-200 text-neutral-500">
-            <th className="py-2 pr-4 font-medium">Email</th><th className="py-2 pr-4 font-medium">Status</th><th className="py-2 pr-4 font-medium">Source</th><th className="py-2 font-medium">Date</th>
+            <th className="py-2 pe-4 font-medium">Email</th><th className="py-2 pe-4 font-medium">Status</th><th className="py-2 pe-4 font-medium">Source</th><th className="py-2 font-medium">Date</th>
           </tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-b border-neutral-100">
-                <td className="py-2 pr-4">{r.email}</td>
-                <td className="py-2 pr-4">{r.optedOutAt ? "Unsubscribed" : r.confirmedAt ? "Subscribed" : "Pending"}</td>
-                <td className="py-2 pr-4">{r.source}</td>
+                <td className="py-2 pe-4">{r.email}</td>
+                <td className="py-2 pe-4">{r.optedOutAt ? "Unsubscribed" : r.confirmedAt ? "Subscribed" : "Pending"}</td>
+                <td className="py-2 pe-4">{r.source}</td>
                 <td className="py-2">{r.createdAt.toISOString().slice(0, 10)}</td>
               </tr>
             ))}

@@ -19,12 +19,12 @@ export default async function AbTestsPage() {
       {tests.length === 0 ? <p className="text-sm text-neutral-600">No tests yet. Add a rule with a Message B.</p> : tests.map((r, i) => (
         <section key={r.id} className="max-w-3xl space-y-2">
           <h2 className="text-lg font-semibold">{r.name} <span className="text-sm font-normal text-neutral-500">({r.enabled ? "on" : "off"})</span></h2>
-          <table className="w-full text-left text-sm">
-            <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pr-4 font-medium">Message</th><th className="py-2 pr-4 font-medium">Views</th><th className="py-2 pr-4 font-medium">Clicks</th><th className="py-2 pr-4 font-medium">Click rate</th><th className="py-2 pr-4 font-medium">Closed</th><th className="py-2 font-medium" /></tr></thead>
+          <table className="w-full text-start text-sm">
+            <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pe-4 font-medium">Message</th><th className="py-2 pe-4 font-medium">Views</th><th className="py-2 pe-4 font-medium">Clicks</th><th className="py-2 pe-4 font-medium">Click rate</th><th className="py-2 pe-4 font-medium">Closed</th><th className="py-2 font-medium" /></tr></thead>
             <tbody>
               {(stats[i] ?? []).map((v) => (
                 <tr key={v.key} className="border-b border-neutral-100 align-top">
-                  <td className="py-2 pr-4"><span className="font-medium uppercase">{v.key}</span> {v.text}</td><td className="py-2 pr-4">{v.views}</td><td className="py-2 pr-4">{v.clicks}</td><td className="py-2 pr-4">{v.clickRate}%</td><td className="py-2 pr-4">{v.dismissals}</td>
+                  <td className="py-2 pe-4"><span className="font-medium uppercase">{v.key}</span> {v.text}</td><td className="py-2 pe-4">{v.views}</td><td className="py-2 pe-4">{v.clicks}</td><td className="py-2 pe-4">{v.clickRate}%</td><td className="py-2 pe-4">{v.dismissals}</td>
                   <td className="py-2"><KeepVariant id={r.id} variantKey={v.key} /></td>
                 </tr>
               ))}

@@ -26,12 +26,12 @@ export default async function WebhooksPage() {
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Endpoints</h2>
         {endpoints.length === 0 ? <p className="text-sm text-neutral-600">No endpoints yet.</p> : (
-          <table className="w-full max-w-4xl text-left text-sm">
-            <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pr-4 font-medium">Endpoint URL</th><th className="py-2 pr-4 font-medium">Events</th><th className="py-2 pr-4 font-medium">State</th><th className="py-2 font-medium" /></tr></thead>
+          <table className="w-full max-w-4xl text-start text-sm">
+            <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pe-4 font-medium">Endpoint URL</th><th className="py-2 pe-4 font-medium">Events</th><th className="py-2 pe-4 font-medium">State</th><th className="py-2 font-medium" /></tr></thead>
             <tbody>
               {endpoints.map((e) => (
                 <tr key={e.id} className="border-b border-neutral-100 align-top">
-                  <td className="py-2 pr-4 break-all">{e.url}</td><td className="py-2 pr-4">{e.events.split(",").join(", ")}</td><td className="py-2 pr-4">{e.active ? "On" : "Off"}</td>
+                  <td className="py-2 pe-4 break-all">{e.url}</td><td className="py-2 pe-4">{e.events.split(",").join(", ")}</td><td className="py-2 pe-4">{e.active ? "On" : "Off"}</td>
                   <td className="space-x-3 py-2"><ToggleEndpoint id={e.id} active={e.active} /><RemoveEndpoint id={e.id} /></td>
                 </tr>
               ))}
@@ -42,13 +42,13 @@ export default async function WebhooksPage() {
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Delivery log</h2>
         {deliveries.length === 0 ? <p className="text-sm text-neutral-600">Nothing has been sent yet.</p> : (
-          <table className="w-full max-w-5xl text-left text-sm">
-            <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pr-4 font-medium">When</th><th className="py-2 pr-4 font-medium">Event</th><th className="py-2 pr-4 font-medium">Endpoint URL</th><th className="py-2 pr-4 font-medium">Result</th><th className="py-2 pr-4 font-medium">Tries</th><th className="py-2 font-medium">Detail</th></tr></thead>
+          <table className="w-full max-w-5xl text-start text-sm">
+            <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pe-4 font-medium">When</th><th className="py-2 pe-4 font-medium">Event</th><th className="py-2 pe-4 font-medium">Endpoint URL</th><th className="py-2 pe-4 font-medium">Result</th><th className="py-2 pe-4 font-medium">Tries</th><th className="py-2 font-medium">Detail</th></tr></thead>
             <tbody>
               {deliveries.map((d) => (
                 <tr key={d.id} className="border-b border-neutral-100 align-top">
-                  <td className="py-2 pr-4">{formatDate(d.createdAt, locale, true)}</td><td className="py-2 pr-4">{d.event}</td><td className="py-2 pr-4 break-all">{url.get(d.endpointId) ?? "(removed)"}</td>
-                  <td className="py-2 pr-4">{STATUS[d.status]}</td><td className="py-2 pr-4">{d.attempts}</td><td className="py-2">{d.lastError ?? (d.lastStatus ? `HTTP ${d.lastStatus}` : "")}</td>
+                  <td className="py-2 pe-4">{formatDate(d.createdAt, locale, true)}</td><td className="py-2 pe-4">{d.event}</td><td className="py-2 pe-4 break-all">{url.get(d.endpointId) ?? "(removed)"}</td>
+                  <td className="py-2 pe-4">{STATUS[d.status]}</td><td className="py-2 pe-4">{d.attempts}</td><td className="py-2">{d.lastError ?? (d.lastStatus ? `HTTP ${d.lastStatus}` : "")}</td>
                 </tr>
               ))}
             </tbody>

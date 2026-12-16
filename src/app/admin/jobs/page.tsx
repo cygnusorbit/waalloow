@@ -24,13 +24,13 @@ export default async function JobQueuePage() {
       </p>
       <RunNowForm />
       {list.length === 0 ? <p className="text-sm text-neutral-600">No jobs yet.</p> : (
-        <table className="w-full max-w-5xl text-left text-sm">
-          <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pr-4 font-medium">Created</th><th className="py-2 pr-4 font-medium">Job</th><th className="py-2 pr-4 font-medium">State</th><th className="py-2 pr-4 font-medium">Tries</th><th className="py-2 pr-4 font-medium">Detail</th><th className="py-2 font-medium" /></tr></thead>
+        <table className="w-full max-w-5xl text-start text-sm">
+          <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pe-4 font-medium">Created</th><th className="py-2 pe-4 font-medium">Job</th><th className="py-2 pe-4 font-medium">State</th><th className="py-2 pe-4 font-medium">Tries</th><th className="py-2 pe-4 font-medium">Detail</th><th className="py-2 font-medium" /></tr></thead>
           <tbody>
             {list.map((j) => (
               <tr key={j.id} className="border-b border-neutral-100 align-top">
-                <td className="py-2 pr-4">{formatDate(j.createdAt, locale, true)}</td><td className="py-2 pr-4">{isJobType(j.type) ? JOB_TYPES[j.type] : j.type}</td>
-                <td className="py-2 pr-4">{STATUS[j.status]}</td><td className="py-2 pr-4">{j.tries} of {j.maxTries}</td><td className="py-2 pr-4">{j.lastError ?? ""}</td>
+                <td className="py-2 pe-4">{formatDate(j.createdAt, locale, true)}</td><td className="py-2 pe-4">{isJobType(j.type) ? JOB_TYPES[j.type] : j.type}</td>
+                <td className="py-2 pe-4">{STATUS[j.status]}</td><td className="py-2 pe-4">{j.tries} of {j.maxTries}</td><td className="py-2 pe-4">{j.lastError ?? ""}</td>
                 <td className="space-x-3 py-2">{j.status === "failed" || j.status === "cancelled" ? <RetryJob id={j.id} /> : null}{j.status === "queued" ? <CancelJob id={j.id} /> : null}</td>
               </tr>
             ))}

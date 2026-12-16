@@ -17,10 +17,10 @@ export default async function ModuleRegistryPage() {
         <h1 className="text-2xl font-semibold">Module registry</h1>
         <p className="mt-1 max-w-xl text-sm text-neutral-600">The modules this platform offers, and which tenants have them on. A switch here is a tenant setting; a tenant under White Label or Enterprise can never have more than its parent.</p>
       </div>
-      <table className="w-full max-w-xl text-left text-sm">
-        <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pr-4 font-medium">Module</th><th className="py-2 pr-4 font-medium">Version</th><th className="py-2 font-medium">Menu items</th></tr></thead>
+      <table className="w-full max-w-xl text-start text-sm">
+        <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pe-4 font-medium">Module</th><th className="py-2 pe-4 font-medium">Version</th><th className="py-2 font-medium">Menu items</th></tr></thead>
         <tbody>
-          {modules.map((m) => <tr key={m.key} className="border-b border-neutral-100"><td className="py-2 pr-4">{m.name}</td><td className="py-2 pr-4">{m.version}</td><td className="py-2">{m.menu.length}</td></tr>)}
+          {modules.map((m) => <tr key={m.key} className="border-b border-neutral-100"><td className="py-2 pe-4">{m.name}</td><td className="py-2 pe-4">{m.version}</td><td className="py-2">{m.menu.length}</td></tr>)}
         </tbody>
       </table>
       {rows.map(({ t, states }) => (

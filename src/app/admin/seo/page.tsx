@@ -47,12 +47,12 @@ export default async function SeoPage() {
         <p className="max-w-xl text-sm text-neutral-600">Send an old address to a new one. Addresses the site already uses (such as /pricing) cannot be redirected.</p>
         <RedirectForm />
         {redirects.length === 0 ? <p className="text-sm text-neutral-600">No redirects yet.</p> : (
-          <table className="w-full max-w-3xl text-left text-sm">
-            <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pr-4 font-medium">Old address</th><th className="py-2 pr-4 font-medium">New address</th><th className="py-2 pr-4 font-medium">Type</th><th className="py-2 font-medium" /></tr></thead>
+          <table className="w-full max-w-3xl text-start text-sm">
+            <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pe-4 font-medium">Old address</th><th className="py-2 pe-4 font-medium">New address</th><th className="py-2 pe-4 font-medium">Type</th><th className="py-2 font-medium" /></tr></thead>
             <tbody>
               {redirects.map((r) => (
                 <tr key={r.id} className="border-b border-neutral-100">
-                  <td className="py-2 pr-4 font-mono">{r.fromPath}</td><td className="py-2 pr-4 font-mono break-all">{r.toUrl}</td><td className="py-2 pr-4">{r.permanent ? "Permanent" : "Temporary"}</td>
+                  <td className="py-2 pe-4 font-mono">{r.fromPath}</td><td className="py-2 pe-4 font-mono break-all">{r.toUrl}</td><td className="py-2 pe-4">{r.permanent ? "Permanent" : "Temporary"}</td>
                   <td className="py-2"><form action={removeRedirectAction.bind(null, r.id)}><button type="submit" className="rounded border border-neutral-300 px-2 py-1 hover:bg-neutral-100">Remove</button></form></td>
                 </tr>
               ))}

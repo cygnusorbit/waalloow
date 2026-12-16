@@ -18,7 +18,9 @@ const DAY = 86_400_000;
 
 export const enqueueJob = async (db: Db, tenantId: string, type: JobType, payload: Record<string, unknown> = {}, runAfter = new Date()): Promise<string> => {
   const id = randomUUID();
-  await scoped(db, { tenantId }).insert(jobs, { id, type, payload: JSON.stringify(payload), runAfter });
+  // The column keeps whole seconds and MySQL rounds a fraction up: floor it so the job is never stored later than asked.
+  const storedRunAfter = new Date(Math.floor(runAfter.getTime() / 1000) * 1000);
+  await scoped(db, { tenantId }).insert(jobs, { id, type, payload: JSON.stringify(payload), runAfter: storedRunAfter });
   return id;
 };
 

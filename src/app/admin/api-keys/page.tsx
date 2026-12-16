@@ -24,13 +24,13 @@ export default async function ApiKeysPage() {
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Keys</h2>
         {keys.length === 0 ? <p className="text-sm text-neutral-600">No keys yet.</p> : (
-          <table className="w-full max-w-4xl text-left text-sm">
-            <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pr-4 font-medium">Name</th><th className="py-2 pr-4 font-medium">Starts with</th><th className="py-2 pr-4 font-medium">May do</th><th className="py-2 pr-4 font-medium">Last used</th><th className="py-2 pr-4 font-medium">State</th><th className="py-2 font-medium" /></tr></thead>
+          <table className="w-full max-w-4xl text-start text-sm">
+            <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pe-4 font-medium">Name</th><th className="py-2 pe-4 font-medium">Starts with</th><th className="py-2 pe-4 font-medium">May do</th><th className="py-2 pe-4 font-medium">Last used</th><th className="py-2 pe-4 font-medium">State</th><th className="py-2 font-medium" /></tr></thead>
             <tbody>
               {keys.map((k) => (
                 <tr key={k.id} className="border-b border-neutral-100">
-                  <td className="py-2 pr-4">{k.name}</td><td className="py-2 pr-4 font-mono">{k.prefix}…</td><td className="py-2 pr-4">{k.scopes.split(",").join(", ")}</td><td className="py-2 pr-4">{day(k.lastUsedAt)}</td>
-                  <td className="py-2 pr-4">{k.revokedAt ? "Revoked" : "Active"}</td><td className="py-2">{k.revokedAt ? null : <RevokeKey id={k.id} />}</td>
+                  <td className="py-2 pe-4">{k.name}</td><td className="py-2 pe-4 font-mono">{k.prefix}…</td><td className="py-2 pe-4">{k.scopes.split(",").join(", ")}</td><td className="py-2 pe-4">{day(k.lastUsedAt)}</td>
+                  <td className="py-2 pe-4">{k.revokedAt ? "Revoked" : "Active"}</td><td className="py-2">{k.revokedAt ? null : <RevokeKey id={k.id} />}</td>
                 </tr>
               ))}
             </tbody>

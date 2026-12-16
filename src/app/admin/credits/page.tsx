@@ -60,10 +60,10 @@ export default async function CreditsPage() {
       <GrantCreditsForm />
       <h2 className="font-medium">Latest movements</h2>
       {rows.length === 0 ? <p className="text-sm text-neutral-600">No credit movements yet.</p> : (
-        <table className="w-full max-w-3xl text-left text-sm">
+        <table className="w-full max-w-3xl text-start text-sm">
           <tbody>
             {rows.map((r) => (
-              <tr key={r.id} className="border-b border-neutral-100"><td className="py-2 pr-4">{r.email}</td><td className="py-2 pr-4">{r.delta > 0 ? `+${r.delta}` : r.delta}</td><td className="py-2 pr-4">{r.reason}</td><td className="py-2">{formatDate(r.at, locale)}</td></tr>
+              <tr key={r.id} className="border-b border-neutral-100"><td className="py-2 pe-4">{r.email}</td><td className="py-2 pe-4">{r.delta > 0 ? `+${r.delta}` : r.delta}</td><td className="py-2 pe-4">{r.reason}</td><td className="py-2">{formatDate(r.at, locale)}</td></tr>
             ))}
           </tbody>
         </table>

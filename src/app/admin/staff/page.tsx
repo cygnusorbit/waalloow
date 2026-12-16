@@ -23,13 +23,13 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         <p className="mt-1 max-w-xl text-sm text-neutral-600">{ROLE_HELP} The Master login is set up separately and is not changed here.</p>
       </div>
       {msg ? <p role="status" className="max-w-xl rounded border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm">{msg}</p> : null}
-      <table className="w-full max-w-3xl text-left text-sm">
-        <thead><tr className="border-b border-neutral-200 text-xs uppercase text-neutral-500"><th className="py-2 pr-4">Email</th><th className="py-2 pr-4">Role</th><th className="py-2">Change</th></tr></thead>
+      <table className="w-full max-w-3xl text-start text-sm">
+        <thead><tr className="border-b border-neutral-200 text-xs uppercase text-neutral-500"><th className="py-2 pe-4">Email</th><th className="py-2 pe-4">Role</th><th className="py-2">Change</th></tr></thead>
         <tbody>
           {staff.map((p) => (
             <tr key={p.id} className="border-b border-neutral-100">
-              <td className="py-2 pr-4">{p.email}</td>
-              <td className="py-2 pr-4">{p.role}</td>
+              <td className="py-2 pe-4">{p.email}</td>
+              <td className="py-2 pe-4">{p.role}</td>
               <td className="py-2">
                 {p.id === session.user.id ? <span className="text-xs text-neutral-500">You</span> : (
                   <form action={setRoleAction} className="flex gap-2">
@@ -55,16 +55,16 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
       <section id="admin-roles" className="space-y-3">
         <h2 className="text-lg font-semibold">Admin roles</h2>
         <p className="max-w-xl text-sm text-neutral-600">An admin role lets a customer open part of /admin with their own sign-in. Plans, payments, settings, integrations and View as customer stay with the Master.</p>
-        <ul className="max-w-xl list-disc pl-5 text-sm text-neutral-700">
+        <ul className="max-w-xl list-disc ps-5 text-sm text-neutral-700">
           {Object.entries(STAFF_ROLES).map(([k, r]) => <li key={k}><strong>{r.label}</strong>: {r.help}</li>)}
         </ul>
         {adminRoles.length === 0 ? <p className="text-sm text-neutral-600">No admin roles given yet.</p> : (
-          <table className="w-full max-w-3xl text-left text-sm">
-            <thead><tr className="border-b border-neutral-200 text-xs uppercase text-neutral-500"><th className="py-2 pr-4">Email</th><th className="py-2 pr-4">Admin role</th><th /></tr></thead>
+          <table className="w-full max-w-3xl text-start text-sm">
+            <thead><tr className="border-b border-neutral-200 text-xs uppercase text-neutral-500"><th className="py-2 pe-4">Email</th><th className="py-2 pe-4">Admin role</th><th /></tr></thead>
             <tbody>
               {adminRoles.map((a) => (
                 <tr key={a.id} className="border-b border-neutral-100">
-                  <td className="py-2 pr-4">{a.email}</td><td className="py-2 pr-4">{a.role}</td>
+                  <td className="py-2 pe-4">{a.email}</td><td className="py-2 pe-4">{a.role}</td>
                   <td className="py-2"><form action={removeStaffAction}><input type="hidden" name="userId" value={a.userId} /><button type="submit" className={smallButton}>Remove role</button></form></td>
                 </tr>
               ))}

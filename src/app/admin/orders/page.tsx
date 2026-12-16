@@ -23,17 +23,17 @@ export default async function OrdersPage() {
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold">Orders</h1>
       {rows.length === 0 ? <p className="text-sm text-neutral-600">No orders yet.</p> : (
-        <table className="w-full max-w-4xl text-left text-sm">
+        <table className="w-full max-w-4xl text-start text-sm">
           <thead><tr className="border-b border-neutral-200 text-neutral-500">
-            <th className="py-2 pr-4 font-medium">Customer</th><th className="py-2 pr-4 font-medium">Total</th><th className="py-2 pr-4 font-medium">Status</th><th className="py-2 pr-4 font-medium">Invoice</th><th className="py-2 font-medium" />
+            <th className="py-2 pe-4 font-medium">Customer</th><th className="py-2 pe-4 font-medium">Total</th><th className="py-2 pe-4 font-medium">Status</th><th className="py-2 pe-4 font-medium">Invoice</th><th className="py-2 font-medium" />
           </tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-b border-neutral-100">
-                <td className="py-2 pr-4">{r.email}</td>
-                <td className="py-2 pr-4">{formatMoney(r.total, r.currency, locale)}</td>
-                <td className="py-2 pr-4">{r.status}</td>
-                <td className="py-2 pr-4">{numbers.get(r.id) ?? ""}</td>
+                <td className="py-2 pe-4">{r.email}</td>
+                <td className="py-2 pe-4">{formatMoney(r.total, r.currency, locale)}</td>
+                <td className="py-2 pe-4">{r.status}</td>
+                <td className="py-2 pe-4">{numbers.get(r.id) ?? ""}</td>
                 <td className="py-2">
                   {admin.master && r.status === "pending" ? (
                     <form action={markPaidAction.bind(null, r.tenantId, r.id)}><button type="submit" className="rounded border border-neutral-300 px-2 py-1 hover:bg-neutral-100">Mark paid</button></form>

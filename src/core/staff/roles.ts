@@ -8,7 +8,7 @@ export class StaffError extends Error {}
 
 /** The staff admin roles of plan 3a item 7 and what each one may open on /admin. */
 export const STAFF_ROLES = {
-  editor: { label: "editor", help: "Pages, themes, legal pages, SEO and redirects, In-app banners.", areas: ["content"] },
+  editor: { label: "editor", help: "Pages, themes, interface labels, appearance defaults, legal pages, SEO and redirects, In-app banners.", areas: ["content"] },
   support: { label: "support", help: "Look up customers, orders and subscriptions (read only).", areas: ["support"] },
   finance: { label: "finance", help: "Dashboard, orders, subscriptions, refunds and coupons.", areas: ["finance"] },
 } as const;
@@ -23,6 +23,8 @@ export const ITEM_AREAS: Record<string, Area[]> = {
   "admin.themes": ["content"],
   "admin.legal-pages": ["content"],
   "admin.seo": ["content"],
+  "admin.interface-labels": ["content"],
+  "admin.appearance-defaults": ["content"],
   "admin.notice": ["content"],
   "admin.customers": ["support"],
   "admin.orders": ["support", "finance"],

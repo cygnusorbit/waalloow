@@ -44,15 +44,15 @@ export default async function RefundsAndCouponsPage() {
       <p className="max-w-xl text-sm text-neutral-600">Customers type a coupon code when they buy a credit pack. Coupons do not apply to subscriptions yet.</p>
       <CouponForm />
       {coupons.length === 0 ? <p className="text-sm text-neutral-600">No coupons yet.</p> : (
-        <table className="w-full max-w-3xl text-left text-sm">
-          <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pr-4 font-medium">Code</th><th className="py-2 pr-4 font-medium">Discount</th><th className="py-2 pr-4 font-medium">Used</th><th className="py-2 pr-4 font-medium">Last day</th><th className="py-2 font-medium" /></tr></thead>
+        <table className="w-full max-w-3xl text-start text-sm">
+          <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pe-4 font-medium">Code</th><th className="py-2 pe-4 font-medium">Discount</th><th className="py-2 pe-4 font-medium">Used</th><th className="py-2 pe-4 font-medium">Last day</th><th className="py-2 font-medium" /></tr></thead>
           <tbody>
             {coupons.map((c) => (
               <tr key={c.id} className="border-b border-neutral-100">
-                <td className="py-2 pr-4 font-mono">{c.code}</td>
-                <td className="py-2 pr-4">{c.kind === "percent" ? `${c.value}%` : formatMoney(c.value, c.currency ?? "USD", locale)}</td>
-                <td className="py-2 pr-4">{c.used}{c.maxUses !== null ? ` of ${c.maxUses}` : ""}</td>
-                <td className="py-2 pr-4">{c.expiresAt ? formatDate(c.expiresAt, locale) : "None"}</td>
+                <td className="py-2 pe-4 font-mono">{c.code}</td>
+                <td className="py-2 pe-4">{c.kind === "percent" ? `${c.value}%` : formatMoney(c.value, c.currency ?? "USD", locale)}</td>
+                <td className="py-2 pe-4">{c.used}{c.maxUses !== null ? ` of ${c.maxUses}` : ""}</td>
+                <td className="py-2 pe-4">{c.expiresAt ? formatDate(c.expiresAt, locale) : "None"}</td>
                 <td className="py-2"><form action={setCouponActiveAction.bind(null, c.id, !c.active)}><button type="submit" className="rounded border border-neutral-300 px-2 py-1 hover:bg-neutral-100">{c.active ? "Turn off" : "Turn on"}</button></form></td>
               </tr>
             ))}

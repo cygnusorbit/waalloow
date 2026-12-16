@@ -24,7 +24,7 @@ export default async function HelpPage({ params }: { params: Promise<{ id: strin
       {CALL_APPS.map((a) => (
         <section key={a.key} aria-labelledby={`h-${a.key}`} className="space-y-2">
           <h2 id={`h-${a.key}`} className="text-lg font-semibold">{a.name}</h2>
-          <ol className="list-decimal space-y-1 pl-5 text-sm text-neutral-800">{a.steps.map((s) => <li key={s}>{s}</li>)}</ol>
+          <ol className="list-decimal space-y-1 ps-5 text-sm text-neutral-800">{a.steps.map((s) => <li key={s}>{s}</li>)}</ol>
           <p className="text-sm text-neutral-600">{a.loopNote}</p>
         </section>
       ))}

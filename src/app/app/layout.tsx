@@ -10,7 +10,7 @@ import { loadEntitlements } from "@/core/entitlements/load";
 import { buildMenu } from "@/core/menu/build";
 import { getBalance } from "@/core/payments/ledger";
 import { getThemeChoice } from "@/core/themes/service";
-import { themeVars } from "@/core/themes/themes";
+import { getTheme, readableOn, themeVars } from "@/core/themes/themes";
 import { getNotice } from "@/core/notice/notice";
 import { pickNotification } from "@/core/engage/notifications";
 import { dismissNotificationAction } from "@/core/engage/stage5-actions";
@@ -21,6 +21,10 @@ import { currentWorkspace } from "@/core/workspaces/current";
 import { teamState } from "@/core/workspaces/gate";
 import { switchWorkspaceAction } from "@/core/workspaces/actions";
 import { modules } from "@/registry";
+import { getUiLabels } from "@/core/site/ui-labels-store";
+import { cookies } from "next/headers";
+import { COOKIE_NAME, prefsFromCookie, resolvePrefs } from "@/core/shell/prefs";
+import { getAppearanceDefaults } from "@/core/shell/prefs-store";
 import { AccountMenu } from "@/components/shell/account-menu";
 import { menuRowClass } from "@/components/shell/menu-styles";
 import { Shell } from "@/components/shell/shell";
@@ -36,7 +40,12 @@ async function AppFrame({ children }: { children: ReactNode }) {
   const team = await teamState(db, tenant.id, workspace);
   const notice = await getNotice(db, tenant.id);
   const maintenance = await maintenanceNotice(db, tenant.id, parseSecretsKey(process.env.SECRETS_KEY));
-  const themeStyle = themeVars(await getThemeChoice(db, tenant.id)) as React.CSSProperties;
+  const themeChoice = await getThemeChoice(db, tenant.id);
+  const themeStyle = themeVars(themeChoice) as React.CSSProperties;
+  const semiDarkDefault = readableOn(getTheme(themeChoice.key).sidebar) === "#ffffff";
+  const labels = await getUiLabels(db, tenant.id);
+  const defaults = resolvePrefs(await getAppearanceDefaults(db, tenant.id), {});
+  const own = prefsFromCookie((await cookies()).get(COOKIE_NAME)?.value);
   const credits = await getBalance(db, tenant.id, session.user.id);
   const preview = master || Boolean((session.session as { impersonatedBy?: string | null }).impersonatedBy);
   const shown = await pickNotification(db, tenant.id, { record: !preview, userId: session.user.id, isPaid: Boolean((await getUserPlan(db, tenant.id, session.user.id)).subscription), credits, accountCreatedAt: session.user.createdAt });
@@ -62,6 +71,10 @@ async function AppFrame({ children }: { children: ReactNode }) {
   return (
     <Shell
       variant="app"
+      labels={labels}
+      defaults={defaults}
+      own={own}
+      semiDarkDefault={semiDarkDefault}
       brand={{ name: tenant.name, href: "/app" }}
       home={{ label: "Home", href: "/app" }}
       groups={groups}
@@ -71,7 +84,7 @@ async function AppFrame({ children }: { children: ReactNode }) {
           <Link href="/app/credits" className="rounded-md px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/10">
             {credits} credits
           </Link>
-          <AccountMenu email={session.user.email}>
+          <AccountMenu email={session.user.email} label={labels.account}>
             <Link href="/app/plan" className={menuRowClass}>My plan</Link>
             <Link href="/app/invoices" className={menuRowClass}>Invoices</Link>
             <Link href="/app/account" className={menuRowClass}>Account settings</Link>
@@ -97,7 +110,7 @@ async function AppFrame({ children }: { children: ReactNode }) {
             {viewingAs ? (
               <Banner tone="danger" role="alert">
                 <span>You are viewing as {viewingAs}. Account changes are turned off.</span>
-                <form action={stopViewingAction} className="ml-auto"><button type="submit" className="font-medium underline">Stop viewing</button></form>
+                <form action={stopViewingAction} className="ms-auto"><button type="submit" className="font-medium underline">Stop viewing</button></form>
               </Banner>
             ) : null}
             {notice.enabled && notice.text ? (
@@ -112,7 +125,7 @@ async function AppFrame({ children }: { children: ReactNode }) {
               <Banner tone="info" role="note" aria-label="Offer">
                 <span>{shown.text}</span>
                 {shown.href && shown.ctaLabel ? <a href={`/api/notification/click?r=${shown.ruleId}&v=${shown.variantKey}`} className="font-medium underline">{shown.ctaLabel}</a> : null}
-                <form action={dismissNotificationAction.bind(null, shown.ruleId, shown.variantKey)} className="ml-auto"><button type="submit" className="text-xs underline">Close</button></form>
+                <form action={dismissNotificationAction.bind(null, shown.ruleId, shown.variantKey)} className="ms-auto"><button type="submit" className="text-xs underline">Close</button></form>
               </Banner>
             ) : null}
             {maintenance ? (

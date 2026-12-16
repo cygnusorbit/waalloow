@@ -18,21 +18,21 @@ export default async function AuditPage() {
       {rows.length === 0 ? (
         <p className="text-sm text-neutral-600">Nothing recorded yet.</p>
       ) : (
-        <table className="w-full max-w-4xl text-left text-sm">
+        <table className="w-full max-w-4xl text-start text-sm">
           <thead>
             <tr className="border-b border-neutral-200 text-neutral-500">
-              <th className="py-2 pr-4 font-medium">When</th>
-              <th className="py-2 pr-4 font-medium">Actor</th>
-              <th className="py-2 pr-4 font-medium">Action</th>
+              <th className="py-2 pe-4 font-medium">When</th>
+              <th className="py-2 pe-4 font-medium">Actor</th>
+              <th className="py-2 pe-4 font-medium">Action</th>
               <th className="py-2 font-medium">Target</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-b border-neutral-100">
-                <td className="py-2 pr-4">{r.createdAt.toISOString()}</td>
-                <td className="py-2 pr-4">{r.actorId}</td>
-                <td className="py-2 pr-4">{r.action}</td>
+                <td className="py-2 pe-4">{r.createdAt.toISOString()}</td>
+                <td className="py-2 pe-4">{r.actorId}</td>
+                <td className="py-2 pe-4">{r.action}</td>
                 <td className="py-2">{r.target}</td>
               </tr>
             ))}

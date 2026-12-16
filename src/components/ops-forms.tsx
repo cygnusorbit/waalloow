@@ -111,7 +111,7 @@ export function RowForm({ action, fields, label, danger = false }: { action: Act
     <form action={run} className="inline">
       {Object.entries(fields).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <button type="submit" disabled={pending} className={danger ? "text-sm text-red-600 underline" : "text-sm underline"}>{label}</button>
-      {state?.error ? <span role="alert" className="ml-2 text-xs text-red-600">{state.error}</span> : null}
+      {state?.error ? <span role="alert" className="ms-2 text-xs text-red-600">{state.error}</span> : null}
     </form>
   );
 }

@@ -16,7 +16,7 @@ export function TemplateEditor({ kind, label, when, placeholders, subject, text,
   return (
     <section className="max-w-2xl space-y-3 rounded border border-neutral-200 p-4">
       <div>
-        <h2 className="font-medium">{label}{custom ? <span className="ml-2 text-xs font-normal text-neutral-500">Your wording</span> : <span className="ml-2 text-xs font-normal text-neutral-500">Default wording</span>}</h2>
+        <h2 className="font-medium">{label}{custom ? <span className="ms-2 text-xs font-normal text-neutral-500">Your wording</span> : <span className="ms-2 text-xs font-normal text-neutral-500">Default wording</span>}</h2>
         <p className="text-sm text-neutral-600">{when}</p>
       </div>
       <form key={`${subject}|${text}`} action={save} className="space-y-3">
@@ -67,7 +67,7 @@ export function RemoveSuppressionForm({ id }: { id: string }) {
     <form action={run}>
       <input type="hidden" name="id" value={id} />
       <button type="submit" disabled={pending} className="text-sm text-red-600 underline">Remove</button>
-      {state?.error ? <span role="alert" className="ml-2 text-xs text-red-600">{state.error}</span> : null}
+      {state?.error ? <span role="alert" className="ms-2 text-xs text-red-600">{state.error}</span> : null}
     </form>
   );
 }

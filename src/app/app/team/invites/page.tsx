@@ -40,11 +40,11 @@ export default async function InvitesPage() {
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Waiting for an answer</h2>
         {pending.length === 0 ? <p className="text-sm text-neutral-600">No invites waiting.</p> : (
-          <table className="w-full text-left text-sm">
-            <thead><tr className="border-b border-neutral-200 text-xs uppercase text-neutral-500"><th className="py-2 pr-4">Email</th><th className="py-2 pr-4">Role</th><th className="py-2 pr-4">Expires</th><th /></tr></thead>
+          <table className="w-full text-start text-sm">
+            <thead><tr className="border-b border-neutral-200 text-xs uppercase text-neutral-500"><th className="py-2 pe-4">Email</th><th className="py-2 pe-4">Role</th><th className="py-2 pe-4">Expires</th><th /></tr></thead>
             <tbody>
               {pending.map((i) => (
-                <tr key={i.id} className="border-b border-neutral-100"><td className="py-2 pr-4">{i.email}</td><td className="py-2 pr-4">{i.role}</td><td className="py-2 pr-4">{formatDate(i.expiresAt, locale)}</td><td className="py-2"><RevokeInvite id={i.id} /></td></tr>
+                <tr key={i.id} className="border-b border-neutral-100"><td className="py-2 pe-4">{i.email}</td><td className="py-2 pe-4">{i.role}</td><td className="py-2 pe-4">{formatDate(i.expiresAt, locale)}</td><td className="py-2"><RevokeInvite id={i.id} /></td></tr>
               ))}
             </tbody>
           </table>

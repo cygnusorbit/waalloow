@@ -23,7 +23,7 @@ export default async function SubscriptionsPage() {
       <h1 className="text-2xl font-semibold">Subscriptions</h1>
       <p className="max-w-xl text-sm text-neutral-600">Who is on which plan. Customers with no live subscription are on the free plan.</p>
       {admin.master ? <AssignPlanForm plans={sellable.map((p) => ({ id: p.id, name: p.name }))} /> : null}
-      <table className="w-full max-w-4xl text-left text-sm">
+      <table className="w-full max-w-4xl text-start text-sm">
         <thead><tr className="text-neutral-500"><th className="py-1">Customer</th><th>Plan</th><th>Status</th><th>Source</th><th>Paid until</th><th /></tr></thead>
         <tbody>
           {subs.length === 0 ? <tr><td colSpan={6} className="py-3 text-neutral-600">No subscriptions yet.</td></tr> : null}

@@ -1,8 +1,10 @@
 "use client";
 import { useActionState } from "react";
-import { addRedirectAction, saveLegalPagesAction, saveSeoAction, uploadBrandAction, type SiteFormState } from "@/core/site/actions";
+import { addRedirectAction, saveAppearanceDefaultsAction, saveLegalPagesAction, saveSeoAction, saveUiLabelsAction, uploadBrandAction, type SiteFormState } from "@/core/site/actions";
+import type { ShellPrefs } from "@/core/shell/prefs";
 import type { LegalKind } from "@/core/site/legal-pages";
 import type { SeoSettings } from "@/core/site/seo";
+import { UI_LABEL_FIELDS, type UiLabels } from "@/core/site/ui-labels";
 import { buttonClass, inputClass } from "./auth-form-styles";
 import { Field, SettingsForm } from "./platform-settings-forms";
 import { ToggleSwitch } from "./toggle-switch";
@@ -31,6 +33,49 @@ export function SeoForm({ values }: { values: SeoSettings }) {
       </label>
       <Field label="Share image address" name="imageUrl" defaultValue={values.imageUrl} placeholder="https://example.com/share.jpg" hint="Shown when the site is shared. Starts with https:// or /." />
       <ToggleSwitch name="indexing" defaultChecked={values.indexing} label="Let search engines list this site" />
+    </SettingsForm>
+  );
+}
+
+export function UiLabelsForm({ values }: { values: UiLabels }) {
+  const groups = [...new Set(UI_LABEL_FIELDS.map((f) => f.group))];
+  return (
+    <SettingsForm action={saveUiLabelsAction} formKey={JSON.stringify(values)}>
+      {groups.map((g) => (
+        <fieldset key={g} className="space-y-4">
+          <legend className="mb-3 text-base font-medium text-ink">{g}</legend>
+          {UI_LABEL_FIELDS.filter((f) => f.group === g).map((f) => (
+            <Field key={f.key} label={f.label} name={f.key} defaultValue={values[f.key]} placeholder={f.default} hint={[f.hint, `Default: ${f.default}.`, "Empty the box and save to use the default."].filter(Boolean).join(" ")} />
+          ))}
+        </fieldset>
+      ))}
+    </SettingsForm>
+  );
+}
+
+function PickField({ label, name, value, options }: { label: string; name: string; value: string; options: [string, string][] }) {
+  return (
+    <label className="block text-sm font-medium">
+      {label}
+      <select name={name} defaultValue={value} className={`${inputClass} mt-1`}>
+        {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
+      </select>
+    </label>
+  );
+}
+
+/** The platform's look for everyone who has not chosen their own. The option words come from the Interface labels. */
+export function AppearanceDefaultsForm({ values, labels }: { values: ShellPrefs; labels: UiLabels }) {
+  return (
+    <SettingsForm action={saveAppearanceDefaultsAction} formKey={JSON.stringify(values)}>
+      <PickField label={labels.themeMode} name="mode" value={values.mode} options={[["light", labels.modeLight], ["dark", labels.modeDark], ["system", labels.modeSystem]]} />
+      <PickField label={labels.skins} name="skin" value={values.skin} options={[["default", labels.skinDefault], ["bordered", labels.skinBordered]]} />
+      <PickField label={labels.semiDark} name="semiDark" value={values.semiDark === null ? "auto" : values.semiDark ? "on" : "off"} options={[["auto", "Follow the theme"], ["on", "On"], ["off", "Off"]]} />
+      <PickField label={labels.menuSetting} name="menu" value={values.menu} options={[["expanded", labels.menuExpanded], ["collapsed", labels.menuCollapsed]]} />
+      <PickField label={labels.navbarType} name="navbar" value={values.navbar} options={[["sticky", labels.navbarSticky], ["static", labels.navbarStatic], ["hidden", labels.navbarHidden]]} />
+      <PickField label={labels.contentSetting} name="content" value={values.content} options={[["compact", labels.contentCompact], ["wide", labels.contentWide]]} />
+      <PickField label={labels.direction} name="dir" value={values.dir} options={[["ltr", labels.dirLtr], ["rtl", labels.dirRtl]]} />
+      <Field label={labels.primaryColour} name="primary" defaultValue={values.primary ?? ""} placeholder="#7367f0" hint="A colour like #7367f0. Empty keeps the colour of the theme." />
     </SettingsForm>
   );
 }

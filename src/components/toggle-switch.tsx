@@ -15,7 +15,7 @@ export function ToggleSwitch({ label, className = "", ...input }: ToggleSwitchPr
         />
         <span
           aria-hidden="true"
-          className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform motion-reduce:transition-none peer-checked:translate-x-5"
+          className="absolute start-0.5 top-0.5 h-5 w-5 rounded-full bg-(--on-solid) shadow transition-transform motion-reduce:transition-none peer-checked:translate-x-5 rtl:peer-checked:-translate-x-5"
         />
       </span>
     </label>

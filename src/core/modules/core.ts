@@ -20,6 +20,8 @@ export const platformManifest: ModuleManifest = {
     { key: "admin.credits", label: "Credits", href: "/admin/credits", surface: "admin", group: "Sales", defaultPosition: 23 },
     { key: "admin.legal-pages", label: "Legal pages", href: "/admin/legal-pages", surface: "admin", group: "Marketing", defaultPosition: 43 },
     { key: "admin.seo", label: "SEO and redirects", href: "/admin/seo", surface: "admin", group: "Marketing", defaultPosition: 44 },
+    { key: "admin.interface-labels", label: "Interface labels", href: "/admin/interface-labels", surface: "admin", group: "Marketing", defaultPosition: 45 },
+    { key: "admin.appearance-defaults", label: "Appearance defaults", href: "/admin/appearance-defaults", surface: "admin", group: "Marketing", defaultPosition: 46 },
     { key: "admin.themes", label: "Themes", href: "/admin/themes", surface: "admin", group: "Marketing", defaultPosition: 42 },
     { key: "admin.notice", label: "In-app banners", href: "/admin/notice", surface: "admin", group: "Engagement", defaultPosition: 40 },
     { key: "admin.live-activity", label: "Live activity", href: "/admin/live-activity", surface: "admin", group: "Overview", defaultPosition: 11 },

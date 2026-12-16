@@ -10,6 +10,10 @@ import { BrandImageError, isBrandKind, removeBrandImage, saveBrandImage } from "
 import { LEGAL_KINDS, LegalPageError, saveLegalPages, type LegalKind } from "./legal-pages.ts";
 import { addRedirect, RedirectError, removeRedirect, validateRedirect } from "./redirects.ts";
 import { saveSeo, SeoError, validateSeo } from "./seo.ts";
+import { changedLabels, UI_LABEL_FIELDS, UiLabelsError, validateUiLabels } from "./ui-labels.ts";
+import { saveUiLabels } from "./ui-labels-store.ts";
+import { PrefsError, validateAppearanceDefaults } from "../shell/prefs.ts";
+import { saveAppearanceDefaults } from "../shell/prefs-store.ts";
 
 export type SiteFormState = { error?: string; saved?: boolean } | undefined;
 const text = (form: FormData, name: string) => String(form.get(name) ?? "");
@@ -23,7 +27,7 @@ async function run(action: string, target: string, save: (ctx: { tenantId: strin
     const detail = await save({ tenantId: tenant.id, tenant, db });
     await writeAudit(db, tenant.id, { actorId: session.user.id, action, target, detail: detail ?? undefined });
   } catch (e) {
-    if (e instanceof LegalPageError || e instanceof SeoError || e instanceof RedirectError || e instanceof BrandImageError) return { error: e.message };
+    if (e instanceof LegalPageError || e instanceof SeoError || e instanceof RedirectError || e instanceof BrandImageError || e instanceof UiLabelsError || e instanceof PrefsError) return { error: e.message };
     throw e;
   }
   for (const p of paths) revalidatePath(p);
@@ -45,6 +49,22 @@ export async function saveSeoAction(_p: SiteFormState, form: FormData): Promise<
     await saveSeo(db, tenantId, s);
     return { indexing: s.indexing };
   }, ["/admin/seo", "/"]);
+}
+
+export async function saveUiLabelsAction(_p: SiteFormState, form: FormData): Promise<SiteFormState> {
+  return run("site.ui-labels.save", "ui-labels", async ({ tenantId, db }) => {
+    const labels = validateUiLabels(Object.fromEntries(UI_LABEL_FIELDS.map((f) => [f.key, text(form, f.key)])));
+    await saveUiLabels(db, tenantId, labels);
+    return { changed: Object.keys(changedLabels(labels)) };
+  }, ["/admin/interface-labels", "/admin", "/app"]);
+}
+
+export async function saveAppearanceDefaultsAction(_p: SiteFormState, form: FormData): Promise<SiteFormState> {
+  return run("site.appearance-defaults.save", "appearance-defaults", async ({ tenantId, db }) => {
+    const prefs = validateAppearanceDefaults(Object.fromEntries(["mode", "skin", "semiDark", "menu", "navbar", "content", "dir", "primary"].map((k) => [k, text(form, k)])));
+    await saveAppearanceDefaults(db, tenantId, prefs);
+    return { ...prefs };
+  }, ["/admin/appearance-defaults", "/admin", "/app"]);
 }
 
 export async function addRedirectAction(_p: SiteFormState, form: FormData): Promise<SiteFormState> {

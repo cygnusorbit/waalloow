@@ -48,7 +48,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
           {settings.bundles.map((b) => (
             <li key={b.id} className="rounded-lg border border-neutral-200 bg-(--surface) p-4">
               <p className="font-medium">{b.name}</p>
-              <p className="text-2xl font-semibold">{b.credits}<span className="ml-1 text-sm font-normal text-neutral-500">credits</span></p>
+              <p className="text-2xl font-semibold">{b.credits}<span className="ms-1 text-sm font-normal text-neutral-500">credits</span></p>
               <p className="text-sm text-neutral-600">{formatPrice(b.amount, settings.currency)}</p>
               <form action={buyCreditsAction.bind(null, b.id)} className="mt-3">
                 <label className="mb-2 block text-xs font-medium text-neutral-600">Coupon code (optional)<input name="coupon" autoComplete="off" maxLength={40} className={`${inputClass} mt-1`} /></label>

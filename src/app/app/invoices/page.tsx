@@ -13,17 +13,17 @@ export default async function InvoicesPage() {
       {rows.length === 0 ? (
         <p className="text-sm text-neutral-600">You have no invoices yet. One appears here as soon as a payment is confirmed.</p>
       ) : (
-        <table className="w-full text-left text-sm">
+        <table className="w-full text-start text-sm">
           <thead><tr className="border-b border-neutral-200 text-neutral-500">
-            <th className="py-2 pr-4 font-medium">Invoice</th><th className="py-2 pr-4 font-medium">Date</th><th className="py-2 pr-4 font-medium">Total</th><th className="py-2 pr-4 font-medium">Status</th><th className="py-2 font-medium"><span className="sr-only">Actions</span></th>
+            <th className="py-2 pe-4 font-medium">Invoice</th><th className="py-2 pe-4 font-medium">Date</th><th className="py-2 pe-4 font-medium">Total</th><th className="py-2 pe-4 font-medium">Status</th><th className="py-2 font-medium"><span className="sr-only">Actions</span></th>
           </tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-b border-neutral-100">
-                <td className="py-2 pr-4">{r.number}</td>
-                <td className="py-2 pr-4">{formatDate(r.issuedAt, locale)}</td>
-                <td className="py-2 pr-4">{formatMoney(r.total, r.currency, locale)}</td>
-                <td className="py-2 pr-4">{r.status === "void" ? "Void (refunded)" : "Paid"}</td>
+                <td className="py-2 pe-4">{r.number}</td>
+                <td className="py-2 pe-4">{formatDate(r.issuedAt, locale)}</td>
+                <td className="py-2 pe-4">{formatMoney(r.total, r.currency, locale)}</td>
+                <td className="py-2 pe-4">{r.status === "void" ? "Void (refunded)" : "Paid"}</td>
                 <td className="py-2 whitespace-nowrap">
                   <a href={`/app/invoices/${r.id}/file`} target="_blank" rel="noopener" className="underline">Print invoice</a>
                   <span aria-hidden="true"> · </span>

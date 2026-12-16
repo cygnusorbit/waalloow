@@ -5,18 +5,19 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md";
 
 const BASE =
-  "inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50 motion-reduce:transition-none";
+  "inline-flex items-center justify-center gap-2 font-medium leading-[1.375] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50 motion-reduce:transition-none";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-primary text-primary-fg hover:bg-(--accent-hover)",
-  secondary: "border border-line bg-card text-ink hover:bg-shell",
+  primary: "bg-primary text-primary-fg shadow-[0_2px_6px_0_color-mix(in_srgb,var(--accent)_30%,transparent)] hover:bg-(--accent-hover)",
+  secondary: "border border-(--line-strong) bg-transparent text-muted hover:bg-shell",
   ghost: "text-primary hover:bg-primary/10",
-  danger: "bg-danger text-white hover:opacity-90",
+  danger: "bg-danger text-(--on-solid) shadow-[0_2px_6px_0_color-mix(in_srgb,var(--danger)_30%,transparent)] hover:opacity-90",
 };
 
+/** Measured on the reference: normal 38 px high with 6 px corners and 15 px text; small 13 px text with 4 px corners. */
 const SIZES: Record<Size, string> = {
-  sm: "px-3 py-1.5 text-xs",
-  md: "px-4 py-2 text-sm",
+  sm: "rounded-sm px-3.5 py-[5px] text-[0.8125rem]",
+  md: "h-9.5 rounded-md px-5 text-[0.9375rem]",
 };
 
 /** The class string for a button look, for places that need a plain element (a form button, a link). */

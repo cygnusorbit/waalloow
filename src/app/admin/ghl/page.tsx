@@ -34,9 +34,9 @@ export default async function GhlPage() {
         <InboundSecretForm hasSecret={hasSecret} />
         {review > 0 ? <p role="alert" className="text-sm text-amber-700">{review} contact deletion {review === 1 ? "request needs" : "requests need"} your review.</p> : null}
         {recent.length === 0 ? <p className="text-sm text-neutral-600">No inbound calls yet.</p> : (
-          <table className="w-full max-w-3xl text-left text-sm">
-            <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pr-4 font-medium">When</th><th className="py-2 pr-4 font-medium">Type</th><th className="py-2 font-medium">Result</th></tr></thead>
-            <tbody>{recent.map((e) => <tr key={e.id} className="border-b border-neutral-100"><td className="py-2 pr-4">{formatDate(e.createdAt, locale, true)}</td><td className="py-2 pr-4">{e.type}</td><td className="py-2">{e.result}</td></tr>)}</tbody>
+          <table className="w-full max-w-3xl text-start text-sm">
+            <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pe-4 font-medium">When</th><th className="py-2 pe-4 font-medium">Type</th><th className="py-2 font-medium">Result</th></tr></thead>
+            <tbody>{recent.map((e) => <tr key={e.id} className="border-b border-neutral-100"><td className="py-2 pe-4">{formatDate(e.createdAt, locale, true)}</td><td className="py-2 pe-4">{e.type}</td><td className="py-2">{e.result}</td></tr>)}</tbody>
           </table>
         )}
       </section>
