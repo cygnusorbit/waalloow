@@ -32,7 +32,7 @@ async function Pricing() {
         <p className="mx-auto mt-3 max-w-xl text-center text-neutral-600">Start free. Pay once for a backdrop you love, or subscribe for more.</p>
 
         <div className="mt-10 grid gap-5 sm:grid-cols-2">
-          <article className="rounded-lg border border-neutral-200 bg-(--surface) p-6">
+          <article className="rounded-md bg-card p-6 shadow-card">
             <h2 className="text-lg font-semibold">Free</h2>
             <p className="mt-1 text-3xl font-semibold">{formatPrice(0, price.currency)}</p>
             <ul className="mt-4 space-y-2 text-sm text-neutral-700">
@@ -42,7 +42,7 @@ async function Pricing() {
             </ul>
             <Link href="/start" className={`${cta} mt-6`}>Get a free sample</Link>
           </article>
-          <article className="rounded-lg border-2 border-(--accent) bg-(--surface) p-6">
+          <article className="rounded-md bg-card p-6 shadow-card ring-2 ring-(--accent)">
             <h2 className="text-lg font-semibold">One backdrop</h2>
             <p className="mt-1 text-3xl font-semibold">{formatPrice(price.amount, price.currency)}<span className="ml-1 text-sm font-normal text-neutral-500">once</span></p>
             <ul className="mt-4 space-y-2 text-sm text-neutral-700">
@@ -59,7 +59,7 @@ async function Pricing() {
             <h2 className="text-xl font-semibold">Subscriptions</h2>
             <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {paidPlans.map((p) => (
-                <li key={p.id} className="rounded-lg border border-neutral-200 bg-(--surface) p-5">
+                <li key={p.id} className="rounded-md bg-card p-5 shadow-card">
                   <p className="font-medium">{p.name}</p>
                   <p className="text-2xl font-semibold">{formatPrice(p.priceAmount, p.priceCurrency)}<span className="ml-1 text-sm font-normal text-neutral-500">per {p.billingInterval}</span></p>
                   <Link href="/signup" className={`${cta} mt-4`}>Choose {p.name}</Link>
@@ -74,7 +74,7 @@ async function Pricing() {
           <p className="mt-1 text-sm text-neutral-600">Buy credits when you need them. They do not expire.</p>
           <ul className="mt-4 grid gap-4 sm:grid-cols-3">
             {credits.bundles.map((b) => (
-              <li key={b.id} className="rounded-lg border border-neutral-200 bg-(--surface) p-5">
+              <li key={b.id} className="rounded-md bg-card p-5 shadow-card">
                 <p className="font-medium">{b.name}</p>
                 <p className="text-2xl font-semibold">{b.credits}<span className="ml-1 text-sm font-normal text-neutral-500">credits</span></p>
                 <p className="text-sm text-neutral-600">{formatPrice(b.amount, credits.currency)}</p>
