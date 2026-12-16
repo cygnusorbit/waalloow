@@ -7,6 +7,8 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
+import { CardBody, CardHeader } from "@/components/ui/card";
+import { Donut, ListRow, ProgressBar } from "@/components/ui/charts";
 
 const LABEL = { draft: "Draft", sample_ready: "Sample ready", awaiting_payment: "Awaiting payment", purchased: "Purchased" } as const;
 
@@ -74,7 +76,32 @@ export default async function CustomerAppHome() {
         </Card>
       </section>
 
-      {credits > 0 ? <p className="text-sm text-muted">You have {credits} credits.</p> : null}
+      {projects.length > 0 ? (
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Card>
+            <CardHeader title="Backdrops by status" />
+            <CardBody className="pt-0">
+              <Donut
+                title="Your backdrops by status"
+                slices={(["draft", "sample_ready", "awaiting_payment", "purchased"] as const).map((k) => ({ label: LABEL[k], value: projects.filter((p) => p.status === k).length, tone: ({ draft: "info", sample_ready: "primary", awaiting_payment: "warning", purchased: "success" } as const)[k] }))}
+                centre={<span className="text-xl font-medium text-ink">{projects.length}</span>}
+              />
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title="Your progress" />
+            <CardBody className="pt-0">
+              <ProgressBar label="Setup steps done" value={Math.round((steps.filter((s) => s.done).length / steps.length) * 100)} note={`${steps.filter((s) => s.done).length} of ${steps.length}`} />
+              <ul className="mt-3 divide-y divide-line">
+                <ListRow title="Credits" figure={credits} tone="warning" />
+                <ListRow title="Backdrops" figure={projects.length} tone="primary" />
+                <ListRow title="Purchased" figure={projects.filter((p) => p.status === "purchased").length} tone="success" />
+              </ul>
+            </CardBody>
+          </Card>
+        </div>
+      ) : null}
+      {credits > 0 && projects.length === 0 ? <p className="text-sm text-muted">You have {credits} credits.</p> : null}
     </div>
   );
 }

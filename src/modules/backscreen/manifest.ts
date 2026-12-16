@@ -14,8 +14,8 @@ export const backscreenManifest: ModuleManifest = {
     { label: "GoHighLevel override", href: "/admin/ghl", note: "BackScreen's own GoHighLevel settings" },
   ],
   menu: [
-    { key: "bs.create", label: "Create backdrop", href: "/app/backscreen/create", surface: "app", group: "backscreen", defaultPosition: 10 },
-    { key: "bs.free", label: "Free backgrounds", href: "/app/backscreen/free", surface: "app", group: "backscreen", defaultPosition: 30 },
-    { key: "bs.mine", label: "My backdrops", href: "/app/backscreen", surface: "app", group: "backscreen", defaultPosition: 20 },
+    { key: "bs.create", label: "Create backdrop", href: "/app/backscreen/create", surface: "app", group: "BackScreen", defaultPosition: 10 },
+    { key: "bs.free", label: "Free backgrounds", href: "/app/backscreen/free", surface: "app", group: "BackScreen", defaultPosition: 30 },
+    { key: "bs.mine", label: "My backdrops", href: "/app/backscreen", surface: "app", group: "BackScreen", defaultPosition: 20 },
   ],
 };

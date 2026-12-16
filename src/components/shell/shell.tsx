@@ -44,6 +44,7 @@ const GROUP_ICONS: [RegExp, IconName][] = [
   [/people|customer/i, "users"],
   [/team/i, "users"],
   [/brand/i, "palette"],
+  [/account/i, "user"],
   [/billing|plan/i, "card"],
   [/commerce|sales|order/i, "cart"],
   [/email|marketing/i, "mail"],

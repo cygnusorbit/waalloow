@@ -6,8 +6,14 @@ import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
 import { formatDate, getLocale } from "@/core/settings/locale";
 import { inputClass } from "@/components/auth-form-styles";
+import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatCard } from "@/components/ui/stat-card";
+import { PersonCell } from "@/components/ui/avatar";
+import { TableCard } from "@/components/ui/table-card";
+import { buttonStyles } from "@/components/ui/button";
 
-const smallButton = "rounded border border-neutral-300 px-2 py-1 text-xs font-medium hover:bg-neutral-100";
+const smallButton = buttonStyles("secondary", "sm");
 
 export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ q?: string; msg?: string }> }) {
   const admin = await requireStaffAs("support");
@@ -18,28 +24,39 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const customers = await listCustomers(getDb(), tenant.id, { q });
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">All customers</h1>
-        <p className="mt-1 max-w-xl text-sm text-neutral-600">Everyone who has an account on this site. {admin.master ? "Suspending a customer signs them out and blocks sign-in. View as customer opens their app with a banner; it is logged." : "You can look people up here; changes are for the Master."}</p>
-      </div>
-      {msg ? <p role="status" className="max-w-xl rounded border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm">{msg}</p> : null}
-      <form method="get" className="flex max-w-md gap-2">
-        <input name="q" defaultValue={q ?? ""} placeholder="Search by email or name" aria-label="Search customers" className={inputClass} />
-        <button type="submit" className={smallButton}>Search</button>
-      </form>
-      {customers.length === 0 ? <p className="text-sm text-neutral-600">No customers found.</p> : (
+      <PageHeader
+        title="All customers"
+        description={`Everyone who has an account on this site. ${admin.master ? "Suspending a customer signs them out and blocks sign-in. View as customer opens their app with a banner; it is logged." : "You can look people up here; changes are for the Master."}`}
+      />
+      {msg ? <p role="status" className="max-w-xl rounded-md border border-line bg-card px-3 py-2 text-sm text-ink">{msg}</p> : null}
+      <dl className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard icon="users" tone="primary" label={q ? "Matching customers" : "Customers"} value={String(customers.length)} />
+        <StatCard icon="check" tone="success" label="Able to sign in" value={String(customers.filter((c) => !c.banned).length)} />
+        <StatCard icon="close" tone="danger" label="Suspended" value={String(customers.filter((c) => c.banned).length)} />
+        <StatCard icon="bolt" tone="warning" label="Credits held" value={String(customers.reduce((n, c) => n + c.credits, 0))} />
+      </dl>
+      <TableCard
+        title="Customers"
+        toolbar={
+          <form method="get" className="flex w-full max-w-md gap-2">
+            <input name="q" defaultValue={q ?? ""} placeholder="Search by email or name" aria-label="Search customers" className={inputClass} />
+            <button type="submit" className={buttonStyles("primary", "md")}>Search</button>
+          </form>
+        }
+      >
+      {customers.length === 0 ? <p className="px-6 py-5 text-[0.9375rem] text-muted">No customers found.</p> : (
         <table className="w-full text-start text-sm">
-          <thead><tr className="border-b border-neutral-200 text-xs uppercase text-neutral-500"><th className="py-2 pe-4">Email</th><th className="py-2 pe-4">Name</th><th className="py-2 pe-4">Role</th><th className="py-2 pe-4">Credits</th><th className="py-2 pe-4">Backdrops</th><th className="py-2 pe-4">Joined</th><th className="py-2">Actions</th></tr></thead>
+          <thead><tr><th>Customer</th><th>Role</th><th>Status</th><th>Credits</th><th>Backdrops</th><th>Joined</th><th>Actions</th></tr></thead>
           <tbody>
             {customers.map((c) => (
               <tr key={c.id} className="border-b border-neutral-100 align-top">
-                <td className="py-2 pe-4">{c.email}{c.banned ? <span className="ms-2 rounded bg-red-100 px-1.5 py-0.5 text-xs text-red-700">Suspended</span> : null}</td>
-                <td className="py-2 pe-4">{c.name}</td>
-                <td className="py-2 pe-4">{c.role}</td>
-                <td className="py-2 pe-4">{c.credits}</td>
-                <td className="py-2 pe-4">{c.backdrops}</td>
-                <td className="py-2 pe-4">{formatDate(c.createdAt, locale)}</td>
-                <td className="py-2">
+                <td><PersonCell name={c.name || c.email} line={c.email} /></td>
+                <td>{c.role}</td>
+                <td><Badge tone={c.banned ? "danger" : "success"}>{c.banned ? "Suspended" : "Active"}</Badge></td>
+                <td>{c.credits}</td>
+                <td>{c.backdrops}</td>
+                <td>{formatDate(c.createdAt, locale)}</td>
+                <td>
                   {c.id === session.user.id ? <span className="text-xs text-neutral-500">You</span> : !admin.master ? <span className="text-xs text-neutral-500">Read only</span> : (
                     <div className="flex flex-wrap gap-2">
                       {!c.banned ? (
@@ -55,6 +72,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
           </tbody>
         </table>
       )}
+      </TableCard>
     </div>
   );
 }

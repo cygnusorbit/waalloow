@@ -3,6 +3,8 @@ import { DeleteAccountForm, ProfileForm, SignOutOthersForm, UnsubscribeForm } fr
 import { requireCustomer } from "@/core/auth/request-context";
 import { emailOptins } from "@/core/db/schema";
 import { scoped } from "@/core/db/scoped";
+import { PageHeader } from "@/components/ui/page-header";
+import { Tabs } from "@/components/ui/tabs";
 
 export const metadata = { title: "Account settings · WaallooW" };
 
@@ -10,10 +12,19 @@ export default async function AccountPage() {
   const { session, tenant, db } = await requireCustomer();
   const [optin] = await scoped(db, { tenantId: tenant.id }).select(emailOptins, eq(emailOptins.email, session.user.email.toLowerCase())).limit(1);
   const subscribed = Boolean(optin && optin.confirmedAt && !optin.optedOutAt);
-  const h2 = "text-lg font-semibold";
+  const h2 = "text-lg font-medium";
   return (
-    <div className="max-w-2xl space-y-10">
-      <h1 className="text-2xl font-semibold">Account settings</h1>
+    <div className="max-w-4xl space-y-6">
+      <PageHeader title="Account settings" />
+      <Tabs
+        label="Account settings sections"
+        items={[
+          { label: "Profile", href: "#profile" },
+          { label: "Login and 2FA", href: "#login" },
+          { label: "Email and consent", href: "#email" },
+          { label: "Export or delete data", href: "#data" },
+        ]}
+      />
 
       <section id="profile" className="space-y-3">
         <h2 className={h2}>Profile</h2>

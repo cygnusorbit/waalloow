@@ -22,8 +22,12 @@ export type Dashboard = {
   creditsSpent: number;
   creditsBought: number;
   aiCost: { currency: string; total: number; calls: number; failed: number };
+  /** The period cut into equal buckets, oldest first, for charts. `start` is the first moment of the bucket. */
+  series: { start: Date; paidOrders: number; revenue: number; newCustomers: number; creditsSpent: number }[];
   truncated: boolean;
 };
+
+export const SERIES_BUCKETS = 7;
 
 /** Revenue, usage and cost for the last `days` days, from orders, the credit ledger, AI usage and the customer list. */
 export const getDashboard = async (db: Db, tenantId: string, days: number, now: Date = new Date()): Promise<Dashboard> => {
@@ -40,6 +44,12 @@ export const getDashboard = async (db: Db, tenantId: string, days: number, now: 
   const byCurrency = new Map<string, number>();
   for (const o of ord) if (o.status === "paid") byCurrency.set(o.currency, (byCurrency.get(o.currency) ?? 0) + o.total);
   const aiCurrency = ai[0]?.currency ?? "USD";
+  const width = (days * day) / SERIES_BUCKETS;
+  const slot = (at: Date) => Math.min(SERIES_BUCKETS - 1, Math.max(0, Math.floor((at.getTime() - since.getTime()) / width)));
+  const series = Array.from({ length: SERIES_BUCKETS }, (_, i) => ({ start: new Date(since.getTime() + i * width), paidOrders: 0, revenue: 0, newCustomers: 0, creditsSpent: 0 }));
+  for (const o of ord) if (o.status === "paid") { const b = series[slot(o.createdAt)]!; b.paidOrders += 1; b.revenue += o.total; }
+  for (const u of users) series[slot(u.createdAt)]!.newCustomers += 1;
+  for (const l of led) if (l.delta < 0) series[slot(l.createdAt)]!.creditsSpent -= l.delta;
   return {
     days,
     revenue: [...byCurrency].map(([currency, total]) => ({ currency, total })),
@@ -50,6 +60,7 @@ export const getDashboard = async (db: Db, tenantId: string, days: number, now: 
     creditsSpent: led.filter((l) => l.delta < 0).reduce((n, l) => n - l.delta, 0),
     creditsBought: led.filter((l) => l.delta > 0 && l.reason.startsWith("purchase")).reduce((n, l) => n + l.delta, 0),
     aiCost: { currency: aiCurrency, total: ai.reduce((n, a) => n + a.cost, 0), calls: ai.length, failed: ai.filter((a) => a.status === "failed").length },
+    series,
     truncated: [ord, led, ai, users, subs].some((r) => r.length >= MAX_ROWS),
   };
 };

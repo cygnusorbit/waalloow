@@ -55,16 +55,26 @@ async function AppFrame({ children }: { children: ReactNode }) {
     ...menu.map((g) => ({ group: g.group, items: g.items.map((i) => ({ key: i.key, label: i.label, href: i.href })) })),
     ...(team.on
       ? [
+          { group: "Brand kit", items: [{ key: "brand-kit", label: "Logos and colors", href: "/app/brand-kit" }] },
           {
             group: "Team",
             items: [
               { key: "team-members", label: "Members and roles", href: "/app/team/members" },
               { key: "team-invites", label: "Invites", href: "/app/team/invites" },
-              { key: "brand-kit", label: "Brand kit", href: "/app/brand-kit" },
             ],
           },
         ]
       : []),
+    {
+      group: "Billing",
+      items: [
+        { key: "billing-plan", label: "Plan and upgrade", href: "/app/plan" },
+        { key: "billing-invoices", label: "Invoices", href: "/app/invoices" },
+        { key: "billing-payment-method", label: "Payment method", href: "/app/payment-method" },
+        { key: "billing-credits", label: "Credits and add-ons", href: "/app/credits" },
+      ],
+    },
+    { group: "Account settings", items: [{ key: "account-profile", label: "Profile", href: "/app/account" }] },
   ];
   const hasBanners = Boolean(viewingAs || (notice.enabled && notice.text) || shown || maintenance);
 

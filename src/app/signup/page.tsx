@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { MagicLinkForm } from "@/components/magic-link-form";
+import { AuthCover } from "@/components/auth-cover";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
 import { getLegalSettings } from "@/core/settings/platform-settings";
@@ -14,12 +15,12 @@ async function SignUpForm() {
 
 export default function SignUpPage() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
+    <AuthCover>
       <h1 className="text-2xl font-semibold">Create your account</h1>
       <p className="text-sm text-neutral-600">Make a free sample of your branded video-call backdrop.</p>
       <Suspense>
         <SignUpForm />
       </Suspense>
-    </main>
+    </AuthCover>
   );
 }

@@ -58,7 +58,20 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 <!-- changelog:start -->
 <!-- Generated from CHANGELOG.md by .patch-backups/sync_readme_changelog.py. Do not edit between these markers. -->
 
-Latest release: **0.0.29**. Full history: [CHANGELOG.md](CHANGELOG.md).
+Latest release: **0.0.30**. Full history: [CHANGELOG.md](CHANGELOG.md).
+
+### [0.0.30] - 2026-12-16
+
+- **Menus regrouped in the plan's order** (`src/core/modules/core.ts`, `src/app/app/layout.tsx`, `src/modules/*/manifest.ts`, `src/components/shell/shell.tsx`, patch `patch_0_0_30_menu.py`). Admin groups are now Overview, People, Commerce, Email, Engagement, Content, Modules, Integrations, System (plan 14a), each item in the plan's order; Security (2FA) is Security, Menu order is Menu and module order, Email opt-ins is Subscribers, Orders is Orders and invoices, Credits is Add-ons and credits, Plans is Plans and pricing, and Payments sits under Integrations. Customer menu: BackScreen and CreativeStudio (names with capitals), then Brand kit, Team, Billing (Plan and upgrade, Invoices, Payment method, Credits and add-ons) and Account settings. Item keys did not change, so roles and saved order still work.
+- **Shared page parts** (`src/components/ui/`, patch `patch_0_0_30_m1_components.py`): Card with CardHeader and CardBody, TableCard with Pagination, Avatar and PersonCell, Tabs, Field, FormGrid and FormActions.
+- **Charts without a new package** (`src/components/ui/charts.tsx`): AreaSparkline, BarChart, RadialGauge, Donut, ProgressBar and ListRow, drawn as SVG with the shell tokens, so light, dark and the accent colour apply by themselves.
+- **Dashboards with charts** (patch `patch_0_0_30_dashboards.py`): `/admin` has Earning reports (bars), New customers (area), Orders (donut), AI calls (gauge) and Credits (progress and list); `/app` has Backdrops by status and Your progress. `getDashboard` now returns `series` (7 equal slices of the period).
+- **List page pattern** (`src/app/admin/customers/page.tsx`, patch `patch_0_0_30_customers_list.py`): four stat cards, one table card with search, avatar cells and status badges.
+- **Page panels and table cards by one CSS block** (`src/app/globals.css`, patches `patch_0_0_30_m1_components.py` and `patch_0_0_30_page_panels_css.py`): every table inside a page is a card with row hover; `section.space-y-2/3` and `form.max-w-*` become cards. This restyles about 24 table pages and 28 sections without editing each.
+- **Sign-in cover layout** (`src/components/auth-cover.tsx`, patch `patch_0_0_30_auth_cover.py`): `/login`, `/signup` and `/login/2fa` with a brand panel beside the form. **Account settings** (`/app/account`): header and a tab row of the four section names. **404**: large number.
+- No migration, no new package, no new environment variable.
+- Not verified: any browser look (the server was not running and the sign-in must be done by the person); dark mode and the Bordered skin on the new cards; Safari and Firefox; the mobile drawer.
+- Not done: `/pricing` plan cards with the monthly and annual switch, the `/start` wizard look, legal pages in the FAQ style, per-page migration of the other list and settings pages (they get the shared table and panel look from CSS only), top-bar language, shortcuts and bell (no plan feature).
 
 ### [0.0.29] - 2026-12-16
 
@@ -106,17 +119,6 @@ Latest release: **0.0.29**. Full history: [CHANGELOG.md](CHANGELOG.md).
 - Not verified: a real OpenAI or fal.ai headshot (only the mock was used); whether the real face stays recognisably the same person; there is no face detection, so a photo without a face is not refused; the vendors' retention terms were not read, so the notice wording must be matched to them and reviewed by a lawyer before launch; Safari and Firefox rendering.
 - Not in this release: the final label review, Google and CAPTCHA setup.
 - Tests: 238 pass (new `headshot.test.ts`; extended real-database test for consent once, own-photo switch every run, no selfie saved, charge 8, no charge on failure); a browser run of 10 checks.
-
-### [0.0.25] - 2026-12-16
-
-- **CreativeStudio batch C, part 2: Logo designer** (menu item "Logo designer", `src/core/imaging/logo-designer.ts`). The customer types a brand name, an optional tagline and what the business does, then picks a style (Modern, Playful, Classic, Minimal), colours (Ocean blue, Forest green, Sunset orange, Black and white) and a layout (Icon above the name, Icon beside the name, Name only). The image provider draws only one icon; the brand name is never sent to it. Our code cuts the icon out of its plain background, traces it into clean shapes (`imagetracerjs`) and sets the name and tagline as real letter outlines from the bundled Inter font (new dependency `opentype.js` 2.0.2, MIT), so the name is spelled exactly as typed and the SVG looks the same everywhere. The result is a transparent PNG (1600 px wide, so "Next: Brand mockup" works) plus a matching SVG saved in My Files (`...-logo-designer.svg`). An icon that does not come out clean is refused with nothing charged. The mock provider now returns a simple symbol on white for logo icons (`mock-provider.ts`). Choices are in `studio-options.ts`; `service.ts` saves extra files with a result (`extras`, which also keeps the poster background name unchanged).
-- **Moderation** (`src/core/moderation/`, admin page `/admin/moderation`, menu item "Moderation", Master only). Every typed text box in CreativeStudio (prompt, instruction, headline, subtitle, details, brand name, tagline, description) is checked against a blocked-words list before anything is made or charged; a match is refused with "We can't make that..." and costs nothing. A starting list of well-known brands and characters is built in; the Master can edit it (one per line, up to 500; emptying the box returns to the starting list). Refusals by our list and by the image service's own safety checks are counted and shown (last 30 days by reason, latest 25). The typed words are never stored. Saves are audit-logged.
-- **Generated content terms** (`/generated-content-terms`, the fourth legal page on the Legal pages admin page, footer link, sitemap). Starter wording (not lawyer reviewed): AI results can resemble existing marks, we do not search trademarks, the customer checks before relying on a logo, the customer may use the result, no indemnity. A person accepts it once with a slide switch before the first logo (recorded in the audit log per person).
-- **Credits.** New row Logo designer 6 (placeholder until the bake-off), with the margin line and the "On" switch; `manifest.ts` version 0.0.5.
-- Run `npm install` on your own computer (new package `opentype.js`). `THIRD_PARTY_NOTICES.md` regenerated. No migration, no new environment variable.
-- Not verified: a real OpenAI or fal.ai icon (only the mock was used, so cut-out quality on real pictures is untested); the image-service refusal check matches common wording in the error text and may miss a vendor's phrasing; the starting blocked list catches names, not look-alike pictures; Safari and Firefox rendering; the wording of the Generated content terms needs a lawyer.
-- Not in this release: Headshots (0.0.26), the final label review, Google and CAPTCHA setup.
-- Tests: 236 pass (new `moderation.test.ts`, `logo-designer.test.ts`, extended real-database test for terms, refusals, charges and the off switch); a browser run of 15 checks.
 <!-- changelog:end -->
 
 ## Known gaps

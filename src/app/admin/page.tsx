@@ -13,6 +13,8 @@ import { formatPrice } from "@/core/plans/price";
 import { Banner } from "@/components/ui/banner";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { AreaSparkline, BarChart, Donut, ListRow, ProgressBar, RadialGauge } from "@/components/ui/charts";
 
 export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const admin = await requireAdminUser();
@@ -65,6 +67,51 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
         <StatCard icon="cpu" tone="danger" label="AI cost" value={formatPrice(d.aiCost.total, d.aiCost.currency)} note={`${d.aiCost.calls} calls, ${d.aiCost.failed} failed`} />
         <StatCard icon="building" tone="primary" label="Tenants and users" value={`${t?.n ?? 0} / ${u?.n ?? 0}`} />
       </dl>
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader title="Earning reports" subtitle={`Paid orders over the last ${days} days`} />
+          <CardBody className="pt-0">
+            <BarChart title={`Paid orders per period, last ${days} days`} data={d.series.map((b) => ({ label: b.start.toLocaleDateString("en", { day: "numeric", month: "short" }), value: b.paidOrders }))} />
+            <dl className="mt-5 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-md border border-line p-3"><dt className="text-[0.8125rem] text-muted">Paid orders</dt><dd className="text-lg font-medium text-ink">{d.paidOrders}</dd></div>
+              <div className="rounded-md border border-line p-3"><dt className="text-[0.8125rem] text-muted">Refunded</dt><dd className="text-lg font-medium text-ink">{d.refundedOrders}</dd></div>
+              <div className="rounded-md border border-line p-3"><dt className="text-[0.8125rem] text-muted">Credits bought</dt><dd className="text-lg font-medium text-ink">{d.creditsBought}</dd></div>
+            </dl>
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader title="New customers" subtitle={`Last ${days} days`} />
+          <CardBody className="pt-0">
+            <p className="text-2xl font-medium text-ink">{d.newCustomers}</p>
+            <AreaSparkline tone="success" title={`New customers per period, last ${days} days`} data={d.series.map((b) => b.newCustomers)} />
+          </CardBody>
+        </Card>
+      </div>
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Card>
+          <CardHeader title="Orders" subtitle="Paid against refunded" />
+          <CardBody className="pt-0">
+            <Donut title="Paid and refunded orders" slices={[{ label: "Paid", value: d.paidOrders, tone: "success" }, { label: "Refunded", value: d.refundedOrders, tone: "danger" }]} centre={<span className="text-xl font-medium text-ink">{d.paidOrders + d.refundedOrders}</span>} />
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader title="AI calls" subtitle="Calls that worked" />
+          <CardBody className="pt-0">
+            <RadialGauge title="Share of AI calls that worked" label={`${d.aiCost.calls} calls`} tone="info" value={d.aiCost.calls ? Math.round(((d.aiCost.calls - d.aiCost.failed) / d.aiCost.calls) * 100) : 100} />
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader title="Credits" subtitle="Spent against bought" />
+          <CardBody className="pt-0">
+            <ProgressBar label="Spent" tone="warning" value={d.creditsBought ? Math.min(100, Math.round((d.creditsSpent / d.creditsBought) * 100)) : 0} note={`${d.creditsSpent} of ${d.creditsBought} bought`} />
+            <ul className="mt-3 divide-y divide-line">
+              <ListRow title="Active paid plans" figure={d.activePaidPlans} tone="primary" />
+              <ListRow title="Tenants" figure={t?.n ?? 0} tone="info" />
+              <ListRow title="Users" figure={u?.n ?? 0} tone="success" />
+            </ul>
+          </CardBody>
+        </Card>
+      </div>
       {d.truncated ? <p className="text-xs text-warning-ink">Some numbers cover only the newest 20,000 rows.</p> : null}
     </div>
   );
