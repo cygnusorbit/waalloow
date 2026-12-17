@@ -3,9 +3,10 @@ import type { Field } from "@puckeditor/core";
 import { safeHref } from "@/core/pages/safe";
 import { ASSETS, at } from "./layer";
 import { LandingSiteField } from "./landing-site-field";
+import { StartLauncher } from "./start-modal";
 
 /** sitePlaceholder is the text the box types out; siteHint is what the box shows while the visitor is in it. */
-export type LandingCtaProps = { siteLabel: string; sitePlaceholder: string; siteHint?: string; buttonLabel: string; uploadLabel: string; uploadHref: string };
+export type LandingCtaProps = { siteLabel: string; sitePlaceholder: string; siteHint?: string; buttonLabel: string; uploadLabel: string; uploadHref: string; mailingListId?: string };
 
 export const ctaFields = {
   siteLabel: { type: "text" },
@@ -14,17 +15,18 @@ export const ctaFields = {
   buttonLabel: { type: "text" },
   uploadLabel: { type: "text" },
   uploadHref: { type: "text" },
+  mailingListId: { type: "text" },
 } satisfies Record<keyof LandingCtaProps, Field>;
 
 
 type Place = { x: number; y: number; waX: number; arrowX: number; onDark?: boolean };
 
-/** The website box with its button and the upload link. It sends the visitor to the /start wizard with ?site=. */
+/** The email box with its button and the upload link. Both open the start popup; without JavaScript the box goes to /start?email=. */
 export function LandingCta(p: LandingCtaProps & Place) {
   const id = useId();
   /* eslint-disable @next/next/no-img-element -- absolutely placed design layers at exact sizes */
   return (
-    <form className={`wl-a wl-cta${p.onDark ? " wl-on-dark" : ""}`} style={at({ x: p.x, y: p.y, w: 495, h: 83 })} action="/start" method="get">
+    <StartLauncher className={`wl-a wl-cta${p.onDark ? " wl-on-dark" : ""}`} style={at({ x: p.x, y: p.y, w: 495, h: 83 })} mailingListId={p.mailingListId} noteClassName="wl-a wl-note" noteStyle={at({ x: 0, y: 126, w: 495, fs: 15 })}>
       <img className="wl-a" src={`${ASSETS}input-bar.webp`} alt="" style={at({ x: 0, y: 0, w: 495 })} loading="lazy" decoding="async" />
       <img className="wl-a" src={`${ASSETS}mark-wa.webp`} alt="" style={at({ x: p.waX, y: 13, w: 72 })} loading="lazy" decoding="async" />
       <img className="wl-a wl-cta-arrow" src={`${ASSETS}arrow-splash.webp`} alt="" style={at({ x: p.arrowX, y: 16, w: 75 })} loading="lazy" decoding="async" />
@@ -39,6 +41,6 @@ export function LandingCta(p: LandingCtaProps & Place) {
         </svg>{" "}
         <u>{p.uploadLabel}</u>
       </a>
-    </form>
+    </StartLauncher>
   );
 }

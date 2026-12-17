@@ -7,7 +7,7 @@ type Db = MySql2Database<Record<string, unknown>>;
 
 export class TemplateError extends Error {}
 
-export const TEMPLATE_KINDS = ["magic_link", "delivery", "payment_failed"] as const;
+export const TEMPLATE_KINDS = ["magic_link", "free_backdrop", "delivery", "payment_failed"] as const;
 export type TemplateKind = (typeof TEMPLATE_KINDS)[number];
 export type Template = { subject: string; text: string };
 
@@ -24,6 +24,16 @@ export const TEMPLATE_DEFS: Record<TemplateKind, Def> = {
     },
     placeholders: { link: "the sign-in address (required)", minutes: "how long the link works" },
     sample: { link: "https://example.com/sign-in/abc123", minutes: "15" },
+  },
+  free_backdrop: {
+    label: "Free backdrop link",
+    when: "Sent when someone makes a free backdrop on the home page. The link downloads the sample and confirms their email address.",
+    defaults: {
+      subject: "Your {{brandName}} backdrop is ready",
+      text: "Hi {{name}},\n\nYour backdrop for {{brandName}} is ready. Open this link to download it and confirm your email address:\n\n{{link}}\n\nThe link works once and expires in {{hours}} hours. If you did not ask for it, you can ignore this email.\n",
+    },
+    placeholders: { link: "the download and confirmation address (required)", brandName: "the brand name on the backdrop", name: "the name the person typed", hours: "how long the link works" },
+    sample: { link: "https://example.com/sign-in/abc123", brandName: "Acme", name: "Alex", hours: "24" },
   },
   delivery: {
     label: "Backdrop delivery",

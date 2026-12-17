@@ -1,9 +1,9 @@
 import sharp, { type OverlayOptions } from "sharp";
 import { legibilityScore, logoLuminance } from "./logo.ts";
 
-/** Where the logo goes on the wall, as fractions of the image. */
-export type WallArea = { x: number; y: number; w: number; h: number };
-export const DEFAULT_WALL_AREA: WallArea = { x: 0.07, y: 0.2, w: 0.3, h: 0.24 };
+import { DEFAULT_WALL_AREA, type WallArea } from "./wall-area.ts";
+/** Where the logo goes on the wall, as fractions of the image (defined in wall-area.ts, which the browser editor shares). */
+export { DEFAULT_WALL_AREA, type WallArea };
 
 export type CompositeResult = { image: Buffer; legibility: number; plate: boolean };
 

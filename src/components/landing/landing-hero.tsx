@@ -15,6 +15,7 @@ export type LandingHeroProps = {
   siteLabel: string;
   sitePlaceholder: string;
   siteHint?: string;
+  mailingListId?: string;
   buttonLabel: string;
   uploadLabel: string;
   uploadHref: string;

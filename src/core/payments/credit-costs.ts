@@ -12,7 +12,7 @@ export const DEFAULT_LOOP_CREDIT_COST = 5;
 
 /** Every action that spends credits. A new module or tool adds its row here and gets a field on the Credits page. */
 export const CREDIT_ACTIONS: readonly CreditAction[] = [
-  { key: "backscreen.loop", module: "BackScreen", label: "Loop video", defaultCost: DEFAULT_LOOP_CREDIT_COST },
+  { key: "backscreen.loop", module: "Backdrop", label: "Loop video", defaultCost: DEFAULT_LOOP_CREDIT_COST },
   { key: "creativestudio.remove-background", module: "CreativeStudio", label: "Remove background", defaultCost: 2 },
   { key: "creativestudio.upscale", module: "CreativeStudio", label: "Upscale", defaultCost: 3 },
   { key: "creativestudio.vectorize", module: "CreativeStudio", label: "Vectorize", defaultCost: 2 },

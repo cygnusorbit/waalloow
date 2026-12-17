@@ -5,7 +5,7 @@ import { requestMagicLinkAction, type MagicState } from "@/modules/backscreen/si
 import { buttonClass, inputClass } from "./auth-form-styles";
 import { ToggleSwitch } from "./toggle-switch";
 
-export function MagicLinkForm({ mode, optinText }: { mode: "signup" | "login"; optinText?: string }) {
+export function MagicLinkForm({ mode, optinText, mailingListId }: { mode: "signup" | "login"; optinText?: string; mailingListId?: string }) {
   const [state, action, pending] = useActionState<MagicState, FormData>(requestMagicLinkAction, undefined);
   if (state?.sentTo) {
     return (
@@ -18,6 +18,7 @@ export function MagicLinkForm({ mode, optinText }: { mode: "signup" | "login"; o
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="next" value={mode === "login" ? "/app" : "/app/backscreen/create"} />
+      {mailingListId ? <input type="hidden" name="mailingListId" value={mailingListId} /> : null}
       {mode === "signup" ? <label className="block text-sm font-medium">Name<input name="name" autoComplete="name" className={`${inputClass} mt-1`} /></label> : null}
       <label className="block text-sm font-medium">Email<input name="email" type="email" required autoComplete="email" className={`${inputClass} mt-1`} /></label>
       {mode === "signup" && optinText ? <ToggleSwitch name="optin" label={optinText} /> : null}

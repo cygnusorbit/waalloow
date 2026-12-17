@@ -57,6 +57,15 @@ export const composeMagicLinkEmail = (args: { to: string; url: string; minutes: 
   html: `<p>Use this link to sign in. It works once and expires in ${args.minutes} minutes.</p><p><a href="${esc(args.url)}">Sign in</a></p><p style="color:#666">If you did not ask for it, you can ignore this email.</p>`,
 };
 
+/** The link of the free backdrop flow: downloads the sample and confirms the email address. One use, one day. */
+export const composeFreeBackdropEmail = (args: { to: string; url: string; brandName: string; name: string; hours: number; template?: Template; general?: Record<string, string> }): Mail =>
+  args.template ? renderTemplate(args.template, { ...args.general, link: args.url, brandName: args.brandName, name: args.name, hours: String(args.hours) }, args.to) : {
+  to: args.to,
+  subject: `Your ${args.brandName} backdrop is ready`,
+  text: `Hi ${args.name},\n\nYour backdrop for ${args.brandName} is ready. Open this link to download it and confirm your email address:\n\n${args.url}\n\nThe link works once and expires in ${args.hours} hours. If you did not ask for it, you can ignore this email.\n`,
+  html: `<p>Hi ${esc(args.name)},</p><p>Your backdrop for <strong>${esc(args.brandName)}</strong> is ready.</p><p><a href="${esc(args.url)}">Download it and confirm your email address</a></p><p style="color:#666">The link works once and expires in ${args.hours} hours. If you did not ask for it, you can ignore this email.</p>`,
+};
+
 /**
  * Marketing mail must carry a working unsubscribe: a visible link plus the List-Unsubscribe headers that
  * mail apps show as a one-click button. Transactional mail (receipts, sign-in links) does not use this.

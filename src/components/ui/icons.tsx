@@ -4,7 +4,7 @@ export type IconName =
   | "home" | "users" | "cart" | "mail" | "bell" | "file" | "grid" | "plug" | "settings" | "image"
   | "sparkles" | "card" | "user" | "help" | "chevron" | "menu" | "dollar" | "bolt" | "building"
   | "cpu" | "check" | "palette" | "search" | "sun" | "moon" | "close" | "circle" | "dot" | "grip"
-  | "trash" | "eye" | "dots" | "upload" | "crown" | "user-check" | "user-x" | "plus" | "clock" | "refund" | "download";
+  | "trash" | "eye" | "dots" | "upload" | "crown" | "user-check" | "user-x" | "plus" | "pencil" | "clock" | "refund" | "download";
 
 /** Tabler Icons (MIT, licence beside this file), 24 x 24 grid, 2 px line, drawn with the current text colour. */
 const PATHS: Record<IconName, ReactNode> = {
@@ -48,6 +48,7 @@ const PATHS: Record<IconName, ReactNode> = {
   "user-check": (<><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /><path d="M6 21v-2a4 4 0 0 1 4 -4h4" /><path d="M15 19l2 2l4 -4" /></>),
   "user-x": (<><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /><path d="M6 21v-2a4 4 0 0 1 4 -4h3.5" /><path d="M22 22l-5 -5" /><path d="M17 22l5 -5" /></>),
   plus: (<><path d="M12 5l0 14" /><path d="M5 12l14 0" /></>),
+  pencil: (<><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" /><path d="M13.5 6.5l4 4" /></>),
 };
 
 export function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {

@@ -14,5 +14,6 @@ export async function requestMagicLinkAction(_prev: MagicState, form: FormData):
     name: String(form.get("name") ?? ""),
     next: String(form.get("next") ?? ""),
     optin: form.get("optin") === "on",
+    listId: String(form.get("mailingListId") ?? ""),
   });
 }

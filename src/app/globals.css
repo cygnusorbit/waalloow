@@ -61,6 +61,11 @@
   --landing-free-sub: #f6dce9;
   --landing-muted: #8d8d8d;
   --landing-lightbox-bg: rgb(14 10 28 / 0.82);
+  /* The start popup on the homepage, measured on the owner's screenshot. */
+  --landing-modal-ink: #27005d;
+  --landing-modal-pink: #ff1ab0;
+  --landing-modal-cream: #fcfbbe;
+  --landing-modal-backdrop: rgb(39 0 93 / 0.55);
   color-scheme: light;
 }
 

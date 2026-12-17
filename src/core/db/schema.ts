@@ -434,7 +434,7 @@ export const rateLimits = mysqlTable(
   (t) => [primaryKey({ columns: [t.tenantId, t.bucket, t.windowStart] })],
 );
 
-/** BackScreen wizard answers waiting for the emailed link to be opened (src/modules/backscreen/pending-start.ts). Keyed by a hash of the address; deleted when used or after 24 hours. */
+/** Backdrop wizard answers waiting for the emailed link to be opened (src/modules/backscreen/pending-start.ts). Keyed by a hash of the address; deleted when used or after 24 hours. */
 export const bsPendingStarts = mysqlTable(
   "bs_pending_starts",
   {
@@ -591,6 +591,33 @@ export const emailOptins = mysqlTable(
   (t) => [uniqueIndex("email_optins_uq").on(t.tenantId, t.email)],
 );
 
+/* ---------------------------------------------------------------------------
+ * Mailing lists (plan section 8, "Lists and tags"). A subscriber can be on several lists; every tenant has one default list ("Main list").
+ * ------------------------------------------------------------------------- */
+export const mailingLists = mysqlTable(
+  "mailing_lists",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    name: varchar("name", { length: 80 }).notNull(),
+    description: varchar("description", { length: 300 }).notNull().default(""),
+    isDefault: boolean("is_default").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("mailing_lists_name_uq").on(t.tenantId, t.name)],
+);
+
+export const mailingListMembers = mysqlTable(
+  "mailing_list_members",
+  {
+    tenantId: tenantId(),
+    listId: varchar("list_id", { length: 36 }).notNull(),
+    optinId: varchar("optin_id", { length: 36 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.listId, t.optinId] }), index("mailing_list_members_optin_idx").on(t.optinId)],
+);
+
 /* Pages built with the page builder (Puck). `data` is Puck's JSON document. */
 export const sitePages = mysqlTable(
   "site_pages",
@@ -608,7 +635,7 @@ export const sitePages = mysqlTable(
 );
 
 /* ---------------------------------------------------------------------------
- * BackScreen module (tables start with bs_)
+ * Backdrop module (tables start with bs_)
  * ------------------------------------------------------------------------- */
 export const bsProjects = mysqlTable(
   "bs_projects",
@@ -624,6 +651,24 @@ export const bsProjects = mysqlTable(
     createdAt: createdAt(),
   },
   (t) => [index("bs_projects_user_idx").on(t.tenantId, t.userId, t.createdAt)],
+);
+
+/** The backdrop library: room pictures the Master uploads for the free backdrop flow (plan 3b.2 difference 45). The pictures live in file storage under backdrops/<id>/. wall_* is where the logo goes, in thousandths of the picture. */
+export const bsBackdrops = mysqlTable(
+  "bs_backdrops",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    name: varchar("name", { length: 80 }).notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    wallX: int("wall_x").notNull(),
+    wallY: int("wall_y").notNull(),
+    wallW: int("wall_w").notNull(),
+    wallH: int("wall_h").notNull(),
+    position: int("position").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("bs_backdrops_tenant_idx").on(t.tenantId, t.enabled, t.position)],
 );
 
 /* ---------------------------------------------------------------------------

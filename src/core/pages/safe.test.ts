@@ -17,7 +17,7 @@ test("address made from a title is never empty or reserved", () => {
 });
 
 test("addresses that belong to the app are never page addresses", () => {
-  for (const own of ["admin", "app", "pricing", "start", "privacy", "invite", "free-backgrounds", "p"]) {
+  for (const own of ["admin", "app", "login", "invite", "p"]) {
     assert.equal(isPageAddress(own), false, own);
     assert.throws(() => validateSlug(own), /reserved/, own);
   }

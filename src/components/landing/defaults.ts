@@ -11,9 +11,9 @@ import type { LandingFooterProps } from "./landing-footer";
 import type { LandingCtaProps } from "./landing-cta";
 
 export const ctaDefaults = {
-  siteLabel: "Your website",
-  sitePlaceholder: "Enter your website here!",
-  siteHint: "yourcompany.com",
+  siteLabel: "Your email",
+  sitePlaceholder: "Enter your email here!",
+  siteHint: "you@yourcompany.com",
   buttonLabel: "Make Mine",
   uploadLabel: "upload your logo",
   uploadHref: "/start",
@@ -24,7 +24,7 @@ export const landingDefaults = {
         pillLabel: "My Backdrop", pillHref: "/start",
         headlineTop: "YOUR BRAND BEHIND", headlineBottom: "EVERY CALL !!",
         subtitle: "Turn your logo into a photoreal video-call backdrop in\nabout 9 seconds with WaallooW. Free to try.",
-        siteLabel: "Your website", sitePlaceholder: "Enter your website here!", siteHint: "yourcompany.com", buttonLabel: "Make Mine",
+        siteLabel: "Your email", sitePlaceholder: "Enter your email here!", siteHint: "you@yourcompany.com", buttonLabel: "Make Mine",
         uploadLabel: "upload your logo", uploadHref: "/start", perfectForLabel: "Perfect for",
         playEffect: "yes",
         pairs: [
@@ -65,7 +65,7 @@ export const landingDefaults = {
   LandingHow: {
         heading: "HOW IT WORKS", script: "(Tora-Vael)", subtitle: "No design skills, no Photoshop, 5 free tries a day.",
         steps: [
-          { title: "Enter your website", text: "Sign up for WaallooW and paste your\nwebsite or upload your logo. We pull\nyour logo and brand colors\nautomatically." },
+          { title: "Enter your email", text: "Type your email, then paste your\nwebsite or upload your logo. We pull\nyour logo automatically." },
           { title: "Pick a style", text: "Pick a style. Professional, creative,\nminimal, or describe your own." },
           { title: "Use it", text: "Get your backdrop. It's ready in about\n9 seconds. Download it, then set it up\nin Zoom, Teams, Meet, Webex, or Slack\nwith our step-by-step guide." },
         ],
@@ -83,7 +83,7 @@ export const landingDefaults = {
       } satisfies LandingGalleryProps,
   LandingFree: {
         heading: "FREE BACKDROPS FOR YOU",
-        subtitle: "Office and fun rooms without a logo, free for Zoom, Teams and Meet.\nEnter your website below, to create a free account and access free downloads.",
+        subtitle: "Office and fun rooms without a logo, free for Zoom, Teams and Meet.\nEnter your email below, to create a free account and access free downloads.",
         ...ctaDefaults,
       } satisfies LandingFreeProps,
   LandingFooter: {

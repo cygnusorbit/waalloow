@@ -1,14 +1,12 @@
-import { Render } from "@puckeditor/core/rsc";
 import Link from "next/link";
 import { Suspense } from "react";
 import { inputClass } from "@/components/auth-form-styles";
 import { SiteShell } from "@/components/site-shell";
+import { StartLauncher } from "@/components/landing/start-modal";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
-import { pageConfig } from "@/core/pages/config";
+import { PublishedPage } from "@/components/published-page";
 import { getPublishedBySlug } from "@/core/pages/service";
-import { getThemeChoice } from "@/core/themes/service";
-import { themeVars } from "@/core/themes/themes";
 import { parseSecretsKey } from "@/core/crypto/secrets";
 import { formatPrice } from "@/core/plans/price";
 import { getBackdropPrice } from "@/modules/backscreen/service";
@@ -27,10 +25,7 @@ async function Home() {
   const { tenant } = await getRequestTenant();
   const db = getDb();
   const custom = await getPublishedBySlug(db, tenant.id, "home");
-  if (custom) {
-    const style = themeVars(await getThemeChoice(db, tenant.id)) as React.CSSProperties;
-    return <div style={style} className="min-h-screen bg-(--page-bg)"><Render config={pageConfig} data={custom.data as never} /></div>;
-  }
+  if (custom) return <PublishedPage data={custom.data} tenant={tenant} />;
   const price = await getBackdropPrice(db, tenant.id, parseSecretsKey(process.env.SECRETS_KEY));
   const fmt = await getMoneyFormat(db, tenant.id);
   return (
@@ -38,11 +33,11 @@ async function Home() {
       <section className="mx-auto max-w-5xl px-6 py-20 text-center">
         <h1 className="mx-auto max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">Look professional on every video call</h1>
         <p className="mx-auto mt-5 max-w-2xl text-lg text-neutral-600">Add your logo and pick a room. We make a branded backdrop for Zoom, Teams and Meet in minutes.</p>
-        <form action="/start" method="get" className="mx-auto mt-8 flex max-w-xl flex-col items-stretch gap-3 sm:flex-row">
-          <label htmlFor="hero-site" className="sr-only">Your website</label>
-          <input id="hero-site" name="site" type="text" inputMode="url" autoComplete="url" placeholder="yourcompany.com" className={inputClass} />
+        <StartLauncher className="mx-auto mt-8 flex max-w-xl flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap" noteClassName="w-full basis-full text-sm text-neutral-600">
+          <label htmlFor="hero-email" className="sr-only">Your email</label>
+          <input id="hero-email" name="email" type="email" inputMode="email" autoComplete="email" placeholder="you@yourcompany.com" className={`${inputClass} sm:flex-1`} />
           <button type="submit" className={`${cta} shrink-0`}>Get your free sample</button>
-        </form>
+        </StartLauncher>
         <p className="mt-4 text-sm"><Link href="/pricing" className="underline">See pricing</Link></p>
       </section>
 

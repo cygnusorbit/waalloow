@@ -16,9 +16,9 @@ import { Card, CardBody } from "@/components/ui/card";
 import { formatPrice } from "@/core/plans/price";
 import { getMoneyFormat } from "@/core/settings/money-format";
 
-export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ loop?: string }> }) {
+export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ loop?: string; welcome?: string }> }) {
   const { id } = await params;
-  const { loop: loopMessage } = await searchParams;
+  const { loop: loopMessage, welcome } = await searchParams;
   const { session, tenant, origin, db } = await requireCustomer();
   let project;
   try {
@@ -39,6 +39,13 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
 
   return (
     <div className="space-y-6">
+      {welcome === "1" && project.style === "library" ? (
+        <div role="status" className="rounded-lg border border-green-300 bg-green-50 p-4 text-sm text-green-900">
+          <p className="font-medium">Welcome, {session.user.name.trim().split(/\s+/)[0] || "there"}! Your email is confirmed.</p>
+          <p className="mt-1">Your Backdrop for {project.brandName} is ready. Download the free sample below, or buy the full-quality file whenever you like.</p>
+          <a href={`/app/backscreen/${project.id}/file?kind=sample&download=1`} className={`${buttonClass} mt-3 inline-block w-auto text-center`}>Download free sample</a>
+        </div>
+      ) : null}
       <PageHeader title={<>{project.brandName}</>} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
       <Card className="overflow-hidden">

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { getTemplate, PAGE_TEMPLATES } from "./templates.ts";
 
 test("templates only use known blocks, have unique ids, and unknown keys fall back to blank", () => {
-  const known = new Set(["Hero", "Section", "Features", "Cta", "CustomCode", "LandingHero", "LandingImpression", "LandingMeet", "LandingEngine", "LandingWhy", "LandingHow", "LandingGallery", "LandingFree", "LandingFooter"]) // keep in step with config.tsx;
+  const known = new Set(["Hero", "Section", "Features", "Cta", "CustomCode", "LandingHero", "LandingImpression", "LandingMeet", "LandingEngine", "LandingWhy", "LandingHow", "LandingGallery", "LandingFree", "LandingFooter", "PageHeading", "PricingCards", "Faq", "LegalText", "BackdropStyles", "SiteHeaderBar", "SiteFooterBar", "SignUpForm", "StartWizard"]) // keep in step with config.tsx;
   assert.ok(PAGE_TEMPLATES.length >= 3);
   for (const t of PAGE_TEMPLATES) {
     const ids = new Set<string>();

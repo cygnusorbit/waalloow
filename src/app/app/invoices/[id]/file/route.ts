@@ -26,7 +26,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     number: found.invoice.number, status: found.invoice.status, issuedAt: found.invoice.createdAt,
     seller: { name: general.businessName || tenant.name, legalName: general.legalName, taxId: general.taxId, country: general.country, contactEmail: general.contactEmail },
     buyerEmail: buyer?.email ?? session.user.email,
-    description: found.order.kind === "credits" ? `${found.order.credits ?? 0} credits` : "BackScreen backdrop",
+    description: found.order.kind === "credits" ? `${found.order.credits ?? 0} credits` : "Backdrop",
     currency: found.order.currency, subtotal: found.order.subtotal, discount: found.order.discount, couponCode: found.order.couponCode,
     tax: found.order.tax, total: found.order.total, taxMode: found.order.taxMode, locale: await getLocale(db, tenant.id),
   });

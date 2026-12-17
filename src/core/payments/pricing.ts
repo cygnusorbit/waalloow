@@ -21,7 +21,7 @@ export const DEFAULT_TARGET_MARGIN_PCT = 50;
 const MAX_MARGIN_PCT = 95;
 const NAMESPACE = "pricing";
 
-/** A tool the Master can switch off. BackScreen loop videos have their own limits and are not listed. */
+/** A tool the Master can switch off. Backdrop loop videos have their own limits and are not listed. */
 export const canSwitch = (a: CreditAction): boolean => a.module === "CreativeStudio";
 
 const known = new Set(CREDIT_ACTIONS.map((a) => a.key));

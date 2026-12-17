@@ -4,9 +4,8 @@ import { patchExtra, readExtra } from "./extra.ts";
 type Db = MySql2Database<Record<string, unknown>>;
 export class LegalPageError extends Error {}
 
-export const LEGAL_KINDS = ["privacy", "terms", "cookies", "generated"] as const;
-export type LegalKind = (typeof LEGAL_KINDS)[number];
-export const LEGAL_TITLES: Record<LegalKind, string> = { privacy: "Privacy policy", terms: "Terms", cookies: "Cookie policy", generated: "Generated content terms" };
+import { LEGAL_KINDS, LEGAL_TITLES, type LegalKind } from "./legal-kinds.ts";
+export { LEGAL_KINDS, LEGAL_TITLES, type LegalKind };
 export const MAX_LEGAL_LENGTH = 30000;
 
 export const isLegalKind = (s: string): s is LegalKind => (LEGAL_KINDS as readonly string[]).includes(s);

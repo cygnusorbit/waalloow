@@ -1,8 +1,9 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
-import { emailOptins } from "../db/schema.ts";
+import { emailOptins, mailingListMembers } from "../db/schema.ts";
 import { scoped } from "../db/scoped.ts";
+import { addOptinToLists, resolveListIds } from "./mailing-lists.ts";
 
 type Db = MySql2Database<Record<string, unknown>>;
 
@@ -32,16 +33,23 @@ export const readUnsubscribeToken = (token: string, key: Buffer): { tenantId: st
 };
 
 /** Removes one sign-up record (and with it the proof of its consent). Another tenant's record cannot be removed. */
-export const deleteOptin = (db: Db, tenantId: string, id: string) => scoped(db, { tenantId }).remove(emailOptins, eq(emailOptins.id, id));
+export const deleteOptin = async (db: Db, tenantId: string, id: string) => {
+  await scoped(db, { tenantId }).remove(mailingListMembers, eq(mailingListMembers.optinId, id));
+  await scoped(db, { tenantId }).remove(emailOptins, eq(emailOptins.id, id));
+};
 
 /** Removes several sign-up records of this tenant at once. Ids of another tenant match nothing. */
-export const deleteOptins = (db: Db, tenantId: string, ids: string[]) => (ids.length === 0 ? Promise.resolve() : scoped(db, { tenantId }).remove(emailOptins, inArray(emailOptins.id, ids)));
+export const deleteOptins = async (db: Db, tenantId: string, ids: string[]) => {
+  if (ids.length === 0) return;
+  await scoped(db, { tenantId }).remove(mailingListMembers, inArray(mailingListMembers.optinId, ids));
+  await scoped(db, { tenantId }).remove(emailOptins, inArray(emailOptins.id, ids));
+};
 
 export const listOptins = (db: Db, tenantId: string, limit = 500) =>
   scoped(db, { tenantId }).select(emailOptins).orderBy(desc(emailOptins.createdAt)).limit(limit);
 
 /** Records the consent a person ticked. It is pending until they prove they own the address; pending rows get no marketing. */
-export const recordPendingOptin = async (db: Db, tenantId: string, args: { email: string; consentText: string; source: string }) => {
+export const recordPendingOptin = async (db: Db, tenantId: string, args: { email: string; consentText: string; source: string; listIds?: string[] }) => {
   const email = args.email.toLowerCase();
   const existing = (await scoped(db, { tenantId }).select(emailOptins, eq(emailOptins.email, email)).limit(1))[0];
   if (!existing) {
@@ -55,6 +63,9 @@ export const recordPendingOptin = async (db: Db, tenantId: string, args: { email
     // they ticked the box again after unsubscribing: a fresh consent that must be confirmed again
     await scoped(db, { tenantId }).update(emailOptins, { optedOutAt: null, confirmedAt: null, consentText: args.consentText, source: args.source }, eq(emailOptins.email, email));
   }
+  // The form they ticked the box on decides the mailing list (the default list when the form names none).
+  const row = (await scoped(db, { tenantId }).select(emailOptins, eq(emailOptins.email, email)).limit(1))[0];
+  if (row) await addOptinToLists(db, tenantId, row.id, await resolveListIds(db, tenantId, args.listIds ?? []));
 };
 
 /** The person clicked the emailed link, so the address is theirs. True only the first time. */

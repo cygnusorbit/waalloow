@@ -6,7 +6,7 @@ import { buildMenu } from "./build.ts";
 
 const item = (key: string, surface: "app" | "admin", group: string, pos: number) => ({ key, label: key, href: `/${key}`, surface, group, defaultPosition: pos });
 const manifests: ModuleManifest[] = [
-  { key: "backscreen", name: "BackScreen", version: "1", tablePrefix: "bs_", settingsTab: true, menu: [item("bs.create", "app", "BackScreen", 10), item("bs.mine", "app", "BackScreen", 20)] },
+  { key: "backscreen", name: "Backdrop", version: "1", tablePrefix: "bs_", settingsTab: true, menu: [item("bs.create", "app", "Backdrop", 10), item("bs.mine", "app", "Backdrop", 20)] },
   { key: "creativestudio", name: "CS", version: "1", tablePrefix: "cs_", settingsTab: true, menu: [item("cs.home", "app", "Studio", 10), item("cs.admin", "admin", "Studio", 5)] },
 ];
 const ent = (...keys: string[]) =>
@@ -14,7 +14,7 @@ const ent = (...keys: string[]) =>
 
 test("app menu only shows modules the tenant is entitled to", () => {
   const menu = buildMenu({ manifests, surface: "app", entitlements: ent("backscreen"), order: [] });
-  assert.deepEqual(menu.map((g) => g.group), ["BackScreen"]);
+  assert.deepEqual(menu.map((g) => g.group), ["Backdrop"]);
   assert.deepEqual(menu[0]?.items.map((i) => i.key), ["bs.create", "bs.mine"]);
 });
 

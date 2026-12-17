@@ -7,8 +7,8 @@ export class OpsError extends Error {}
 
 /** Switches a feature can read. Every flag is on until the Master turns it off. */
 export const KNOWN_FLAGS = {
-  loop_videos: "Loop videos (BackScreen)",
-  setup_assistant: "Setup assistant (BackScreen)",
+  loop_videos: "Loop videos (Backdrop)",
+  setup_assistant: "Setup assistant (Backdrop)",
 } as const;
 export type FlagKey = keyof typeof KNOWN_FLAGS;
 export const FLAG_KEYS = Object.keys(KNOWN_FLAGS) as FlagKey[];

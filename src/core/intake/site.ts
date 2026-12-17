@@ -131,3 +131,32 @@ export const readSite = async (address: string, deps: { fetcher?: Fetcher; resol
   }
   return { brandName: parsed.brandName, brandColor: parsed.brandColor, logo, logoUrl };
 };
+
+const IMAGE_TYPE = /^image\/(png|jpeg|webp|x-icon|vnd\.microsoft\.icon)/i;
+
+/** Every picture on a page that could be its logo (up to 4), so the visitor can pick one. Same limits as readSite. */
+export const readSiteLogoCandidates = async (address: string, deps: { fetcher?: Fetcher; resolve?: Resolver } = {}): Promise<{ brandName: string | null; brandColor: string | null; logos: { url: string; body: Buffer }[] }> => {
+  const d = { fetcher: deps.fetcher ?? ((url, init) => fetch(url, init)), resolve: deps.resolve ?? defaultResolver };
+  const raw = /^https?:\/\//i.test(address.trim()) ? address.trim() : `https://${address.trim()}`;
+  const page = await safeGet(raw, MAX_HTML, d);
+  const parsed = parseSiteHtml(page.body.toString("utf8"), page.url);
+  const loaded = await Promise.all(
+    parsed.logoCandidates.slice(0, 4).map(async (c) => {
+      try {
+        const img = await safeGet(c, MAX_IMAGE, d);
+        return IMAGE_TYPE.test(img.type) && img.body.length > 200 ? { url: c, body: img.body } : null;
+      } catch {
+        return null; // this candidate did not load; the others may
+      }
+    }),
+  );
+  const logos = loaded.filter((l): l is { url: string; body: Buffer } => l !== null);
+  return { brandName: parsed.brandName, brandColor: parsed.brandColor, logos };
+};
+
+/** Fetches one picture by its address with the same safety rules (https only, no private addresses, size and time limits). Null when it is not an image. */
+export const readLogoAt = async (url: string, deps: { fetcher?: Fetcher; resolve?: Resolver } = {}): Promise<Buffer | null> => {
+  const d = { fetcher: deps.fetcher ?? ((u, init) => fetch(u, init)), resolve: deps.resolve ?? defaultResolver };
+  const img = await safeGet(url.trim(), MAX_IMAGE, d);
+  return IMAGE_TYPE.test(img.type) && img.body.length > 200 ? img.body : null;
+};

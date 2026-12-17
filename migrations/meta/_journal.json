@@ -127,6 +127,20 @@
       "when": 1797443300744,
       "tag": "0017_plan_single_payment",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "5",
+      "when": 1797515411637,
+      "tag": "0018_mailing_lists",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "5",
+      "when": 1797518723757,
+      "tag": "0019_backdrop_library",
+      "breakpoints": true
     }
   ]
 }

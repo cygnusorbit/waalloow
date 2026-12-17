@@ -10,7 +10,7 @@ const HOLD_AFTER_BLUR = 4;
 const reducedMotion = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * The website box. Its placeholder types itself in and out with a blinking caret.
+ * The email box. Its placeholder types itself in and out with a blinking caret.
  * It stops while the visitor is in the box or has typed (the box then shows the hint), pauses when scrolled out of view,
  * and stays still for visitors who ask for reduced motion.
  */
@@ -65,5 +65,5 @@ export function LandingSiteField({ id, style, typed, hint }: { id: string; style
       field.placeholder = typed;
     };
   }, [typed, hint]);
-  return <input ref={ref} id={id} name="site" className="wl-a wl-field" style={style} type="text" inputMode="url" autoComplete="url" placeholder={typed} />;
+  return <input ref={ref} id={id} name="email" className="wl-a wl-field" style={style} type="email" inputMode="email" autoComplete="email" placeholder={typed} />;
 }

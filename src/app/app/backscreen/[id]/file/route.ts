@@ -14,7 +14,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
       headers: {
         "Content-Type": f.contentType,
         "Cache-Control": "private, no-store",
-        ...(kind === "final" ? { "Content-Disposition": `attachment; filename="${f.filename}"` } : {}),
+        ...(kind === "final" ? { "Content-Disposition": `attachment; filename="${f.filename}"` } : q.get("download") === "1" ? { "Content-Disposition": `attachment; filename="${f.filename.replace(/\.jpg$/, "-sample.jpg")}"` } : {}),
       },
     });
   } catch (e) {

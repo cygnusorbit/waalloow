@@ -1,18 +1,26 @@
 "use client";
 import { useRef, type ReactNode } from "react";
-import { Icon } from "./icons";
+import { buttonStyles } from "./button";
+import { Icon, type IconName } from "./icons";
 
 /**
  * An icon button that opens a popup (the browser's own dialog element: it traps focus, closes on Escape and dims the page).
+ * With text, the trigger is a labelled button instead of an icon button.
  * The popup body is passed in as children, so a server page can fill it. A click on the dimmed area or on Close shuts it.
  */
-export function ModalButton({ icon, label, title, children }: { icon: "eye"; label: string; title: ReactNode; children: ReactNode }) {
+export function ModalButton({ icon, label, title, text, children }: { icon?: IconName; label: string; title: ReactNode; text?: string; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <>
-      <button type="button" aria-label={label} title={label} onClick={() => dialog.current?.showModal()} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none">
-        <Icon name={icon} />
-      </button>
+      {text ? (
+        <button type="button" onClick={() => dialog.current?.showModal()} className={buttonStyles("primary", "md")}>
+          {icon ? <Icon name={icon} className="h-4.5 w-4.5" /> : null}{text}
+        </button>
+      ) : (
+        <button type="button" aria-label={label} title={label} onClick={() => dialog.current?.showModal()} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none">
+          {icon ? <Icon name={icon} /> : null}
+        </button>
+      )}
       <dialog
         ref={dialog}
         aria-label={label}

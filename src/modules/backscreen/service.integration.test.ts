@@ -25,7 +25,7 @@ const code = async (p: Promise<unknown>) => {
   return "no-error";
 };
 
-test("BackScreen: sample, purchase, payment and file gating on real MySQL", { skip: !url }, async () => {
+test("Backdrop: sample, purchase, payment and file gating on real MySQL", { skip: !url }, async () => {
   const pool = createPool({ uri: url as string, timezone: "Z", connectionLimit: 10, flags: ["FOUND_ROWS"] });
   const db = drizzle(pool, { schema: s, mode: "default" });
   const run = randomUUID().slice(0, 8);
@@ -131,7 +131,7 @@ test("BackScreen: sample, purchase, payment and file gating on real MySQL", { sk
   }
 });
 
-test("BackScreen online payment: redirect checkout, only a matching webhook unlocks, repeats are harmless", { skip: !url }, async () => {
+test("Backdrop online payment: redirect checkout, only a matching webhook unlocks, repeats are harmless", { skip: !url }, async () => {
   const { applyPaymentEvents } = await import("../../core/payments/webhook.ts");
   const pool = createPool({ uri: url as string, timezone: "Z", connectionLimit: 10 });
   const db = drizzle(pool, { schema: s, mode: "default" });

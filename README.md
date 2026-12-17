@@ -1,6 +1,6 @@
 # WaallooW
 
-Platform core plus sellable modules (BackScreen, CreativeStudio). Next.js 16, TypeScript, Tailwind, Drizzle + MySQL, Better Auth.
+Platform core plus sellable modules (Backdrop, CreativeStudio). Next.js 16, TypeScript, Tailwind, Drizzle + MySQL, Better Auth.
 
 Release history: [CHANGELOG.md](CHANGELOG.md). The latest entries are copied under "Changelog" below.
 
@@ -59,7 +59,18 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 <!-- changelog:start -->
 <!-- Generated from CHANGELOG.md by .patch-backups/sync_readme_changelog.py. Do not edit between these markers. -->
 
-Latest release: **0.0.34**. Full history: [CHANGELOG.md](CHANGELOG.md).
+Latest release: **0.0.35**. Full history: [CHANGELOG.md](CHANGELOG.md).
+
+### [0.0.35] - 2026-12-17
+
+- **Free backdrop flow** (plan difference 45): the homepage and landing email box checks the address (format, mail server lookup, "Did you mean" hint, blocked domains) and saves it on the default mailing list as pending; a 3-step popup (logo previews from the website or upload, Backdrop library pick, email, name and policy switch, "Create my Backdrop") makes the image with the logo placed by our code and emails a 24-hour link that downloads the free sample, confirms the opt-in and lands on a Welcome message. Files: `src/core/email/email-check.ts`, `blocked-domains.ts`, `src/core/auth/magic-flow.ts`, `auth.ts`, `index.ts`, `src/modules/backscreen/start-action.ts`, `free-backdrop.ts`, `email-vet.ts`, `scan.ts`, `src/core/intake/site.ts`, `src/components/landing/start-modal.tsx`, `src/app/welcome/route.ts`, `src/app/admin/blocked-email-domains/`. New email template "Free backdrop link"; new admin page "Blocked email domains". The old full-page wizard is removed; `/start` opens the same popup.
+- **Backdrop library** (migration 0019, `bs_backdrops`): Master page `/admin/backdrop-library` to upload room pictures and set the logo spot; public preview only while On.
+- **Mailing lists** (migration 0018): lists with Name and Description on Subscribers, edit, delete, set default, move subscribers, list choice on forms and blocks.
+- **Module renamed to "Backdrop"** on screen (module key, folder, web addresses and `bs_` tables keep `backscreen`).
+- **Pricing page** rebuilt on the wallogo.com model; public, legal, header, footer and form pages replaceable from the page builder; homepage logo popup.
+- **Migrations 0018 and 0019 are hand-written and add tables.** Run `python3 .patch-backups/migrate_live.py` on the live database before the new code runs. No new package.
+- Not verified: nothing from the free backdrop flow, the library or mailing lists has been seen in a browser; the domain lookup against real DNS; the 24-hour link against a real database; Safari, Firefox, dark mode, phone width. The Next.js build could not run in the sandbox.
+- Tests: typecheck and lint clean; new unit tests pass; integration tests that need `sharp` or MySQL cannot run in the sandbox.
 
 ### [0.0.34] - 2026-12-17
 
@@ -99,19 +110,6 @@ Latest release: **0.0.34**. Full history: [CHANGELOG.md](CHANGELOG.md).
 - **Record for 0.0.30, which was pushed without these notes.** The 0.0.30 push also carried the `/pricing` card restyle (`src/app/pricing/page.tsx`, patch `patch_0_0_30_pricing_cards.py`: plan, backdrop and credit cards use the shared card look, no new wording). The Mac check on that code passed on 2026-12-16 19:57: docker, migrate, seed, typecheck, licence check, lint, tests, `next build` and the sign-in smoke test.
 - Still not done: the `/pricing` monthly and annual switch and a Popular badge (names not in plan 3b), the `/start` wizard look, legal pages in the FAQ style, per-page migration of the other list and settings pages.
 - No code change, no migration, no new package, no new environment variable.
-
-### [0.0.30] - 2026-12-16
-
-- **Menus regrouped in the plan's order** (`src/core/modules/core.ts`, `src/app/app/layout.tsx`, `src/modules/*/manifest.ts`, `src/components/shell/shell.tsx`, patch `patch_0_0_30_menu.py`). Admin groups are now Overview, People, Commerce, Email, Engagement, Content, Modules, Integrations, System (plan 14a), each item in the plan's order; Security (2FA) is Security, Menu order is Menu and module order, Email opt-ins is Subscribers, Orders is Orders and invoices, Credits is Add-ons and credits, Plans is Plans and pricing, and Payments sits under Integrations. Customer menu: BackScreen and CreativeStudio (names with capitals), then Brand kit, Team, Billing (Plan and upgrade, Invoices, Payment method, Credits and add-ons) and Account settings. Item keys did not change, so roles and saved order still work.
-- **Shared page parts** (`src/components/ui/`, patch `patch_0_0_30_m1_components.py`): Card with CardHeader and CardBody, TableCard with Pagination, Avatar and PersonCell, Tabs, Field, FormGrid and FormActions.
-- **Charts without a new package** (`src/components/ui/charts.tsx`): AreaSparkline, BarChart, RadialGauge, Donut, ProgressBar and ListRow, drawn as SVG with the shell tokens, so light, dark and the accent colour apply by themselves.
-- **Dashboards with charts** (patch `patch_0_0_30_dashboards.py`): `/admin` has Earning reports (bars), New customers (area), Orders (donut), AI calls (gauge) and Credits (progress and list); `/app` has Backdrops by status and Your progress. `getDashboard` now returns `series` (7 equal slices of the period).
-- **List page pattern** (`src/app/admin/customers/page.tsx`, patch `patch_0_0_30_customers_list.py`): four stat cards, one table card with search, avatar cells and status badges.
-- **Page panels and table cards by one CSS block** (`src/app/globals.css`, patches `patch_0_0_30_m1_components.py` and `patch_0_0_30_page_panels_css.py`): every table inside a page is a card with row hover; `section.space-y-2/3` and `form.max-w-*` become cards. This restyles about 24 table pages and 28 sections without editing each.
-- **Sign-in cover layout** (`src/components/auth-cover.tsx`, patch `patch_0_0_30_auth_cover.py`): `/login`, `/signup` and `/login/2fa` with a brand panel beside the form. **Account settings** (`/app/account`): header and a tab row of the four section names. **404**: large number.
-- No migration, no new package, no new environment variable.
-- Not verified: any browser look (the server was not running and the sign-in must be done by the person); dark mode and the Bordered skin on the new cards; Safari and Firefox; the mobile drawer.
-- Not done: `/pricing` plan cards with the monthly and annual switch, the `/start` wizard look, legal pages in the FAQ style, per-page migration of the other list and settings pages (they get the shared table and panel look from CSS only), top-bar language, shortcuts and bell (no plan feature).
 <!-- changelog:end -->
 
 ## Known gaps

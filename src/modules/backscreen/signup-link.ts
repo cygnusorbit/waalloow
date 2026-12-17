@@ -7,6 +7,7 @@ import { hitRateLimit } from "../../core/ratelimit/limit.ts";
 import { parseSecretsKey } from "../../core/crypto/secrets.ts";
 import { getLimits } from "../../core/settings/limits.ts";
 import { getLegalSettings } from "../../core/settings/platform-settings.ts";
+import { freeFlowCallback } from "../../core/auth/magic-flow.ts";
 import type { MagicState } from "./signup-action.ts";
 
 const SAFE_NEXT = /^\/(?!\/)[A-Za-z0-9/_\-?=&.%]*$/;
@@ -21,7 +22,11 @@ export const sendSignInLink = async (args: {
   name: string;
   next: string;
   optin: boolean;
+  /** The mailing list the form names (empty: the default list). Used only when the person ticked the marketing switch. */
+  listId?: string;
   beforeSend?: (ctx: { tenantId: string; email: string }) => Promise<void>;
+  /** Set for the free backdrop flow: the link is emailed with the "Free backdrop link" text and lives 24 hours. */
+  freeBackdrop?: { brandName: string };
 }): Promise<MagicState> => {
   const { tenant } = await getRequestTenant();
   const h = await headers();
@@ -37,9 +42,9 @@ export const sendSignInLink = async (args: {
   if (byEmail.limited || (await hitRateLimit(db, tenant.id, `magic:i:${ip}`, limits.signupPerIpPerHour, 3_600_000)).limited) return { error: "Too many requests. Please try again later." };
 
   await args.beforeSend?.({ tenantId: tenant.id, email });
-  if (args.optin) await recordPendingOptin(db, tenant.id, { email, consentText: (await getLegalSettings(db, tenant.id)).consentText, source: "signup" });
+  if (args.optin) await recordPendingOptin(db, tenant.id, { email, consentText: (await getLegalSettings(db, tenant.id)).consentText, source: "signup", listIds: args.listId ? [args.listId] : [] });
   try {
-    await getAuth().api.signInMagicLink({ body: { email, name, callbackURL: `/welcome?next=${encodeURIComponent(next)}` }, headers: h });
+    await getAuth().api.signInMagicLink({ body: { email, name, callbackURL: args.freeBackdrop ? freeFlowCallback(next, { brandName: args.freeBackdrop.brandName, name }) : `/welcome?next=${encodeURIComponent(next)}` }, headers: h });
   } catch (e) {
     console.error("magic link failed", e instanceof Error ? e.message : e);
     return { error: "We could not send the email right now. Please try again in a moment." };

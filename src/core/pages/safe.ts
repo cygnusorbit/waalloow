@@ -1,5 +1,5 @@
 import { slugify } from "../../components/slugify.ts";
-import { RESERVED_PATHS } from "../site/reserved-paths.ts";
+import { BUILDER_PATHS, RESERVED_PATHS } from "../site/reserved-paths.ts";
 
 /** Page-builder links may only be web or same-site addresses. Blocks javascript:, data: and the like. */
 export const safeHref = (raw: unknown): string => {
@@ -12,7 +12,7 @@ export const safeHref = (raw: unknown): string => {
 };
 
 export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-export const RESERVED_SLUGS = RESERVED_PATHS.map((p) => p.slice(1)).filter((s) => SLUG_RE.test(s));
+export const RESERVED_SLUGS = RESERVED_PATHS.filter((p) => !BUILDER_PATHS.includes(p)).map((p) => p.slice(1)).filter((s) => SLUG_RE.test(s));
 
 /** True when one URL segment could be the address of a builder page (so the proxy should look for a page). */
 export const isPageAddress = (segment: string): boolean => segment.length <= 100 && SLUG_RE.test(segment) && !RESERVED_SLUGS.includes(segment);

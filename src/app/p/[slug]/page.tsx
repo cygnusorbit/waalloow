@@ -1,20 +1,27 @@
-import { Render } from "@puckeditor/core/rsc";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
-import { pageConfig } from "@/core/pages/config";
-import { getThemeChoice } from "@/core/themes/service";
-import { themeVars } from "@/core/themes/themes";
+import { PublishedPage } from "@/components/published-page";
 import { getPublishedBySlug } from "@/core/pages/service";
+import { isShellSlug } from "@/core/pages/shell-pages";
+
+/** The browser tab shows the page title (the layout adds the site name). A page with no published copy gets the 404 title. */
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const { tenant } = await getRequestTenant();
+  const page = await getPublishedBySlug(getDb(), tenant.id, slug);
+  return page && !isShellSlug(slug) ? { title: page.title } : {};
+}
 
 async function Body({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { tenant } = await getRequestTenant();
   const page = await getPublishedBySlug(getDb(), tenant.id, slug);
-  if (!page) notFound();
-  const style = themeVars(await getThemeChoice(getDb(), tenant.id)) as React.CSSProperties;
-  return <div style={style} className="min-h-screen bg-(--page-bg)"><Render config={pageConfig} data={page.data as never} /></div>;
+  // The header and footer pages are never shown at their own address.
+  if (!page || isShellSlug(slug)) notFound();
+  return <PublishedPage data={page.data} tenant={tenant} />;
 }
 
 export default function PublicPage({ params }: { params: Promise<{ slug: string }> }) {

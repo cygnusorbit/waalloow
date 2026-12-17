@@ -2,6 +2,17 @@
 
 All notable changes to WaallooW are listed here, newest first.
 
+## [0.0.35] - 2026-12-17
+
+- **Free backdrop flow** (plan difference 45): the homepage and landing email box checks the address (format, mail server lookup, "Did you mean" hint, blocked domains) and saves it on the default mailing list as pending; a 3-step popup (logo previews from the website or upload, Backdrop library pick, email, name and policy switch, "Create my Backdrop") makes the image with the logo placed by our code and emails a 24-hour link that downloads the free sample, confirms the opt-in and lands on a Welcome message. Files: `src/core/email/email-check.ts`, `blocked-domains.ts`, `src/core/auth/magic-flow.ts`, `auth.ts`, `index.ts`, `src/modules/backscreen/start-action.ts`, `free-backdrop.ts`, `email-vet.ts`, `scan.ts`, `src/core/intake/site.ts`, `src/components/landing/start-modal.tsx`, `src/app/welcome/route.ts`, `src/app/admin/blocked-email-domains/`. New email template "Free backdrop link"; new admin page "Blocked email domains". The old full-page wizard is removed; `/start` opens the same popup.
+- **Backdrop library** (migration 0019, `bs_backdrops`): Master page `/admin/backdrop-library` to upload room pictures and set the logo spot; public preview only while On.
+- **Mailing lists** (migration 0018): lists with Name and Description on Subscribers, edit, delete, set default, move subscribers, list choice on forms and blocks.
+- **Module renamed to "Backdrop"** on screen (module key, folder, web addresses and `bs_` tables keep `backscreen`).
+- **Pricing page** rebuilt on the wallogo.com model; public, legal, header, footer and form pages replaceable from the page builder; homepage logo popup.
+- **Migrations 0018 and 0019 are hand-written and add tables.** Run `python3 .patch-backups/migrate_live.py` on the live database before the new code runs. No new package.
+- Not verified: nothing from the free backdrop flow, the library or mailing lists has been seen in a browser; the domain lookup against real DNS; the 24-hour link against a real database; Safari, Firefox, dark mode, phone width. The Next.js build could not run in the sandbox.
+- Tests: typecheck and lint clean; new unit tests pass; integration tests that need `sharp` or MySQL cannot run in the sandbox.
+
 ## [0.0.34] - 2026-12-17
 
 - **Landing page as native Puck blocks** (patches `patch_0_0_34_landing_*.py`, `src/components/landing/`, assets in `public/landing/`): nine blocks, "Landing hero", "Landing impression", "Landing meet", "Landing engine", "Landing why", "Landing how it works", "Landing gallery", "Landing free backdrops" and "Landing footer", every text, link and image editable; a new page template "Landing page (full)" builds all nine from one defaults file (`defaults.ts`). Effects are React hooks with clean-up: the hero before/after wipe with stopwatch ring (pauses off screen and on touch or key, off for reduced motion), draggable and keyboard sliders, scroll parallax, the gallery viewer (portal, Esc, arrow keys, focus returns). Colours are `--landing-*` tokens in `src/app/globals.css`; fonts are loaded with `next/font/local`. Forms send `?site=` to `/start` (website first, by the owner's choice).

@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { admin, magicLink, twoFactor } from "better-auth/plugins";
-import { eq } from "drizzle-orm";
+import { and, eq, gt, like, lt } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import * as schema from "../db/schema.ts";
 
@@ -18,6 +18,22 @@ export type AuthOptions = {
 
 const MAGIC_LINK_MINUTES = 15;
 export { MAGIC_LINK_MINUTES };
+
+/**
+ * Gives the sign-in link that was just made for this address a longer life. Better Auth sets one life for every link, so the free backdrop link
+ * (which also downloads the sample) is extended here, right after it is created and before it is emailed. Only links created in the last
+ * minutes are touched, and ordinary sign-in links keep their short life.
+ */
+export const extendMagicLinkLife = async (db: MySql2Database<Record<string, unknown>>, email: string, hours: number): Promise<void> => {
+  const now = Date.now();
+  await db
+    .update(schema.verification)
+    .set({ expiresAt: new Date(now + hours * 3_600_000) })
+    .where(and(like(schema.verification.value, likePattern(email)), gt(schema.verification.expiresAt, new Date(now)), lt(schema.verification.expiresAt, new Date(now + (MAGIC_LINK_MINUTES + 2) * 60_000))));
+};
+
+/** The LIKE pattern that finds a link's saved value for one address, with the LIKE characters of the address escaped. */
+export const likePattern = (email: string): string => `%"email":${JSON.stringify(email.toLowerCase()).replace(/[\\%_]/g, "\\$&")}%`;
 
 /**
  * Better Auth set-up. Roles: "admin" is the Master (god mode); everyone else is "user" and gets

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { IntakeError, isPrivateAddress, parseSiteHtml, readSite } from "./site.ts";
+import { IntakeError, isPrivateAddress, parseSiteHtml, readLogoAt, readSite, readSiteLogoCandidates } from "./site.ts";
 
 const pub = async () => ["93.184.216.34"];
 
@@ -37,4 +37,17 @@ test("readSite refuses http, private hosts, and redirects to private hosts", asy
   const redirecting = async () => (n++ === 0 ? new Response(null, { status: 302, headers: { location: "https://evil.test/" } }) : new Response(""));
   const resolve = async (h: string) => (h === "evil.test" ? ["169.254.169.254"] : ["93.184.216.34"]);
   await assert.rejects(readSite("https://acme.test", { resolve, fetcher: redirecting }), IntakeError);
+});
+
+test("readSiteLogoCandidates returns every picture that loads, and readLogoAt refuses a private address", async () => {
+  const png = Buffer.alloc(400, 1);
+  const fetcher = async (url: string) => {
+    if (url.endsWith("/logo.png") || url.endsWith("/og.png")) return new Response(png, { headers: { "content-type": "image/png" } });
+    if (url.endsWith("/favicon.ico")) return new Response("nope", { status: 404 });
+    return new Response('<title>Acme</title><meta property="og:image" content="/og.png"><img src="/logo.png" alt="logo">', { headers: { "content-type": "text/html" } });
+  };
+  const r = await readSiteLogoCandidates("acme.test", { fetcher, resolve: pub });
+  assert.deepEqual(r.logos.map((l) => l.url), ["https://acme.test/logo.png", "https://acme.test/og.png"]);
+  assert.equal((await readLogoAt("https://acme.test/logo.png", { fetcher, resolve: pub }))?.length, 400);
+  await assert.rejects(() => readLogoAt("https://internal.test/logo.png", { fetcher, resolve: async () => ["10.0.0.1"] }), IntakeError);
 });

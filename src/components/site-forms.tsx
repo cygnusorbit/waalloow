@@ -120,7 +120,7 @@ export function RedirectForm() {
   );
 }
 
-const FILE_INPUT = "block w-full text-[0.9375rem] text-ink file:me-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-primary/10 file:px-4 file:py-2 file:text-[0.9375rem] file:font-medium file:text-primary hover:file:bg-primary/20";
+export const FILE_INPUT = "block w-full text-[0.9375rem] text-ink file:me-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-primary/10 file:px-4 file:py-2 file:text-[0.9375rem] file:font-medium file:text-primary hover:file:bg-primary/20";
 
 export function BrandUploadForm({ kind, label, accept }: { kind: "logo" | "favicon"; label: string; accept: string }) {
   const [state, action, pending] = useActionState<SiteFormState, FormData>(uploadBrandAction.bind(null, kind), undefined);
