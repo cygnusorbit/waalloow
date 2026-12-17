@@ -9,6 +9,58 @@
   --surface: #fafafa;
   --page-bg: #ffffff;
   --radius: 6px;
+  /* Landing page theme (the Landing blocks). Colours from the approved landing design. */
+  --landing-navy: #1f304c;
+  --landing-magenta: #9f005c;
+  --landing-purple: #5f2f8c;
+  --landing-pink: #b3239b;
+  --landing-white: #ffffff;
+  --landing-ink: #0b0b0b;
+  --landing-ink-soft: #9a9a9a;
+  --landing-handle-arrow: #111111;
+  --landing-field-ink: #e7f6fa;
+  --landing-field-hint: #9db7c2;
+  --landing-button-ink: #14162b;
+  --landing-upload-ink: #101010;
+  --landing-pill-shadow: rgb(20 0 80 / 0.35);
+  --landing-ring-shadow: rgb(58 24 96 / 0.35);
+  --landing-smoke-1: #8fd3df;
+  --landing-smoke-2: #9aa7e6;
+  --landing-smoke-3: #7fd0dc;
+  --landing-smoke-4: #b9a4e8;
+  --landing-smoke-5: #b7a7ea;
+  --landing-smoke-6: #cdbdf2;
+  --landing-smoke-7: #8dd6e3;
+  --landing-window-title: #eef3ff;
+  --landing-window-caption: #a8b5cd;
+  --landing-star: #f6c445;
+  --landing-lede: #d4dae6;
+  --landing-lede-soft: #bcc6da;
+  --landing-body: #2b2b2b;
+  --landing-diagram-border: #b9bdc2;
+  --landing-diagram-ink: #3a3a3a;
+  --landing-bubble-ink: #3b7c88;
+  --landing-thought-ink: #27506b;
+  --landing-flame-glow: rgb(90 200 255);
+  --landing-ornament: #b9c9e6;
+  --landing-orbit-light: #e6d6ff;
+  --landing-orbit-mid: #8f6fd0;
+  --landing-orbit-deep: #3b2a7c;
+  --landing-orbit-glow: #6fe8f5;
+  --landing-orbit-rim: #c7b6ff;
+  --landing-orbit-ring: #9d8be4;
+  --landing-orbit-ring-hi: #b7a8f0;
+  --landing-orbit-dot: #cdbcff;
+  --landing-badge-a: #e257b8;
+  --landing-badge-b: #a8137f;
+  --landing-badge-c: #640a57;
+  --landing-badge-ink: #efe0ff;
+  --landing-badge-shadow: rgb(60 0 60 / 0.45);
+  --landing-cell-bg: #d8d3cc;
+  --landing-more-bg: #517981;
+  --landing-free-sub: #f6dce9;
+  --landing-muted: #8d8d8d;
+  --landing-lightbox-bg: rgb(14 10 28 / 0.82);
   color-scheme: light;
 }
 
@@ -195,6 +247,23 @@ body {
   color: var(--ink);
   border-bottom: 1px solid var(--line);
 }
+/* Dropdowns: one look everywhere. The arrow is drawn in the text colour, so dark mode and themes follow. */
+.shell select:not([multiple]) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline-end: 2.25rem;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 1.25rem) 50%, calc(100% - 0.9rem) 50%;
+  background-size: 0.35rem 0.35rem, 0.35rem 0.35rem;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+}
+.shell select:not([multiple]):dir(rtl) {
+  background-position: 0.9rem 50%, 1.25rem 50%;
+}
+.shell select:not([multiple]):disabled {
+  opacity: 0.6;
+}
 /* Every raw page table becomes a card: soft shadow, 6 px corners, row hover. TableCard tables sit inside a card already. */
 .shell main table {
   border-collapse: separate;
@@ -248,6 +317,32 @@ body {
   font-size: 1.125rem;
   line-height: 1.625rem;
   font-weight: 500;
+}
+
+/*
+ * Two-column forms. A form that is a plain stack of fields (not a flex row, not a grid, not an inline form, not a small
+ * max-w-sm or max-w-md form) puts its fields in two columns from 48rem up. Anything wide spans both columns, and the
+ * Save button sits at the right end of the last row. Below 48rem it stays one column.
+ */
+@media (min-width: 48rem) {
+  .shell main form:is([class*="max-w-"], [class*="space-y"]):not(.inline):not([class*="flex"]):not([class*="grid"]):not([class*="max-w-sm"]):not([class*="max-w-md"]):not([class*="mt-"]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 1.5rem;
+    align-items: start;
+    max-width: none;
+  }
+  .shell main form:is([class*="max-w-"], [class*="space-y"]):not(.inline):not([class*="flex"]):not([class*="grid"]):not([class*="max-w-sm"]):not([class*="max-w-md"]):not([class*="mt-"]) > * {
+    margin: 0;
+  }
+  .shell main form:is([class*="max-w-"], [class*="space-y"]):not(.inline):not([class*="flex"]):not([class*="grid"]):not([class*="max-w-sm"]):not([class*="max-w-md"]):not([class*="mt-"]) > :is(p, h2, h3, fieldset, ul, ol, table, hr, textarea, button, [role="alert"], [role="status"], :has(textarea), :has(table), :has(button)) {
+    grid-column: 1 / -1;
+  }
+  .shell main form:is([class*="max-w-"], [class*="space-y"]):not(.inline):not([class*="flex"]):not([class*="grid"]):not([class*="max-w-sm"]):not([class*="max-w-md"]):not([class*="mt-"]) > button {
+    justify-self: end;
+    width: auto;
+    min-width: 7.5rem;
+  }
 }
 
 /*

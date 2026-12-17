@@ -22,7 +22,7 @@ export const applySubscriptionEvents = async (db: Db, args: { tenantId: string; 
         result.ignored++;
         continue;
       }
-      await assignPlan(db, { tenantId: args.tenantId, userId: person.id, planId: plan.id, source: "stripe", externalId: ev.providerRef, customerRef: ev.customerRef, periodEnd: addInterval(now, plan.billingInterval) });
+      await assignPlan(db, { tenantId: args.tenantId, userId: person.id, planId: plan.id, source: "stripe", externalId: ev.providerRef, customerRef: ev.customerRef, periodEnd: plan.billingInterval === "one_time" ? null : addInterval(now, plan.billingInterval) });
       result.started++;
       if (args.ghlKey) await pushPlanToGhl(db, { tenantId: args.tenantId, userId: person.id, key: args.ghlKey });
     } else if (ev.type === "subscription.renewed") {

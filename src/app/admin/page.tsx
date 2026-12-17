@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { AreaSparkline, BarChart, Donut, ListRow, ProgressBar, RadialGauge } from "@/components/ui/charts";
+import { getMoneyFormat } from "@/core/settings/money-format";
 
 export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const admin = await requireAdminUser();
@@ -27,6 +28,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   const days = RANGES.find((d) => String(d) === q.days) ?? 30;
   const { tenant } = await getRequestTenant();
   const db = getDb();
+  const fmt = await getMoneyFormat(db, tenant.id);
   const [d, alerts, [t], [u]] = await Promise.all([
     getDashboard(db, tenant.id, days),
     getAlerts(db, tenant.id, parseSecretsKey(process.env.SECRETS_KEY)),
@@ -60,11 +62,11 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
         </Banner>
       ) : null}
       <dl className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard icon="dollar" tone="success" label="Revenue" value={d.revenue.length ? d.revenue.map((r) => formatPrice(r.total, r.currency)).join(" + ") : "0"} note={`${d.paidOrders} paid orders, ${d.refundedOrders} refunded`} />
+        <StatCard icon="dollar" tone="success" label="Revenue" value={d.revenue.length ? d.revenue.map((r) => formatPrice(r.total, r.currency, fmt)).join(" + ") : "0"} note={`${d.paidOrders} paid orders, ${d.refundedOrders} refunded`} />
         <StatCard icon="users" tone="primary" label="New customers" value={String(d.newCustomers)} />
         <StatCard icon="card" tone="info" label="Active paid plans" value={String(d.activePaidPlans)} />
         <StatCard icon="bolt" tone="warning" label="Credits spent" value={String(d.creditsSpent)} note={`${d.creditsBought} bought`} />
-        <StatCard icon="cpu" tone="danger" label="AI cost" value={formatPrice(d.aiCost.total, d.aiCost.currency)} note={`${d.aiCost.calls} calls, ${d.aiCost.failed} failed`} />
+        <StatCard icon="cpu" tone="danger" label="AI cost" value={formatPrice(d.aiCost.total, d.aiCost.currency, fmt)} note={`${d.aiCost.calls} calls, ${d.aiCost.failed} failed`} />
         <StatCard icon="building" tone="primary" label="Tenants and users" value={`${t?.n ?? 0} / ${u?.n ?? 0}`} />
       </dl>
       <div className="grid gap-5 lg:grid-cols-3">

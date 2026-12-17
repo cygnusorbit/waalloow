@@ -3,6 +3,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import { parseSecretsKey } from "../crypto/secrets.ts";
 import { planEntitlements, plans, userSubscriptions } from "../db/schema.ts";
+import { stillRunning } from "../entitlements/resolve.ts";
 import { emitEvent } from "../webhooks/webhooks.ts";
 
 type Db = MySql2Database<Record<string, unknown>>;
@@ -36,7 +37,7 @@ export const getUserPlan = async (db: Db, tenantId: string, userId: string, now:
     ? await db.select().from(plans).where(eq(plans.id, live.planId)).limit(1)
     : await db.select().from(plans).where(eq(plans.key, FREE_PLAN_KEY)).limit(1);
   const rows = plan ? await db.select().from(planEntitlements).where(eq(planEntitlements.planId, plan.id)) : [];
-  return { plan: plan ?? null, subscription: live, entitlements: new Map(rows.map((r) => [r.key, r.limitValue])) };
+  return { plan: plan ?? null, subscription: live, entitlements: new Map(stillRunning(rows, live?.createdAt ?? null, now).map((r) => [r.key, r.limitValue])) };
 };
 
 /** A numeric limit from the person's plan. Missing on the plan means `fallback`; present without a number means unlimited. */

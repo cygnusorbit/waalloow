@@ -24,12 +24,12 @@ export const ITEM_AREAS: Record<string, Area[]> = {
   "admin.legal-pages": ["content"],
   "admin.seo": ["content"],
   "admin.interface-labels": ["content"],
-  "admin.appearance-defaults": ["content"],
   "admin.notice": ["content"],
   "admin.customers": ["support"],
   "admin.orders": ["support", "finance"],
   "admin.subscriptions": ["support", "finance"],
-  "admin.refunds-coupons": ["finance"],
+  "admin.refunds": ["finance"],
+  "admin.coupons": ["finance"],
 };
 
 export const areasOf = (role: StaffRole | null): readonly Area[] => (role ? STAFF_ROLES[role].areas : []);

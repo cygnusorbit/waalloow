@@ -1,3 +1,10 @@
+/** How prices are shown. Display only: amounts are always stored in the currency's own minor unit. */
+export type MoneyFormat = { symbol: "symbol" | "code"; decimals: "auto" | "0" | "1" | "2" | "3" };
+export const DEFAULT_MONEY_FORMAT: MoneyFormat = { symbol: "symbol", decimals: "auto" };
+
+/** Used until the Master chooses a currency in Platform settings > General. */
+export const FALLBACK_CURRENCY = "USD";
+
 /** Digits after the decimal point for a currency (2 for USD, 0 for JPY, 3 for KWD). */
 export const decimalsFor = (currency: string): number => {
   try {
@@ -19,10 +26,23 @@ export const toMinorUnits = (text: string, currency: string): number => {
 
 export const fromMinorUnits = (amount: number, currency: string): string => (amount / 10 ** decimalsFor(currency)).toFixed(decimalsFor(currency));
 
-export const formatPrice = (amount: number, currency: string): string => {
+const display = (fmt: MoneyFormat): "code" | "narrowSymbol" => (fmt.symbol === "code" ? "code" : "narrowSymbol");
+
+/** "$" for USD, or "USD" when the code is chosen. Shown inside price fields. */
+export const currencySymbol = (currency: string, fmt: MoneyFormat = DEFAULT_MONEY_FORMAT): string => {
   try {
-    return new Intl.NumberFormat("en", { style: "currency", currency }).format(amount / 10 ** decimalsFor(currency));
+    const parts = new Intl.NumberFormat("en", { style: "currency", currency, currencyDisplay: display(fmt) }).formatToParts(0);
+    return parts.find((p) => p.type === "currency")?.value ?? currency;
   } catch {
-    return `${fromMinorUnits(amount, currency)} ${currency}`;
+    return currency;
+  }
+};
+
+export const formatPrice = (amount: number, currency: string, fmt: MoneyFormat = DEFAULT_MONEY_FORMAT): string => {
+  const shown = fmt.decimals === "auto" ? decimalsFor(currency) : Number(fmt.decimals);
+  try {
+    return new Intl.NumberFormat("en", { style: "currency", currency, currencyDisplay: display(fmt), minimumFractionDigits: shown, maximumFractionDigits: shown }).format(amount / 10 ** decimalsFor(currency));
+  } catch {
+    return `${(amount / 10 ** decimalsFor(currency)).toFixed(shown)} ${currency}`;
   }
 };

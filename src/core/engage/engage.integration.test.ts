@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { createPool } from "mysql2/promise";
 import * as s from "../db/schema.ts";
+import { makeCleanup } from "../db/test-cleanup.ts";
 import { chooseWinner, createRule, listRules, NotificationError, pickNotification, recordEvent, removeRule, ruleStats, setRuleEnabled, clickTarget } from "./notifications.ts";
 import { funnelTarget, getFunnel, saveFunnel } from "./funnel.ts";
 import { createInboundSecret, handleInbound, listInbound, countNeedsReview, verifySignature, signBody } from "../ghl/inbound.ts";
@@ -15,18 +16,21 @@ const url = process.env.DATABASE_URL;
 const setup = async () => {
   const pool = createPool({ uri: url as string, timezone: "Z", connectionLimit: 4 });
   const db = drizzle(pool, { schema: s, mode: "default" });
+  const cleanup = makeCleanup(db);
   const mk = async () => {
     const id = randomUUID();
     await db.insert(s.tenants).values({ id, type: "direct", name: "T" });
-    return id;
+    return cleanup.tenant(id);
   };
-  return { pool, db, mk };
+  /** Removes the tenants this test made, then closes the connection. */
+  const end = async () => { await cleanup.run(); await pool.end(); };
+  return { end, db, mk };
 };
 
 const input = { name: "Nudge", audience: "all" as const, trigger: "always" as const, triggerValue: 0, variants: [{ text: "A", ctaLabel: "Go", href: "/app/plan" }, { text: "B", ctaLabel: "Go", href: "https://example.com/b" }], frequencyHours: 24, startsAt: null, endsAt: null };
 
 test("Notifications: pick, frequency cap, dismiss, stats, winner, isolation", { skip: !url }, async () => {
-  const { pool, db, mk } = await setup();
+  const { end, db, mk } = await setup();
   try {
     const t1 = await mk();
     const t2 = await mk();
@@ -59,12 +63,12 @@ test("Notifications: pick, frequency cap, dismiss, stats, winner, isolation", { 
     assert.equal((await listRules(db, t1)).length, 0);
     await assert.rejects(createRule(db, t1, { ...input, name: "" }), NotificationError);
   } finally {
-    await pool.end();
+    await end();
   }
 });
 
 test("Funnel redirects: save, read, tenant isolation, bad link refused", { skip: !url }, async () => {
-  const { pool, db, mk } = await setup();
+  const { end, db, mk } = await setup();
   try {
     const t1 = await mk();
     const t2 = await mk();
@@ -75,12 +79,12 @@ test("Funnel redirects: save, read, tenant isolation, bad link refused", { skip:
     assert.equal((await getFunnel(db, t2)).afterPurchase, "");
     await assert.rejects(saveFunnel(db, t1, { afterOptin: "javascript:alert(1)", afterPurchase: "", afterUnsubscribe: "", limitReached: "" }));
   } finally {
-    await pool.end();
+    await end();
   }
 });
 
 test("Insights: dashboard numbers, activity, alerts", { skip: !url }, async () => {
-  const { pool, db, mk } = await setup();
+  const { end, db, mk } = await setup();
   const key = randomBytes(32);
   try {
     const t = await mk();
@@ -104,12 +108,12 @@ test("Insights: dashboard numbers, activity, alerts", { skip: !url }, async () =
     assert.deepEqual(await getAlerts(db, t, key, now), [], "0 turns an alert off");
     assert.deepEqual(await getAlerts(db, t2, key, now), []);
   } finally {
-    await pool.end();
+    await end();
   }
 });
 
 test("GHL inbound: signature, idempotency, unsubscribe, review, invalid", { skip: !url }, async () => {
-  const { pool, db, mk } = await setup();
+  const { end, db, mk } = await setup();
   const key = randomBytes(32);
   try {
     const t = await mk();
@@ -136,6 +140,6 @@ test("GHL inbound: signature, idempotency, unsubscribe, review, invalid", { skip
     assert.equal((await handleInbound(db, t, "nope")).result, "invalid");
     assert.equal((await listInbound(db, t, 50)).length, 4);
   } finally {
-    await pool.end();
+    await end();
   }
 });

@@ -1,3 +1,4 @@
+import { landingDefaults } from "../../components/landing/defaults.ts";
 import type { PageData } from "./service.ts";
 
 export type PageTemplate = { key: string; name: string; description: string; data: PageData };
@@ -22,6 +23,15 @@ export const PAGE_TEMPLATES: PageTemplate[] = [
         ] }, 2),
         block("Cta", { heading: "Try it free", ctaLabel: "Create my sample", ctaHref: "/signup" }, 3),
       ],
+    },
+  },
+  {
+    key: "landing-full",
+    name: "Landing page (full)",
+    description: "The full WaallooW landing design: hero, impression, meet, engine, why, how it works, gallery, free backdrops and footer.",
+    data: {
+      root: {},
+      content: (Object.keys(landingDefaults) as (keyof typeof landingDefaults)[]).map((type, i) => block(type, structuredClone(landingDefaults[type]), i + 1)),
     },
   },
   {

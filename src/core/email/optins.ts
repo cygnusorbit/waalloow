@@ -1,5 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import { emailOptins } from "../db/schema.ts";
 import { scoped } from "../db/scoped.ts";
@@ -30,6 +30,12 @@ export const readUnsubscribeToken = (token: string, key: Buffer): { tenantId: st
     return null;
   }
 };
+
+/** Removes one sign-up record (and with it the proof of its consent). Another tenant's record cannot be removed. */
+export const deleteOptin = (db: Db, tenantId: string, id: string) => scoped(db, { tenantId }).remove(emailOptins, eq(emailOptins.id, id));
+
+/** Removes several sign-up records of this tenant at once. Ids of another tenant match nothing. */
+export const deleteOptins = (db: Db, tenantId: string, ids: string[]) => (ids.length === 0 ? Promise.resolve() : scoped(db, { tenantId }).remove(emailOptins, inArray(emailOptins.id, ids)));
 
 export const listOptins = (db: Db, tenantId: string, limit = 500) =>
   scoped(db, { tenantId }).select(emailOptins).orderBy(desc(emailOptins.createdAt)).limit(limit);
@@ -66,7 +72,7 @@ export const optOut = async (db: Db, tenantId: string, email: string) => {
 };
 
 /** Spreadsheet programs run text starting with = + - @ as a formula, so those cells get a leading apostrophe. */
-const csvCell = (value: string | Date | null): string => {
+export const csvCell = (value: string | Date | null): string => {
   let s = value instanceof Date ? value.toISOString() : (value ?? "");
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return `"${s.replace(/"/g, '""')}"`;

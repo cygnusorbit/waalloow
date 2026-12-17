@@ -10,8 +10,8 @@ export default async function InterfaceLabelsPage() {
   const { tenant } = await getRequestTenant();
   const labels = await getUiLabels(getDb(), tenant.id);
   return (
-    <div className="space-y-4">
-      <PageHeader title="Interface labels" description="The words on the controls of the top bar, the side menu and the Customizer panel. Change a word here and it changes in the admin and in the customer app of this site. A blank box uses the default." />
+    <div className="space-y-6">
+      <PageHeader title="Menu & Labels" description="The words on the top bar, the side menu and the Customizer panel. Change a word and it changes in the admin and in the customer app of this site. Leave a box empty to use the default." />
       <UiLabelsForm values={labels} />
     </div>
   );

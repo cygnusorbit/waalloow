@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import { planEntitlements, tenantModules, tenants, tenantSubscriptions } from "../db/schema.ts";
-import { resolveEntitlements, type Entitlements } from "./resolve.ts";
+import { resolveEntitlements, stillRunning, type Entitlements } from "./resolve.ts";
 
 export const loadEntitlements = async (
   db: MySql2Database<Record<string, unknown>>,
@@ -35,7 +35,7 @@ export const loadEntitlements = async (
 
   return resolveEntitlements({
     tenantStatus: tenant.status,
-    planEntitlements: plan.map((p) => ({ key: p.key, limitValue: p.limitValue })),
+    planEntitlements: stillRunning(plan, live?.createdAt ?? null, now).map((p) => ({ key: p.key, limitValue: p.limitValue })),
     moduleSwitches: switches.map((s) => ({ moduleKey: s.moduleKey, enabled: s.enabled })),
     parentModuleKeys,
     platformModuleKeys,

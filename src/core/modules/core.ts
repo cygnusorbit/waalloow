@@ -1,4 +1,7 @@
-import type { ModuleManifest } from "./types.ts";
+import type { ModuleManifest, UnlockOption } from "./types.ts";
+
+/** What a plan can unlock that is not part of a module. */
+export const coreUnlocks: UnlockOption[] = [{ key: "team.seats", label: "Team seats", limit: true }];
 
 /** Platform-level admin pages (not a sellable module). */
 export const platformManifest: ModuleManifest = {
@@ -16,19 +19,19 @@ export const platformManifest: ModuleManifest = {
     { key: "admin.pages", label: "Pages", href: "/admin/pages", surface: "admin", group: "Content", defaultPosition: 60 },
     { key: "admin.plans", label: "Plans and pricing", href: "/admin/plans", surface: "admin", group: "Commerce", defaultPosition: 30 },
     { key: "admin.subscriptions", label: "Subscriptions", href: "/admin/subscriptions", surface: "admin", group: "Commerce", defaultPosition: 32 },
-    { key: "admin.refunds-coupons", label: "Refunds and coupons", href: "/admin/refunds-coupons", surface: "admin", group: "Commerce", defaultPosition: 34 },
-    { key: "admin.credits", label: "Add-ons and credits", href: "/admin/credits", surface: "admin", group: "Commerce", defaultPosition: 31 },
+    { key: "admin.refunds", label: "Refunds", href: "/admin/refunds", surface: "admin", group: "Commerce", defaultPosition: 34 },
+    { key: "admin.coupons", label: "Coupons", href: "/admin/coupons", surface: "admin", group: "Commerce", defaultPosition: 35 },
+    { key: "admin.credits", label: "Credits", href: "/admin/credits", surface: "admin", group: "Commerce", defaultPosition: 31 },
     { key: "admin.legal-pages", label: "Legal pages", href: "/admin/legal-pages", surface: "admin", group: "Content", defaultPosition: 63 },
     { key: "admin.seo", label: "SEO and redirects", href: "/admin/seo", surface: "admin", group: "Content", defaultPosition: 62 },
-    { key: "admin.interface-labels", label: "Interface labels", href: "/admin/interface-labels", surface: "admin", group: "Content", defaultPosition: 64 },
-    { key: "admin.appearance-defaults", label: "Appearance defaults", href: "/admin/appearance-defaults", surface: "admin", group: "Content", defaultPosition: 65 },
+    { key: "admin.interface-labels", label: "Menu & Labels", href: "/admin/interface-labels", surface: "admin", group: "Content", defaultPosition: 64 },
     { key: "admin.themes", label: "Themes", href: "/admin/themes", surface: "admin", group: "Content", defaultPosition: 61 },
-    { key: "admin.notice", label: "In-app banners", href: "/admin/notice", surface: "admin", group: "Engagement", defaultPosition: 52 },
-    { key: "admin.live-activity", label: "Live activity", href: "/admin/live-activity", surface: "admin", group: "Overview", defaultPosition: 11 },
-    { key: "admin.alerts", label: "Alerts", href: "/admin/alerts", surface: "admin", group: "Overview", defaultPosition: 12 },
-    { key: "admin.notifications", label: "Upgrade notifications", href: "/admin/notifications", surface: "admin", group: "Engagement", defaultPosition: 50 },
-    { key: "admin.funnel-redirects", label: "Funnel redirects", href: "/admin/funnel-redirects", surface: "admin", group: "Engagement", defaultPosition: 51 },
-    { key: "admin.ab-tests", label: "A/B tests", href: "/admin/ab-tests", surface: "admin", group: "Engagement", defaultPosition: 53 },
+    { key: "admin.notice", label: "In-app banners", href: "/admin/notice", surface: "admin", group: "Engagement", defaultPosition: 53 },
+    { key: "admin.live-activity", label: "Live activity", href: "/admin/live-activity", surface: "admin", group: "System", defaultPosition: 97 },
+    { key: "admin.alerts", label: "Alerts", href: "/admin/alerts", surface: "admin", group: "System", defaultPosition: 98 },
+    { key: "admin.notifications", label: "A/B notifications", href: "/admin/notifications", surface: "admin", group: "Engagement", defaultPosition: 50 },
+    { key: "admin.funnel-redirects", label: "Funnel redirects", href: "/admin/funnel-redirects", surface: "admin", group: "Engagement", defaultPosition: 52 },
+    { key: "admin.ab-tests", label: "A/B Results", href: "/admin/ab-tests", surface: "admin", group: "Engagement", defaultPosition: 51 },
     { key: "admin.moderation", label: "Moderation", href: "/admin/moderation", surface: "admin", group: "Modules", defaultPosition: 72 },
     { key: "admin.module-settings", label: "Module settings", href: "/admin/module-settings", surface: "admin", group: "Modules", defaultPosition: 71 },
     { key: "admin.payments", label: "Payments", href: "/admin/payments", surface: "admin", group: "Integrations", defaultPosition: 81 },
@@ -36,7 +39,7 @@ export const platformManifest: ModuleManifest = {
     { key: "admin.smtp-sender", label: "SMTP and sender", href: "/admin/smtp-sender", surface: "admin", group: "Integrations", defaultPosition: 82 },
     { key: "admin.ai-providers", label: "AI providers and cost", href: "/admin/ai-providers", surface: "admin", group: "Integrations", defaultPosition: 83 },
     { key: "admin.email-templates", label: "Templates", href: "/admin/email-templates", surface: "admin", group: "Email", defaultPosition: 41 },
-    { key: "admin.consent-log", label: "Consent log and suppression", href: "/admin/consent-log", surface: "admin", group: "Email", defaultPosition: 42 },
+    { key: "admin.consent-log", label: "Consent log", href: "/admin/consent-log", surface: "admin", group: "Email", defaultPosition: 42 },
     { key: "admin.optins", label: "Subscribers", href: "/admin/optins", surface: "admin", group: "Email", defaultPosition: 40 },
     { key: "admin.tenants", label: "Tenants", href: "/admin/tenants", surface: "admin", group: "People", defaultPosition: 22 },
     { key: "admin.create-tenant", label: "Create tenant", href: "/admin/tenants/new", surface: "admin", group: "People", defaultPosition: 23 },

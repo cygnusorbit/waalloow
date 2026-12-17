@@ -65,8 +65,9 @@ export const createStripeGateway = (fetchImpl: FetchLike = fetch, nowFn: () => n
 
   async createSubscriptionCheckout(input, config) {
     const meta = { tenant_id: input.tenantId, user_id: input.userId, plan_id: input.planId };
+    const once = input.interval === "one_time";
     const body = new URLSearchParams({
-      mode: "subscription",
+      mode: once ? "payment" : "subscription",
       success_url: input.successUrl,
       cancel_url: input.cancelUrl,
       customer_email: input.customerEmail,
@@ -74,12 +75,12 @@ export const createStripeGateway = (fetchImpl: FetchLike = fetch, nowFn: () => n
       "line_items[0][quantity]": "1",
       "line_items[0][price_data][currency]": input.currency.toLowerCase(),
       "line_items[0][price_data][unit_amount]": String(input.amount),
-      "line_items[0][price_data][recurring][interval]": input.interval,
       "line_items[0][price_data][product_data][name]": input.planName,
     });
+    if (!once) body.set("line_items[0][price_data][recurring][interval]", input.interval);
     for (const [k, v] of Object.entries(meta)) {
       body.set(`metadata[${k}]`, v);
-      body.set(`subscription_data[metadata][${k}]`, v);
+      body.set(once ? `payment_intent_data[metadata][${k}]` : `subscription_data[metadata][${k}]`, v);
     }
     const res = await fetchImpl(`${API}/checkout/sessions`, {
       method: "POST",
@@ -98,6 +99,10 @@ export const createStripeGateway = (fetchImpl: FetchLike = fetch, nowFn: () => n
     const base = { eventId: event.id, orderId: obj.metadata?.order_id, providerRef: obj.id, paymentRef: obj.payment_intent, amount: obj.amount_total, currency: obj.currency?.toUpperCase() };
     if (event.type === "checkout.session.completed" && obj.mode === "subscription") {
       return compact([{ eventId: event.id, type: "subscription.started", providerRef: obj.subscription, customerRef: obj.customer, amount: obj.amount_total, currency: obj.currency?.toUpperCase(), userId: obj.metadata?.user_id, planId: obj.metadata?.plan_id }]);
+    }
+    // A Single Payment plan: one payment, no renewal. The plan id in the metadata tells it apart from an order.
+    if (event.type === "checkout.session.completed" && obj.mode === "payment" && obj.metadata?.plan_id && !obj.metadata?.order_id) {
+      return compact([{ eventId: event.id, type: "subscription.started", providerRef: obj.id, customerRef: obj.customer, amount: obj.amount_total, currency: obj.currency?.toUpperCase(), userId: obj.metadata?.user_id, planId: obj.metadata?.plan_id }]);
     }
     if (event.type === "invoice.paid") {
       const end = obj.lines?.data?.[0]?.period?.end;

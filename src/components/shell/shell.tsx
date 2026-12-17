@@ -20,7 +20,7 @@ type ShellProps = {
   /** The first link, outside any group (Dashboard in the admin, Home in the app). */
   home?: { label: string; href: string };
   groups: NavGroup[];
-  /** Every word on the shell controls and the Customizer (Interface labels settings). */
+  /** Every word on the shell controls and the Customizer (Menu & Labels settings). */
   labels: UiLabels;
   /** The platform's look for everyone: built-in defaults plus what the Master set on Appearance defaults. */
   defaults: ShellPrefs;
@@ -67,6 +67,8 @@ const bestMatch = (pathname: string, hrefs: string[]): string | null =>
 
 /** One menu row: 38 px high, 12 px in from each side, 6 px corners, 15 px text. */
 const ROW = "shell-row mx-3 flex h-9.5 items-center rounded-md px-3 text-[0.9375rem] leading-[1.375]";
+/** A sub-menu row: at least as high as ROW, and taller when the label wraps to a second line. */
+const SUB_ROW = "shell-row mx-3 flex min-h-9.5 items-center rounded-md px-3 py-1.5 text-[0.9375rem] leading-[1.375]";
 /** The current page: the accent fading in from the left, with a soft glow of the same colour. */
 const LINK_ACTIVE =
   "bg-[linear-gradient(270deg,color-mix(in_srgb,var(--sidebar-active)_70%,transparent),var(--sidebar-active))] text-(--sidebar-active-fg) shadow-[0_2px_6px_0_color-mix(in_srgb,var(--sidebar-active)_30%,transparent)]";
@@ -117,9 +119,9 @@ function NavSection({ group, activeHref }: { group: NavGroup; activeHref: string
             const active = i.href === activeHref;
             return (
               <li key={i.key} className="mt-1.5">
-                <Link href={i.href} aria-current={active ? "page" : undefined} className={`${ROW} gap-5 ${active ? LINK_ACTIVE : LINK_IDLE} ${FOCUS}`}>
+                <Link href={i.href} aria-current={active ? "page" : undefined} className={`${SUB_ROW} gap-5 ${active ? LINK_ACTIVE : LINK_IDLE} ${FOCUS}`}>
                   <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full border border-current ${active ? "bg-current" : ""}`} />
-                  <span className="truncate">{i.label}</span>
+                  <span className="min-w-0 break-words">{i.label}</span>
                 </Link>
               </li>
             );

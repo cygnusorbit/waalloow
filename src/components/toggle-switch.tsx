@@ -5,7 +5,7 @@ type ToggleSwitchProps = { label: string } & Omit<InputHTMLAttributes<HTMLInputE
 /** Slide switch. A native checkbox underneath, so it works in a plain form (FormData sends "on" when it is on). */
 export function ToggleSwitch({ label, className = "", ...input }: ToggleSwitchProps) {
   return (
-    <label className={`flex cursor-pointer items-center justify-between gap-3 text-sm font-medium text-neutral-800 ${className}`}>
+    <label className={`flex cursor-pointer items-center justify-between gap-3 text-[0.8125rem] text-ink ${className}`}>
       {label}
       <span className="relative inline-flex h-6 w-11 shrink-0">
         <input type="checkbox" role="switch" className="peer sr-only" {...input} />

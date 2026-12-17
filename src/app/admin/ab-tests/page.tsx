@@ -3,7 +3,11 @@ import { requireMaster } from "@/core/auth/require-master";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
 import { listRules, ruleStats } from "@/core/engage/notifications";
+import { removeRuleAction } from "@/core/engage/stage5-actions";
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
+import { Card, CardBody } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
+import { TableCard } from "@/components/ui/table-card";
 
 export default async function AbTestsPage() {
   await requireMaster();
@@ -12,23 +16,24 @@ export default async function AbTestsPage() {
   const tests = (await listRules(db, tenant.id)).filter((r) => r.variants.length > 1);
   const stats = await Promise.all(tests.map((r) => ruleStats(db, tenant.id, r)));
   return (
-    <div className="space-y-8">
-      <PageHeader title="A/B tests" description="A rule on the Upgrade notifications page with two or more messages is a test. Each person always sees the same message. Counts are views, clicks and closes of the banner. Keep a message to end the test." />
-      {tests.length === 0 ? <p className="text-sm text-neutral-600">No tests yet. Add a rule with a Message B.</p> : tests.map((r, i) => (
-        <section key={r.id} className="max-w-3xl space-y-2">
-          <h2 className="text-lg font-semibold">{r.name} <span className="text-sm font-normal text-neutral-500">({r.enabled ? "on" : "off"})</span></h2>
+    <div className="space-y-6">
+      <PageHeader title="A/B Results" description="A rule on the A/B notifications page with two or more messages is a test. Each person always sees the same message. Counts are views, clicks and closes of the banner. Keep a message to end the test, or delete the test." />
+      {tests.length === 0 ? (
+        <Card><CardBody><p className="text-[0.9375rem] text-muted">No tests yet. Add a rule with a Message B.</p></CardBody></Card>
+      ) : tests.map((r, i) => (
+        <TableCard key={r.id} title={r.name} subtitle={r.enabled ? "On" : "Off"} actions={<ConfirmDelete name={r.name} label="Delete test" warning="Its notification rule and counts go with it." onDelete={removeRuleAction.bind(null, r.id)} />}>
           <table className="w-full text-start text-sm">
-            <thead><tr className="border-b border-neutral-200 text-neutral-500"><th className="py-2 pe-4 font-medium">Message</th><th className="py-2 pe-4 font-medium">Views</th><th className="py-2 pe-4 font-medium">Clicks</th><th className="py-2 pe-4 font-medium">Click rate</th><th className="py-2 pe-4 font-medium">Closed</th><th className="py-2 font-medium" /></tr></thead>
+            <thead><tr><th>Message</th><th>Views</th><th>Clicks</th><th>Click rate</th><th>Closed</th><th /></tr></thead>
             <tbody>
               {(stats[i] ?? []).map((v) => (
-                <tr key={v.key} className="border-b border-neutral-100 align-top">
-                  <td className="py-2 pe-4"><span className="font-medium uppercase">{v.key}</span> {v.text}</td><td className="py-2 pe-4">{v.views}</td><td className="py-2 pe-4">{v.clicks}</td><td className="py-2 pe-4">{v.clickRate}%</td><td className="py-2 pe-4">{v.dismissals}</td>
-                  <td className="py-2"><KeepVariant id={r.id} variantKey={v.key} /></td>
+                <tr key={v.key} className="align-top">
+                  <td><span className="font-medium uppercase">{v.key}</span> {v.text}</td><td>{v.views}</td><td>{v.clicks}</td><td>{v.clickRate}%</td><td>{v.dismissals}</td>
+                  <td><KeepVariant id={r.id} variantKey={v.key} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </section>
+        </TableCard>
       ))}
     </div>
   );

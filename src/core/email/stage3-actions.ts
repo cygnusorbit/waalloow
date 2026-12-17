@@ -7,7 +7,7 @@ import { parseSecretsKey } from "../crypto/secrets.ts";
 import { getDb } from "../db/client.ts";
 import { checkDomain, DomainCheckError, type DomainCheck } from "./dns-check.ts";
 import { addSuppression, removeSuppression, SuppressionError } from "./suppression.ts";
-import { isTemplateKind, renderTemplate, resetTemplate, saveTemplate, TEMPLATE_DEFS, TemplateError, validateTemplate } from "./templates.ts";
+import { isTemplateKind, renderTemplate, resetTemplate, sampleFor, saveTemplate, TemplateError, validateTemplate } from "./templates.ts";
 
 export type EmailAdminState = { error?: string; saved?: boolean; preview?: { subject: string; text: string } } | undefined;
 export type DomainCheckState = { error?: string; result?: DomainCheck } | undefined;
@@ -52,7 +52,7 @@ export async function previewTemplateAction(_p: EmailAdminState, form: FormData)
   if (!isTemplateKind(kind)) return { error: "Unknown email." };
   try {
     const t = validateTemplate(kind, { subject: text(form, "subject"), text: text(form, "text") });
-    const m = renderTemplate(t, TEMPLATE_DEFS[kind].sample, "customer@example.com");
+    const m = renderTemplate(t, sampleFor(kind), "customer@example.com");
     return { preview: { subject: m.subject, text: m.text } };
   } catch (e) {
     if (e instanceof TemplateError) return { error: e.message };

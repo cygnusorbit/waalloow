@@ -4,11 +4,14 @@ import { requireMaster } from "../auth/require-master.tsx";
 import { getRequestTenant } from "../auth/request-context.ts";
 import { writeAudit } from "../audit/log.ts";
 import { getDb } from "../db/client.ts";
+import { getMoney } from "../settings/money-format.ts";
 import { modules } from "../../registry.ts";
 import { toMinorUnits } from "./price.ts";
-import { createPlan, movePlan, parseEntitlements, setEntitlements, updatePlan, type PlanStatus } from "./service.ts";
+import { parseInterval } from "./interval.ts";
+import { CREDIT_KEYS, CREDIT_PERIODS } from "./plan-credits.ts";
+import { createPlan, deletePlan, PlanInUseError, parseUnlocks, reorderPlans, setEntitlements, updatePlan, type PlanStatus } from "./service.ts";
 
-export type PlanState = { error?: string; saved?: boolean } | undefined;
+export type PlanState = { error?: string; saved?: boolean; canForce?: boolean } | undefined;
 
 const audit = async (action: string, target: string) => {
   const session = await requireMaster();
@@ -19,7 +22,7 @@ const audit = async (action: string, target: string) => {
 export async function createPlanAction(_p: PlanState, form: FormData): Promise<PlanState> {
   await requireMaster();
   try {
-    const id = await createPlan(getDb(), { key: String(form.get("key") ?? ""), name: String(form.get("name") ?? "") });
+    const id = await createPlan(getDb(), { key: String(form.get("key") ?? ""), name: String(form.get("name") ?? ""), billingInterval: parseInterval(form.get("interval")) });
     await audit("plan.create", id);
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not create the plan." };
@@ -32,15 +35,25 @@ export async function savePlanAction(planId: string, _p: PlanState, form: FormDa
   await requireMaster();
   try {
     const db = getDb();
-    const currency = String(form.get("currency") ?? "USD");
+    const { tenant } = await getRequestTenant();
+    // One currency for the whole site: the plan takes it from Platform settings > General, never from this form.
+    const { currency } = await getMoney(db, tenant.id);
     await updatePlan(db, planId, {
       name: String(form.get("name") ?? ""),
       status: String(form.get("status") ?? "active") as PlanStatus,
       priceAmount: toMinorUnits(String(form.get("price") ?? "0") || "0", currency),
       priceCurrency: currency,
-      billingInterval: String(form.get("interval") ?? "month") as "month" | "year",
+      billingInterval: parseInterval(form.get("interval")),
     });
-    await setEntitlements(db, planId, parseEntitlements(String(form.get("entitlements") ?? ""), modules.map((m) => m.key)));
+    const rows = parseUnlocks(String(form.get("unlocks") ?? "[]"), modules.map((m) => m.key)).filter((r) => !CREDIT_KEYS.includes(r.key));
+    const total = String(form.get("creditsTotal") ?? "").trim();
+    if (total !== "") {
+      if (!/^\d{1,9}$/.test(total)) throw new Error("Total credits must be a whole number.");
+      const refill = CREDIT_PERIODS.find((c) => c.refill === String(form.get("creditsRefill") ?? "never"));
+      if (!refill) throw new Error("Refill every must be Never, Every week, Every month or Every year.");
+      if (Number(total) > 0) rows.push({ key: refill.key, limitValue: Number(total) });
+    }
+    await setEntitlements(db, planId, rows);
     await audit("plan.save", planId);
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not save the plan." };
@@ -49,9 +62,24 @@ export async function savePlanAction(planId: string, _p: PlanState, form: FormDa
   return { saved: true };
 }
 
-export async function movePlanAction(planId: string, delta: -1 | 1): Promise<void> {
+/** Deletes a plan. When customers still use it, returns the reason with canForce; calling again with force removes their plan rows and they fall back to Free. */
+export async function deletePlanAction(planId: string, force = false): Promise<PlanState> {
   await requireMaster();
-  await movePlan(getDb(), planId, delta);
-  await audit("plan.reorder", planId);
+  try {
+    await deletePlan(getDb(), planId, { force });
+    await audit(force ? "plan.delete.force" : "plan.delete", planId);
+  } catch (e) {
+    if (e instanceof PlanInUseError) return { error: e.message, canForce: true };
+    return { error: e instanceof Error ? e.message : "Could not delete the plan." };
+  }
+  revalidatePath("/admin/plans");
+  return { saved: true };
+}
+
+/** Saves the order the Master dragged the plans into. It throws when the list no longer matches the plans, so the page puts the old order back. */
+export async function reorderPlansAction(ids: string[]): Promise<void> {
+  await requireMaster();
+  await reorderPlans(getDb(), ids);
+  await audit("plan.reorder", "plans");
   revalidatePath("/admin/plans");
 }

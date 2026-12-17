@@ -13,6 +13,8 @@ import { scoped } from "@/core/db/scoped";
 import { eq } from "drizzle-orm";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardBody } from "@/components/ui/card";
+import { formatPrice } from "@/core/plans/price";
+import { getMoneyFormat } from "@/core/settings/money-format";
 
 export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ loop?: string }> }) {
   const { id } = await params;
@@ -28,7 +30,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const deps = buildDeps(origin);
   const settings = await getSettings(deps, tenant.id);
   const [order] = project.orderId ? await scoped(db, { tenantId: tenant.id }).select(orders, eq(orders.id, project.orderId)).limit(1) : [];
-  const price = new Intl.NumberFormat("en", { style: "currency", currency: settings.price.currency }).format(settings.price.amount / 100);
+  const price = formatPrice(settings.price.amount, settings.price.currency, await getMoneyFormat(db, tenant.id));
   const loopMade = project.status === "purchased" ? await hasLoop(deps, tenant.id, project.id) : false;
   const credits = project.status === "purchased" ? await getBalance(db, tenant.id, session.user.id) : 0;
   const loopCost = await getCreditCost(db, tenant.id, deps.secretsKey, LOOP_ACTION);

@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { createPool } from "mysql2/promise";
 import * as s from "../db/schema.ts";
+import { makeCleanup } from "../db/test-cleanup.ts";
 import { assignPlan } from "../subscriptions/service.ts";
 import { getStaffRole, listStaff, removeStaff, setStaffRole, StaffError } from "../staff/roles.ts";
 import { deleteAccount } from "../account/account.ts";
@@ -19,14 +20,16 @@ const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const setup = () => {
   const pool = createPool({ uri: url as string, timezone: "Z", connectionLimit: 4 });
   const db = drizzle(pool, { schema: s, mode: "default" });
+  const cleanup = makeCleanup(db);
   const tenant = async () => {
     const id = randomUUID();
     await db.insert(s.tenants).values({ id, type: "direct", name: "T" });
-    return id;
+    return cleanup.tenant(id);
   };
   const person = async (label: string) => {
     const id = randomUUID();
     await db.insert(s.user).values({ id, name: label, email: `${label}-${id.slice(0, 8)}@example.test` });
+    cleanup.user(id);
     return { id, email: `${label}-${id.slice(0, 8)}@example.test` };
   };
   const teamPlan = async (seats: number | null) => {
@@ -35,11 +38,13 @@ const setup = () => {
     await db.insert(s.planEntitlements).values({ id: randomUUID(), planId, key: "team.seats", limitValue: seats });
     return planId;
   };
-  return { pool, db, tenant, person, teamPlan };
+  /** Removes the tenants and people this test made, then closes the connection. */
+  const end = async () => { await cleanup.run(); await pool.end(); };
+  return { end, db, tenant, person, teamPlan };
 };
 
 test("Workspaces: created once per person, Team gate follows the plan, invites, seats and roles", { skip: !url }, async () => {
-  const { pool, db, tenant, person, teamPlan } = setup();
+  const { end, db, tenant, person, teamPlan } = setup();
   try {
     const t = await tenant();
     const t2 = await tenant();
@@ -103,12 +108,12 @@ test("Workspaces: created once per person, Team gate follows the plan, invites, 
     assert.equal(all.length, 1);
     assert.equal(all[0]!.ownerEmail, owner.email);
   } finally {
-    await pool.end();
+    await end();
   }
 });
 
 test("Brand kit: saved per workspace, logo checked and removed with the account", { skip: !url }, async () => {
-  const { pool, db, tenant, person } = setup();
+  const { end, db, tenant, person } = setup();
   try {
     const t = await tenant();
     const owner = await person("kit");
@@ -137,12 +142,12 @@ test("Brand kit: saved per workspace, logo checked and removed with the account"
     assert.equal((await listAllWorkspaces(db, t)).length, 1, "only the other person's workspace is left");
     await access(dir);
   } finally {
-    await pool.end();
+    await end();
   }
 });
 
 test("Staff roles: given by the Master by email, one role each, never to the Master, removed cleanly", { skip: !url }, async () => {
-  const { pool, db, tenant, person } = setup();
+  const { end, db, tenant, person } = setup();
   try {
     const t = await tenant();
     const a = await person("staff");
@@ -160,6 +165,6 @@ test("Staff roles: given by the Master by email, one role each, never to the Mas
     await removeStaff(db, t, a.id);
     assert.equal(await getStaffRole(db, t, a.id), null);
   } finally {
-    await pool.end();
+    await end();
   }
 });

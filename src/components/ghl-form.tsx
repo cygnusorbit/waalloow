@@ -1,7 +1,9 @@
 "use client";
 import { useActionState } from "react";
 import { saveGhlAction, type GhlState } from "@/core/ghl/actions";
-import { buttonClass, inputClass } from "./auth-form-styles";
+import { SwitchRow, TextField } from "./platform-settings-forms";
+import { FormCard, FormMessage } from "./ui/form-card";
+import { FormGrid } from "./ui/field";
 import { ToggleSwitch } from "./toggle-switch";
 
 type Values = { enabled: boolean; hasToken: boolean; locationId: string; tags: string; redirectUrl: string; pipelineId?: string; signupStageId?: string; purchaseStageId?: string; fieldPlan?: string; fieldCredits?: string; useGlobal?: boolean };
@@ -9,27 +11,34 @@ type Values = { enabled: boolean; hasToken: boolean; locationId: string; tags: s
 export function GhlForm({ scope, values }: { scope: string; values: Values }) {
   const [state, action, pending] = useActionState<GhlState, FormData>(saveGhlAction.bind(null, scope), undefined);
   const isModule = scope !== "global";
+  const messages = (
+    <>
+      {state?.error ? <FormMessage kind="error">{state.error}</FormMessage> : null}
+      {state?.saved ? <FormMessage kind="saved">Saved.</FormMessage> : null}
+      {state?.test ? <FormMessage kind={state.test.ok ? "saved" : "error"}>{state.test.message}</FormMessage> : null}
+    </>
+  );
   return (
-    <form action={action} className="max-w-xl space-y-4">
-      {isModule ? <ToggleSwitch name="useGlobal" defaultChecked={values.useGlobal ?? true} label="Use the global GoHighLevel settings" /> : null}
-      <ToggleSwitch name="enabled" defaultChecked={values.enabled} label="Send new opt-in contacts to GoHighLevel" />
-      <label className="block text-sm font-medium">Private integration token<input name="token" type="password" autoComplete="off" placeholder={values.hasToken ? "Saved. Leave blank to keep." : "pit-…"} className={`${inputClass} mt-1`} /></label>
-      <label className="block text-sm font-medium">Location ID<input name="locationId" defaultValue={values.locationId} className={`${inputClass} mt-1`} /></label>
-      <label className="block text-sm font-medium">Tags (comma separated)<input name="tags" defaultValue={values.tags} className={`${inputClass} mt-1`} /></label>
-      <label className="block text-sm font-medium">Funnel link after sign-up (optional, https)<input name="redirectUrl" defaultValue={values.redirectUrl} className={`${inputClass} mt-1`} /></label>
-      <fieldset className="space-y-3 rounded-lg border border-neutral-200 p-3">
-        <legend className="px-1 text-sm font-medium">Opportunities and custom fields (optional)</legend>
-        <label className="block text-sm">Pipeline ID<input name="pipelineId" defaultValue={values.pipelineId ?? ""} className={`${inputClass} mt-1`} /></label>
-        <label className="block text-sm">Stage ID for new sign-ups<input name="signupStageId" defaultValue={values.signupStageId ?? ""} className={`${inputClass} mt-1`} /></label>
-        <label className="block text-sm">Stage ID for purchases<input name="purchaseStageId" defaultValue={values.purchaseStageId ?? ""} className={`${inputClass} mt-1`} /></label>
-        <label className="block text-sm">Custom field key for the plan<input name="fieldPlan" defaultValue={values.fieldPlan ?? ""} placeholder="e.g. waalloow_plan" className={`${inputClass} mt-1`} /></label>
-        <label className="block text-sm">Custom field key for the credit balance<input name="fieldCredits" defaultValue={values.fieldCredits ?? ""} placeholder="e.g. waalloow_credits" className={`${inputClass} mt-1`} /></label>
-      </fieldset>
-      {!isModule ? <ToggleSwitch name="test" value="1" label="Test the connection after saving" /> : null}
-      {state?.error ? <p role="alert" className="text-sm text-red-600">{state.error}</p> : null}
-      {state?.saved ? <p className="text-sm text-green-700">Saved.</p> : null}
-      {state?.test ? <p className={`text-sm ${state.test.ok ? "text-green-700" : "text-red-600"}`}>{state.test.message}</p> : null}
-      <button type="submit" disabled={pending} className={`${buttonClass} w-auto`}>Save</button>
+    <form action={action}>
+      <FormCard bare pending={pending} messages={messages}>
+        {isModule ? <SwitchRow><ToggleSwitch name="useGlobal" defaultChecked={values.useGlobal ?? true} label="Use the global GoHighLevel settings" /></SwitchRow> : null}
+        <SwitchRow><ToggleSwitch name="enabled" defaultChecked={values.enabled} label="Send new opt-in contacts to GoHighLevel" /></SwitchRow>
+        <TextField label="Private integration token" name="token" type="password" defaultValue="" placeholder={values.hasToken ? "Saved. Leave blank to keep." : "pit-…"} />
+        <TextField label="Location ID" name="locationId" defaultValue={values.locationId} />
+        <TextField label="Tags (comma separated)" name="tags" defaultValue={values.tags} />
+        <TextField label="Funnel link after sign-up (optional, https)" name="redirectUrl" defaultValue={values.redirectUrl} />
+        <fieldset className="md:col-span-2">
+          <legend className="mb-3 text-base font-medium text-ink">Opportunities and custom fields (optional)</legend>
+          <FormGrid>
+            <TextField label="Pipeline ID" name="pipelineId" defaultValue={values.pipelineId ?? ""} />
+            <TextField label="Stage ID for new sign-ups" name="signupStageId" defaultValue={values.signupStageId ?? ""} />
+            <TextField label="Stage ID for purchases" name="purchaseStageId" defaultValue={values.purchaseStageId ?? ""} />
+            <TextField label="Custom field key for the plan" name="fieldPlan" defaultValue={values.fieldPlan ?? ""} placeholder="e.g. waalloow_plan" />
+            <TextField label="Custom field key for the credit balance" name="fieldCredits" defaultValue={values.fieldCredits ?? ""} placeholder="e.g. waalloow_credits" />
+          </FormGrid>
+        </fieldset>
+        {!isModule ? <SwitchRow><ToggleSwitch name="test" value="1" label="Test the connection after saving" /></SwitchRow> : null}
+      </FormCard>
     </form>
   );
 }

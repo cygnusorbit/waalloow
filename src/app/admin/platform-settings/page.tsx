@@ -1,15 +1,18 @@
 import Link from "next/link";
-import { OperationsForm } from "@/components/ops-forms";
+import { StoragePanel } from "@/components/admin-panels/storage-panel";
 import { CaptchaForm, GeneralForm, LegalForm, LimitsForm } from "@/components/platform-settings-forms";
-import { getOps } from "@/core/ops/ops";
 import { requireMaster } from "@/core/auth/require-master";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { parseSecretsKey } from "@/core/crypto/secrets";
 import { getDb } from "@/core/db/client";
 import { getCaptchaSettings } from "@/core/settings/captcha";
 import { getLimits } from "@/core/settings/limits";
+import { countryOptions, currencyOptions, languageOptions, timezoneOptions } from "@/core/settings/options";
 import { getGeneralSettings, getLegalSettings, listDomains } from "@/core/settings/platform-settings";
+import { getMoneyFormat } from "@/core/settings/money-format";
+import { Card, CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
+import { Tabs } from "@/components/ui/tabs";
 
 const OTHER = [
   ["SMTP and sender", "/admin/smtp-sender", "Email: the mailbox that sends sign-up links and delivery emails."],
@@ -20,8 +23,18 @@ const OTHER = [
   ["Security", "/admin/security", "Two-factor sign-in for the Master account."],
 ] as const;
 
-export default async function PlatformSettingsPage() {
+const TABS = [
+  { key: "general", label: "General" },
+  { key: "legal", label: "Legal and consent text" },
+  { key: "security", label: "Security" },
+  { key: "storage", label: "Storage, retention and free tries" },
+  { key: "other", label: "Other settings" },
+] as const;
+
+export default async function PlatformSettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   await requireMaster();
+  const { tab: requested } = await searchParams;
+  const tab = TABS.find((t) => t.key === requested)?.key ?? "general";
   const { tenant } = await getRequestTenant();
   const db = getDb();
   const key = parseSecretsKey(process.env.SECRETS_KEY);
@@ -32,46 +45,37 @@ export default async function PlatformSettingsPage() {
     getCaptchaSettings(db, tenant.id, key),
     listDomains(db, tenant.id),
   ]);
-  const ops = await getOps(db, tenant.id, key);
-  const h2 = "text-lg font-semibold";
+  const money = await getMoneyFormat(db, tenant.id);
+  const addresses = `Addresses that open this site: ${domains.length ? domains.map((d) => `${d.host}${d.verified ? "" : " (not verified)"}`).join(", ") : "none listed"}.`;
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       <PageHeader title="Platform settings" description="Settings for the whole platform. Only the Master can change them, and every save is in the audit log." />
+      <Tabs label="Platform settings sections" items={TABS.map((t) => ({ label: t.label, href: `/admin/platform-settings?tab=${t.key}`, active: t.key === tab }))} />
 
-      <section className="space-y-3">
-        <h2 className={h2}>General</h2>
-        <p className="text-sm text-neutral-600">Addresses that open this site: {domains.length ? domains.map((d) => `${d.host}${d.verified ? "" : " (not verified)"}`).join(", ") : "none listed"}.</p>
-        <GeneralForm values={general} />
-      </section>
+      {tab === "general" ? (
+        <GeneralForm values={general} money={money} subtitle={addresses} options={{ countries: countryOptions(), currencies: currencyOptions(), timezones: timezoneOptions(), languages: languageOptions() }} />
+      ) : null}
 
-      <section className="space-y-3">
-        <h2 className={h2}>Legal and consent text</h2>
-        <LegalForm values={legal} />
-      </section>
+      {tab === "legal" ? <LegalForm values={legal} /> : null}
 
-      <section className="space-y-3">
-        <h2 className={h2}>Security</h2>
-        <p className="max-w-xl text-sm text-neutral-600">Limits on sign-up emails and website scans. They count in the database, so they survive restarts.</p>
-        <LimitsForm values={limits} />
-        <h3 className="pt-4 font-medium">CAPTCHA</h3>
-        <p className="max-w-xl text-sm text-neutral-600">The keys are stored encrypted. CAPTCHA is not switched on yet: it will be checked at the sign-up email step once the final domain is chosen, because the keys are tied to the site address.</p>
-        <CaptchaForm provider={captcha?.provider ?? "none"} siteKey={captcha?.siteKey ?? ""} hasSecret={Boolean(captcha?.secretKey)} />
-      </section>
+      {tab === "security" ? (
+        <div className="space-y-6">
+          <LimitsForm values={limits} />
+          <CaptchaForm provider={captcha?.provider ?? "none"} siteKey={captcha?.siteKey ?? ""} hasSecret={Boolean(captcha?.secretKey)} />
+        </div>
+      ) : null}
 
-      <section className="space-y-3">
-        <h2 className={h2}>Storage, retention and free tries</h2>
-        <p className="max-w-xl text-sm text-neutral-600">Files are kept on the server&apos;s disk (the folder set by STORAGE_DIR). It is not changed here.</p>
-        <OperationsForm retentionDays={ops.retentionDays} freeTries={ops.freeTries} />
-      </section>
+      {tab === "storage" ? <StoragePanel /> : null}
 
-      <section className="space-y-3">
-        <h2 className={h2}>Other settings</h2>
-        <ul className="max-w-xl space-y-2 text-sm">
+      {tab === "other" ? (
+        <div className="grid gap-6 md:grid-cols-2">
           {OTHER.map(([name, href, what]) => (
-            <li key={href}><Link href={href} className="font-medium underline">{name}</Link> <span className="text-neutral-600">{what}</span></li>
+            <Card key={href}>
+              <CardHeader title={<Link href={href} className="text-primary hover:underline">{name}</Link>} subtitle={what} />
+            </Card>
           ))}
-        </ul>
-      </section>
+        </div>
+      ) : null}
     </div>
   );
 }

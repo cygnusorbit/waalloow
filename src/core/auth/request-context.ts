@@ -3,10 +3,11 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { getDb } from "../db/client.ts";
 import { tenantUsers } from "../db/schema.ts";
+import { platformHosts } from "../tenancy/platform-hosts.ts";
 import { resolveTenantByHost } from "../tenancy/resolve.ts";
 import { getAuth } from "./index.ts";
 
-export const platformHosts = (): string[] => (process.env.PLATFORM_HOSTS ?? "localhost").split(",").map((h) => h.trim()).filter(Boolean);
+export { platformHosts };
 
 /** The tenant this request is for, from the Host header (never from user input). */
 export const getRequestTenant = async () => {

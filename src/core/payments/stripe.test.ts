@@ -63,6 +63,27 @@ test("subscription checkout: recurring price, and our ids ride along as metadata
   assert.equal(p.get("subscription_data[metadata][plan_id]"), "p1");
 });
 
+test("Single Payment checkout: one payment, no recurring price; its completion starts the plan", async () => {
+  let body = "";
+  const fake = (async (_u: string, init: RequestInit) => {
+    body = String(init.body);
+    return new Response(JSON.stringify({ id: "cs_o", url: "https://checkout.stripe.com/c/pay/cs_o" }), { status: 200 });
+  }) as unknown as typeof fetch;
+  await createStripeGateway(fake).createSubscriptionCheckout!(
+    { tenantId: "t1", userId: "u1", planId: "p1", planName: "Lifetime", amount: 4900, currency: "USD", interval: "one_time", customerEmail: "a@b.co", successUrl: "https://x/ok", cancelUrl: "https://x/no" },
+    { secretKey: "sk_test_1" },
+  );
+  const p = new URLSearchParams(body);
+  assert.equal(p.get("mode"), "payment");
+  assert.equal(p.get("line_items[0][price_data][recurring][interval]"), null);
+  assert.equal(p.get("payment_intent_data[metadata][plan_id]"), "p1");
+  const g = createStripeGateway(fetch, () => now);
+  const ev = JSON.stringify({ id: "evt_1", type: "checkout.session.completed", data: { object: { id: "cs_o", mode: "payment", amount_total: 4900, currency: "usd", metadata: { user_id: "u1", plan_id: "p1" } } } });
+  assert.deepEqual(await g.parseWebhook(ev, { "stripe-signature": sign(ev) }, { webhookSecret: secret }), [
+    { eventId: "evt_1", type: "subscription.started", providerRef: "cs_o", amount: 4900, currency: "USD", userId: "u1", planId: "p1" },
+  ]);
+});
+
 test("webhook: subscription start, renewal and cancellation are told apart from one-off payments", async () => {
   const g = createStripeGateway(fetch, () => now);
   const run = async (type: string, object: unknown) => {

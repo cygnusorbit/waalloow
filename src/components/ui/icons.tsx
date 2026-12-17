@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 export type IconName =
   | "home" | "users" | "cart" | "mail" | "bell" | "file" | "grid" | "plug" | "settings" | "image"
   | "sparkles" | "card" | "user" | "help" | "chevron" | "menu" | "dollar" | "bolt" | "building"
-  | "cpu" | "check" | "palette" | "search" | "sun" | "moon" | "close" | "circle" | "dot";
+  | "cpu" | "check" | "palette" | "search" | "sun" | "moon" | "close" | "circle" | "dot" | "grip"
+  | "trash" | "eye" | "dots" | "upload" | "crown" | "user-check" | "user-x" | "plus" | "clock" | "refund" | "download";
 
 /** Tabler Icons (MIT, licence beside this file), 24 x 24 grid, 2 px line, drawn with the current text colour. */
 const PATHS: Record<IconName, ReactNode> = {
@@ -22,6 +23,10 @@ const PATHS: Record<IconName, ReactNode> = {
   user: (<><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /></>),
   help: (<><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /><path d="M12 16v.01" /><path d="M12 13a2 2 0 0 0 .914 -3.782a1.98 1.98 0 0 0 -2.414 .483" /></>),
   chevron: <path d="M9 6l6 6l-6 6" />,
+  clock: (<><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /><path d="M12 7v5l3 3" /></>),
+  download: (<><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 11l5 5l5 -5" /><path d="M12 4v12" /></>),
+  refund: (<><path d="M9 14l-4 -4l4 -4" /><path d="M5 10h11a4 4 0 1 1 0 8h-1" /></>),
+  grip: (<><path d="M9 5h.01" /><path d="M9 12h.01" /><path d="M9 19h.01" /><path d="M15 5h.01" /><path d="M15 12h.01" /><path d="M15 19h.01" /></>),
   menu: (<><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></>),
   dollar: (<><path d="M16.7 8a3 3 0 0 0 -2.7 -2h-4a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6h-4a3 3 0 0 1 -2.7 -2" /><path d="M12 3v3m0 12v3" /></>),
   bolt: <path d="M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11" />,
@@ -35,6 +40,14 @@ const PATHS: Record<IconName, ReactNode> = {
   close: (<><path d="M18 6l-12 12" /><path d="M6 6l12 12" /></>),
   circle: <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />,
   dot: (<><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /></>),
+  trash: (<><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></>),
+  eye: (<><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" /></>),
+  dots: (<><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M11 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M11 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /></>),
+  upload: (<><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 9l5 -5l5 5" /><path d="M12 4l0 12" /></>),
+  crown: <path d="M12 6l4 6l5 -4l-2 10h-14l-2 -10l5 4z" />,
+  "user-check": (<><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /><path d="M6 21v-2a4 4 0 0 1 4 -4h4" /><path d="M15 19l2 2l4 -4" /></>),
+  "user-x": (<><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /><path d="M6 21v-2a4 4 0 0 1 4 -4h3.5" /><path d="M22 22l-5 -5" /><path d="M17 22l5 -5" /></>),
+  plus: (<><path d="M12 5l0 14" /><path d="M5 12l14 0" /></>),
 };
 
 export function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {

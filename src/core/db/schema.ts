@@ -207,7 +207,7 @@ export const plans = mysqlTable("plans", {
   priceAmount: int("price_amount").notNull().default(0),
   priceCurrency: varchar("price_currency", { length: 3 }).notNull().default("USD"),
   /** How often a paid plan renews. */
-  billingInterval: mysqlEnum("billing_interval", ["month", "year"]).notNull().default("month"),
+  billingInterval: mysqlEnum("billing_interval", ["month", "year", "one_time"]).notNull().default("month"),
   createdAt: createdAt(),
 });
 
@@ -219,6 +219,8 @@ export const planEntitlements = mysqlTable(
     planId: varchar("plan_id", { length: 36 }).notNull(),
     key: varchar("key", { length: 100 }).notNull(),
     limitValue: int("limit_value"),
+    /** Days of access counted from purchase. Empty means no end. */
+    durationDays: int("duration_days"),
   },
   (t) => [uniqueIndex("plan_entitlements_uq").on(t.planId, t.key)],
 );

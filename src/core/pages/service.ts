@@ -3,7 +3,7 @@ import { and, desc, eq } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import { sitePages } from "../db/schema.ts";
 import { scoped } from "../db/scoped.ts";
-import { validateSlug } from "./safe.ts";
+import { autoSlug, validateSlug } from "./safe.ts";
 import { getTemplate } from "./templates.ts";
 
 type Db = MySql2Database<Record<string, unknown>>;
@@ -18,6 +18,13 @@ const isDup = (e: unknown) => {
 
 export const listPages = (db: Db, tenantId: string) => scoped(db, { tenantId }).select(sitePages).orderBy(desc(sitePages.updatedAt));
 
+/** Deletes a page and its content. */
+export const deletePage = async (db: Db, tenantId: string, id: string): Promise<void> => {
+  const s = scoped(db, { tenantId });
+  if (!(await s.select(sitePages, eq(sitePages.id, id)).limit(1))[0]) throw new Error("That page no longer exists. Reload the page.");
+  await s.remove(sitePages, eq(sitePages.id, id));
+};
+
 export const getPage = async (db: Db, tenantId: string, id: string) =>
   (await scoped(db, { tenantId }).select(sitePages, eq(sitePages.id, id)).limit(1))[0] ?? null;
 
@@ -27,15 +34,38 @@ export const getPublishedBySlug = async (db: Db, tenantId: string, slug: string)
 export const createPage = async (db: Db, tenantId: string, input: { title: string; slug: string; template?: string }): Promise<string> => {
   const title = input.title.trim();
   if (!title || title.length > 200) throw new Error("Give the page a title (up to 200 characters).");
-  const slug = validateSlug(input.slug);
+  // A typed address must be free. A blank one is made from the title and gets -2, -3 ... when taken.
+  const typed = input.slug.trim() !== "";
+  const base = typed ? validateSlug(input.slug) : autoSlug(title);
   const id = randomUUID();
-  try {
-    await scoped(db, { tenantId }).insert(sitePages, { id, slug, title, data: structuredClone(input.template ? getTemplate(input.template).data : EMPTY), published: false });
-  } catch (e) {
-    if (isDup(e)) throw new Error("A page with that address already exists.");
-    throw e;
+  const data = structuredClone(input.template ? getTemplate(input.template).data : EMPTY);
+  for (let n = 1; ; n++) {
+    try {
+      await scoped(db, { tenantId }).insert(sitePages, { id, slug: n === 1 ? base : `${base}-${n}`, title, data, published: false });
+      return id;
+    } catch (e) {
+      if (!isDup(e)) throw e;
+      if (typed || n >= 20) throw new Error("A page with that address already exists.");
+    }
   }
-  return id;
+};
+
+/** Changes a page's address. A blank address is made from the page title. Returns the address that was saved. */
+export const setPageSlug = async (db: Db, tenantId: string, id: string, input: string): Promise<string> => {
+  const page = await getPage(db, tenantId, id);
+  if (!page) throw new Error("That page no longer exists. Reload the page.");
+  const typed = input.trim() !== "";
+  const base = typed ? validateSlug(input) : autoSlug(page.title);
+  for (let n = 1; ; n++) {
+    const slug = n === 1 ? base : `${base}-${n}`;
+    try {
+      await scoped(db, { tenantId }).update(sitePages, { slug }, eq(sitePages.id, id));
+      return slug;
+    } catch (e) {
+      if (!isDup(e)) throw e;
+      if (typed || n >= 20) throw new Error("A page with that address already exists.");
+    }
+  }
 };
 
 const MAX_BYTES = 500_000;

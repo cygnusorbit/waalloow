@@ -3,13 +3,14 @@ import { eq } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import { redirects } from "../db/schema.ts";
 import { scoped } from "../db/scoped.ts";
+import { RESERVED_PATHS } from "./reserved-paths.ts";
 
 type Db = MySql2Database<Record<string, unknown>>;
 export class RedirectError extends Error {}
 
 export const MAX_REDIRECTS = 200;
 /** Paths that already belong to the app. A redirect there would never run, so it is refused with a clear message. */
-const RESERVED = ["/admin", "/app", "/api", "/_next", "/login", "/signup", "/start", "/welcome", "/pricing", "/free-backgrounds", "/p", "/privacy", "/terms", "/cookies", "/generated-content-terms", "/unsubscribe", "/brand", "/tenant", "/robots.txt", "/sitemap.xml", "/favicon.ico"];
+const RESERVED = RESERVED_PATHS;
 
 export const isReservedPath = (p: string): boolean => RESERVED.some((r) => p === r || p.startsWith(`${r}/`));
 

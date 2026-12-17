@@ -1,21 +1,23 @@
 "use client";
 import { useActionState } from "react";
 import { askAssistantAction, type AssistState } from "@/modules/backscreen/assist-action";
-import { buttonClass, inputClass } from "./auth-form-styles";
+import { SelectField, TextAreaField } from "./platform-settings-forms";
+import { FormCard, FormMessage } from "./ui/form-card";
 
 export function AssistantForm({ projectId, apps }: { projectId: string; apps: { key: string; name: string }[] }) {
   const [state, action, pending] = useActionState<AssistState, FormData>(askAssistantAction.bind(null, projectId), undefined);
+  const messages = (
+    <>
+      {state?.error ? <FormMessage kind="error">{state.error}</FormMessage> : null}
+      {state?.answer ? <p className="whitespace-pre-line rounded-md border border-line bg-shell p-3 text-[0.9375rem] text-ink">{state.answer}</p> : null}
+    </>
+  );
   return (
-    <form action={action} className="max-w-xl space-y-3">
-      <label className="block text-sm font-medium">Which app?
-        <select name="app" className={`${inputClass} mt-1`}>{apps.map((a) => <option key={a.key} value={a.key}>{a.name}</option>)}</select>
-      </label>
-      <label className="block text-sm font-medium">Your question
-        <textarea name="question" required maxLength={500} rows={3} className={`${inputClass} mt-1`} />
-      </label>
-      <button type="submit" disabled={pending} className={`${buttonClass} w-auto`}>{pending ? "Thinking…" : "Ask"}</button>
-      {state?.error ? <p role="alert" className="text-sm text-red-600">{state.error}</p> : null}
-      {state?.answer ? <p className="whitespace-pre-line rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm">{state.answer}</p> : null}
+    <form action={action}>
+      <FormCard button={pending ? "Thinking…" : "Ask"} pending={pending} messages={messages}>
+        <SelectField label="Which app?" name="app" wide defaultValue={apps[0]?.key ?? ""} options={apps.map((a) => ({ value: a.key, label: a.name }))} />
+        <TextAreaField label="Your question" name="question" required maxLength={500} rows={3} defaultValue="" />
+      </FormCard>
     </form>
   );
 }

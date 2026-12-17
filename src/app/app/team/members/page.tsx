@@ -5,13 +5,15 @@ import { currentWorkspace } from "@/core/workspaces/current";
 import { teamState } from "@/core/workspaces/gate";
 import { canManageWorkspace, listMembers, seatsUsed } from "@/core/workspaces/workspaces";
 import { PageHeader } from "@/components/ui/page-header";
-import { TableCard } from "@/components/ui/table-card";
+import { DataList } from "@/components/ui/data-list";
+import { paramsOf } from "@/core/list-query";
 import { PersonCell } from "@/components/ui/avatar";
 
 export const metadata = { title: "Members and roles · WaallooW" };
 
-export default async function MembersPage() {
+export default async function MembersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { session, tenant, db } = await requireCustomer();
+  const search = paramsOf(await searchParams);
   const { current } = await currentWorkspace(db, tenant.id, session.user.id);
   const team = await teamState(db, tenant.id, current);
   if (!team.on) {
@@ -28,24 +30,17 @@ export default async function MembersPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Members and roles" description={<>{current.name}. {used} of {Number.isFinite(team.limit) ? team.limit : "unlimited"} seats used, counting invites that are waiting. Owner and admin manage the team, member and viewer use the workspace brand kit; only owner and admin can change it.</>} />
-      <TableCard title="People in this workspace">
-      <table className="w-full text-start text-sm">
-        <thead><tr><th>Person</th><th>Role</th><th>{manage ? "Change" : ""}</th></tr></thead>
-        <tbody>
-          {members.map((m) => (
-            <tr key={m.userId} className="border-b border-neutral-100">
-              <td><PersonCell name={m.name || m.email} line={m.email} /></td>
-              <td>{m.role}</td>
-              <td>
-                {m.role === "owner" ? <span className="text-xs text-neutral-500">Owner</span> : manage ? (
-                  <div className="flex items-center gap-3"><RoleForm userId={m.userId} role={m.role} email={m.email} /><RemoveMember userId={m.userId} /></div>
-                ) : m.userId === session.user.id ? <RemoveMember userId={m.userId} label="Leave" /> : null}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      </TableCard>
+      <DataList
+        base="/app/team/members" search={search} title="People in this workspace" noun="people" searchLabel="Search people" filename="workspace-members" empty="Nobody else is in this workspace yet."
+        rows={members} rowKey={(m) => m.userId} rowLabel={(m) => m.email} searchText={(m) => [m.name, m.email, m.role]}
+        columns={[
+          { head: "Person", cell: (m) => <PersonCell name={m.name || m.email} line={m.email} /> },
+          { head: "Role", cell: (m) => m.role },
+          { head: manage ? "Change" : "Actions", actions: true, cell: (m) => (m.role === "owner" ? <span className="text-xs text-muted">Owner</span> : manage ? (
+            <div className="flex items-center gap-3"><RoleForm userId={m.userId} role={m.role} email={m.email} /><RemoveMember userId={m.userId} /></div>
+          ) : m.userId === session.user.id ? <RemoveMember userId={m.userId} label="Leave" /> : null) },
+        ]}
+      />
       {manage ? <p className="text-sm"><Link href="/app/team/invites" className="underline">Invite someone</Link></p> : null}
     </div>
   );

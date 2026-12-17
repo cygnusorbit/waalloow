@@ -4,11 +4,13 @@ import { getDb } from "@/core/db/client";
 import { auditLog } from "@/core/db/schema";
 import { scoped } from "@/core/db/scoped";
 import { getPlatformTenantId } from "@/core/tenancy/platform";
+import { DataList } from "@/components/ui/data-list";
+import { paramsOf } from "@/core/list-query";
 import { PageHeader } from "@/components/ui/page-header";
-import { TableCard } from "@/components/ui/table-card";
 
-export default async function AuditPage() {
+export default async function AuditPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireMaster();
+  const search = paramsOf(await searchParams);
   const db = getDb();
   const tenantId = await getPlatformTenantId(db);
   const rows = tenantId
@@ -17,32 +19,16 @@ export default async function AuditPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Audit log" description="The latest 100 recorded actions." />
-      <TableCard title="Actions">
-      {rows.length === 0 ? (
-        <p className="px-6 py-5 text-[0.9375rem] text-muted">Nothing recorded yet.</p>
-      ) : (
-        <table className="w-full text-start text-sm">
-          <thead>
-            <tr>
-              <th>When</th>
-              <th>Actor</th>
-              <th>Action</th>
-              <th>Target</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-b border-neutral-100">
-                <td>{r.createdAt.toISOString()}</td>
-                <td>{r.actorId}</td>
-                <td>{r.action}</td>
-                <td>{r.target}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      </TableCard>
+      <DataList
+        base="/admin/audit" search={search} title="Actions" noun="actions" searchLabel="Search actions" filename="audit-log" empty="Nothing recorded yet."
+        rows={rows} rowKey={(r) => r.id} rowLabel={(r) => r.action} searchText={(r) => [r.actorId, r.action, r.target]}
+        columns={[
+          { head: "When", cell: (r) => r.createdAt.toISOString() },
+          { head: "Actor", cell: (r) => r.actorId },
+          { head: "Action", cell: (r) => r.action },
+          { head: "Target", cell: (r) => r.target },
+        ]}
+      />
     </div>
   );
 }

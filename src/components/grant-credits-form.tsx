@@ -1,18 +1,25 @@
 "use client";
 import { useActionState } from "react";
 import { grantCreditsAction, type CreditState } from "@/core/payments/credit-actions";
-import { buttonClass, inputClass } from "./auth-form-styles";
+import { TextField } from "./platform-settings-forms";
+import { CustomerPicker } from "./ui/customer-picker";
+import { FormCard, FormMessage } from "./ui/form-card";
 
 export function GrantCreditsForm() {
   const [state, action, pending] = useActionState<CreditState, FormData>(grantCreditsAction, undefined);
+  const messages = (
+    <>
+      {state?.error ? <FormMessage kind="error">{state.error}</FormMessage> : null}
+      {state?.done ? <FormMessage kind="saved">{state.done}</FormMessage> : null}
+    </>
+  );
   return (
-    <form action={action} className="flex max-w-2xl flex-wrap items-end gap-3">
-      <label className="text-sm font-medium">Customer email<input name="email" type="email" required className={`${inputClass} mt-1`} /></label>
-      <label className="text-sm font-medium">Credits<input name="amount" type="number" min={1} required className={`${inputClass} mt-1 w-28`} /></label>
-      <label className="text-sm font-medium">Note (optional)<input name="note" maxLength={100} className={`${inputClass} mt-1`} /></label>
-      <button type="submit" disabled={pending} className={`${buttonClass} w-auto`}>Add credits</button>
-      {state?.error ? <p role="alert" className="w-full text-sm text-red-600">{state.error}</p> : null}
-      {state?.done ? <p className="w-full text-sm text-green-700">{state.done}</p> : null}
+    <form action={action}>
+      <FormCard bare button="Add credits" pending={pending} messages={messages}>
+        <CustomerPicker />
+        <TextField label="Credits" name="amount" type="number" min={1} required defaultValue="" />
+        <TextField label="Note (optional)" name="note" maxLength={100} wide defaultValue="" />
+      </FormCard>
     </form>
   );
 }

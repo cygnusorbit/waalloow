@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from "react";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "dangerOutline";
 type Size = "sm" | "md";
 
 const BASE =
@@ -11,6 +11,7 @@ const VARIANTS: Record<Variant, string> = {
   primary: "bg-primary text-primary-fg shadow-[0_2px_6px_0_color-mix(in_srgb,var(--accent)_30%,transparent)] hover:bg-(--accent-hover)",
   secondary: "border border-(--line-strong) bg-transparent text-muted hover:bg-shell",
   ghost: "text-primary hover:bg-primary/10",
+  dangerOutline: "border border-danger bg-transparent text-danger-ink hover:bg-danger/10",
   danger: "bg-danger text-(--on-solid) shadow-[0_2px_6px_0_color-mix(in_srgb,var(--danger)_30%,transparent)] hover:opacity-90",
 };
 

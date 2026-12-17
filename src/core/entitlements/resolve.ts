@@ -50,3 +50,7 @@ export const limitFor = (ent: Entitlements, key: string): number | null | undefi
   const mod = moduleOf(key);
   return ent.has(mod) ? ent.get(mod) : undefined;
 };
+
+/** A plan item can end a set number of days after purchase (durationDays). Returns the rows still running. With no purchase date nothing is cut off. */
+export const stillRunning = <T extends { durationDays?: number | null }>(rows: T[], startedAt: Date | null, now: Date): T[] =>
+  rows.filter((r) => r.durationDays == null || !startedAt || now.getTime() < startedAt.getTime() + r.durationDays * 86_400_000);

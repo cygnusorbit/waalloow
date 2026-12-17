@@ -6,6 +6,7 @@ import { drizzle } from "drizzle-orm/mysql2";
 import { createPool } from "mysql2/promise";
 import sharp from "sharp";
 import * as s from "../../core/db/schema.ts";
+import { makeCleanup } from "../../core/db/test-cleanup.ts";
 import { exportUserData, deleteAccount } from "../../core/account/account.ts";
 import { mockProvider } from "../../core/ai/mock-provider.ts";
 import { AiVendorError } from "../../core/ai/vendor-http.ts";
@@ -35,23 +36,27 @@ const setup = async () => {
   const db = drizzle(pool, { schema: s, mode: "default" });
   const storage: TenantStorage = createLocalStorage(await mkdtemp(path.join(tmpdir(), "cs-")));
   const deps: Deps = { db, storage, secretsKey: KEY, provider: mockProvider };
+  const cleanup = makeCleanup(db);
   const tenant = async () => {
     const id = randomUUID();
     await db.insert(s.tenants).values({ id, type: "direct", name: "T" });
-    return id;
+    return cleanup.tenant(id);
   };
   const person = async (tenantId: string) => {
     const id = randomUUID();
     await db.insert(s.user).values({ id, name: "P", email: `p-${id.slice(0, 8)}@example.test` });
+    cleanup.user(id);
     await db.insert(s.tenantUsers).values({ id: randomUUID(), tenantId, userId: id, role: "member" });
     const workspaceId = await ensurePersonalWorkspace(db, tenantId, id);
     return { id, workspaceId };
   };
-  return { pool, db, deps, storage, tenant, person };
+  /** Removes the tenants and people this test made, then closes the connection. */
+  const end = async () => { await cleanup.run(); await pool.end(); };
+  return { end, db, deps, storage, tenant, person };
 };
 
 test("creativestudio: upload, list, run tools, charge, refuse and isolate", { skip: !url }, async () => {
-  const { pool, db, deps, storage, tenant, person } = await setup();
+  const { end, db, deps, storage, tenant, person } = await setup();
   try {
     const t = await tenant();
     const alice = await person(t);
@@ -261,6 +266,6 @@ test("creativestudio: upload, list, run tools, charge, refuse and isolate", { sk
     assert.equal((await db.select().from(s.csAssets).where(eq(s.csAssets.tenantId, t))).length, 0);
     assert.equal(await storage.exists(t, `cs/${cropped.id}/file`), false);
   } finally {
-    await pool.end();
+    await end();
   }
 });

@@ -37,7 +37,7 @@ export async function refundOrderAction(tenantId: string, orderId: string, _p: R
         await deps.db.update(bsProjects).set({ status: "awaiting_payment" }).where(and(eq(bsProjects.orderId, id), eq(bsProjects.tenantId, tenantId)));
       },
     });
-    revalidatePath("/admin/refunds-coupons");
+    revalidatePath("/admin/refunds");
     revalidatePath("/admin/orders");
     return { done: r.creditsTaken > 0 ? `Refunded. ${r.creditsTaken} credits were taken back.` : "Refunded." };
   } catch (e) {

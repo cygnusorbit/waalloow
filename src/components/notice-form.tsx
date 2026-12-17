@@ -2,20 +2,26 @@
 import { useActionState } from "react";
 import { saveNoticeAction, type NoticeState } from "@/core/notice/actions";
 import type { Notice } from "@/core/notice/notice";
-import { buttonClass, inputClass } from "./auth-form-styles";
+import { SwitchRow, TextField } from "./platform-settings-forms";
+import { FormCard, FormMessage } from "./ui/form-card";
 import { ToggleSwitch } from "./toggle-switch";
 
 export function NoticeForm({ value }: { value: Notice }) {
   const [state, action, pending] = useActionState<NoticeState, FormData>(saveNoticeAction, undefined);
+  const messages = (
+    <>
+      {state?.error ? <FormMessage kind="error">{state.error}</FormMessage> : null}
+      {state?.saved ? <FormMessage kind="saved">Saved.</FormMessage> : null}
+    </>
+  );
   return (
-    <form action={action} className="max-w-xl space-y-4">
-      <ToggleSwitch name="enabled" defaultChecked={value.enabled} label="Show the banner to signed-in customers" />
-      <label className="block text-sm font-medium">Message<input name="text" maxLength={200} defaultValue={value.text} className={`${inputClass} mt-1`} /></label>
-      <label className="block text-sm font-medium">Link text (optional)<input name="linkLabel" maxLength={40} defaultValue={value.linkLabel} className={`${inputClass} mt-1`} /></label>
-      <label className="block text-sm font-medium">Link address (optional)<input name="href" defaultValue={value.href} className={`${inputClass} mt-1`} /></label>
-      {state?.error ? <p role="alert" className="text-sm text-red-600">{state.error}</p> : null}
-      {state?.saved ? <p className="text-sm text-green-700">Saved.</p> : null}
-      <button type="submit" disabled={pending} className={`${buttonClass} w-auto`}>Save</button>
+    <form action={action}>
+      <FormCard pending={pending} messages={messages}>
+        <SwitchRow><ToggleSwitch name="enabled" defaultChecked={value.enabled} label="Show the banner to signed-in customers" /></SwitchRow>
+        <TextField label="Message" name="text" wide defaultValue={value.text} />
+        <TextField label="Link text (optional)" name="linkLabel" defaultValue={value.linkLabel} />
+        <TextField label="Link address (optional)" name="href" defaultValue={value.href} />
+      </FormCard>
     </form>
   );
 }

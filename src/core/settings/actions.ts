@@ -8,6 +8,7 @@ import { getDb } from "../db/client.ts";
 import { getCaptchaSettings, saveCaptchaSettings, validateCaptcha } from "./captcha.ts";
 import { saveLimits, validateLimits } from "./limits.ts";
 import { saveGeneralSettings, saveLegalSettings, SettingsError, validateGeneral, validateLegal, type GeneralSettings, type LegalSettings } from "./platform-settings.ts";
+import { saveMoneyFormat, validateMoneyFormat } from "./money-format.ts";
 
 export type PlatformFormState = { error?: string; saved?: boolean } | undefined;
 
@@ -36,8 +37,10 @@ export async function saveGeneralAction(_p: PlatformFormState, form: FormData): 
   return run(form, "settings.general.save", async ({ tenantId, db }) => {
     const raw = Object.fromEntries((["businessName", "legalName", "contactEmail", "country", "region", "taxId", "currency", "timezone", "language", "taxMode", "invoicePrefix"] as (keyof GeneralSettings)[]).map((k) => [k, text(form, k)])) as Record<keyof GeneralSettings, string>;
     const g = validateGeneral(raw);
+    const money = validateMoneyFormat({ symbol: text(form, "currencySymbol"), decimals: text(form, "decimalPlaces") });
     await saveGeneralSettings(db, tenantId, g);
-    return { fields: Object.entries(g).filter(([, v]) => v !== "").map(([k]) => k) };
+    await saveMoneyFormat(db, tenantId, money);
+    return { fields: [...Object.entries(g).filter(([, v]) => v !== "").map(([k]) => k), "currencySymbol", "decimalPlaces"] };
   });
 }
 

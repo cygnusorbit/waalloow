@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 export function Field({ label, htmlFor, hint, children, wide = false }: { label: string; htmlFor: string; hint?: ReactNode; children: ReactNode; wide?: boolean }) {
   return (
     <div className={wide ? "md:col-span-2" : undefined}>
-      <label htmlFor={htmlFor} className="mb-1.5 block text-[0.8125rem] font-medium text-ink">{label}</label>
+      <label htmlFor={htmlFor} className="mb-1 block text-[0.8125rem] text-ink">{label}</label>
       {children}
       {hint ? <p className="mt-1.5 text-[0.8125rem] text-muted">{hint}</p> : null}
     </div>

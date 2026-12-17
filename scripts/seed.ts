@@ -82,6 +82,12 @@ const main = async () => {
       }
     }
 
+    // The price of one backdrop is a Single Payment plan. Created once; the Master edits the price on Plans and pricing, One-Time.
+    const [oneBackdrop] = await db.select().from(schema.plans).where(eq(schema.plans.key, "one-backdrop")).limit(1);
+    if (!oneBackdrop) {
+      await db.insert(schema.plans).values({ id: randomUUID(), key: "one-backdrop", name: "One backdrop", status: "active", priceAmount: 499, priceCurrency: "USD", billingInterval: "one_time", sortOrder: 100 });
+    }
+
     // Master account
     let [master] = await db.select().from(schema.user).where(eq(schema.user.email, email)).limit(1);
     if (!master) {

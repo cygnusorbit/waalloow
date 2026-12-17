@@ -11,8 +11,8 @@ import { getThemeChoice } from "@/core/themes/service";
 import { themeVars } from "@/core/themes/themes";
 import { parseSecretsKey } from "@/core/crypto/secrets";
 import { formatPrice } from "@/core/plans/price";
-import { DEFAULT_SETTINGS } from "@/modules/backscreen/service";
-import { getTenantConfig } from "@/core/config/tenant-config";
+import { getBackdropPrice } from "@/modules/backscreen/service";
+import { getMoneyFormat } from "@/core/settings/money-format";
 
 const cta = "inline-block rounded-(--radius) bg-(--accent) px-5 py-3 text-sm font-medium text-(--accent-fg) hover:bg-(--accent-hover)";
 
@@ -31,8 +31,8 @@ async function Home() {
     const style = themeVars(await getThemeChoice(db, tenant.id)) as React.CSSProperties;
     return <div style={style} className="min-h-screen bg-(--page-bg)"><Render config={pageConfig} data={custom.data as never} /></div>;
   }
-  const stored = await getTenantConfig<{ price?: { amount: number; currency: string } }>(db, tenant.id, "backscreen", parseSecretsKey(process.env.SECRETS_KEY));
-  const price = { ...DEFAULT_SETTINGS.price, ...stored?.price };
+  const price = await getBackdropPrice(db, tenant.id, parseSecretsKey(process.env.SECRETS_KEY));
+  const fmt = await getMoneyFormat(db, tenant.id);
   return (
     <SiteShell>
       <section className="mx-auto max-w-5xl px-6 py-20 text-center">
@@ -85,7 +85,7 @@ async function Home() {
       <section className="border-y border-neutral-200 bg-(--surface)">
         <div className="mx-auto max-w-3xl px-6 py-14 text-center">
           <h2 className="text-2xl font-semibold">Simple pricing</h2>
-          <p className="mt-3 text-neutral-600">The sample is free. A clean full-quality backdrop is {formatPrice(price.amount, price.currency)}, once.</p>
+          <p className="mt-3 text-neutral-600">The sample is free. A clean full-quality backdrop is {formatPrice(price.amount, price.currency, fmt)}, once.</p>
           <Link href="/pricing" className={`${cta} mt-6`}>See all options</Link>
         </div>
       </section>

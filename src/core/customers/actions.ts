@@ -5,7 +5,10 @@ import { requireMaster } from "../auth/require-master.tsx";
 import { getRequestTenant } from "../auth/request-context.ts";
 import { getAuth } from "../auth/index.ts";
 import { writeAudit } from "../audit/log.ts";
+import { revalidatePath } from "next/cache";
+import { AccountError, deleteAccount } from "../account/account.ts";
 import { getDb } from "../db/client.ts";
+import { getStorage } from "../storage/local.ts";
 import { assertCanViewAs, findMemberByEmail, PeopleError, setMemberRole, setSuspended, TENANT_ROLES, type TenantRole } from "./people.ts";
 
 const back = (path: string, msg: string): never => redirect(`${path}?msg=${encodeURIComponent(msg)}`);
@@ -74,4 +77,21 @@ export async function stopViewingAction(): Promise<void> {
   await getAuth().api.stopImpersonating({ headers: h });
   await writeAudit(getDb(), tenant.id, { actorId: masterId as string, action: "impersonate.stop", target: current.user.id });
   redirect("/admin/customers");
+}
+
+/** The Master deletes a customer. Their backdrops, files, credits and plan go; orders and invoices stay (accounting records). */
+export async function deleteCustomerAction(targetId: string): Promise<{ error?: string } | undefined> {
+  const session = await requireMaster();
+  const { tenant } = await getRequestTenant();
+  const db = getDb();
+  if (targetId === session.user.id) return { error: "You cannot delete your own account here." };
+  try {
+    await deleteAccount(db, getStorage(), tenant.id, targetId);
+    await writeAudit(db, tenant.id, { actorId: session.user.id, action: "customer.delete", target: targetId });
+  } catch (e) {
+    if (e instanceof AccountError) return { error: e.message };
+    throw e;
+  }
+  revalidatePath("/admin/customers");
+  return undefined;
 }

@@ -3,14 +3,16 @@ import { Suspense } from "react";
 import { eq } from "drizzle-orm";
 import { SiteShell } from "@/components/site-shell";
 import { getRequestTenant } from "@/core/auth/request-context";
-import { getTenantConfig } from "@/core/config/tenant-config";
 import { parseSecretsKey } from "@/core/crypto/secrets";
 import { getDb } from "@/core/db/client";
 import { plans } from "@/core/db/schema";
 import { getCreditSettings } from "@/core/payments/credit-packs";
 import { formatPrice } from "@/core/plans/price";
-import { DEFAULT_SETTINGS } from "@/modules/backscreen/service";
+import { pickBackdropPlan } from "@/core/plans/backdrop";
+import { intervalPer } from "@/core/plans/interval";
+import { getBackdropPrice } from "@/modules/backscreen/service";
 import { getOps } from "@/core/ops/ops";
+import { getMoneyFormat } from "@/core/settings/money-format";
 
 export const metadata = { title: "Pricing" };
 
@@ -20,11 +22,13 @@ async function Pricing() {
   const { tenant } = await getRequestTenant();
   const db = getDb();
   const key = parseSecretsKey(process.env.SECRETS_KEY);
-  const stored = await getTenantConfig<{ price?: { amount: number; currency: string } }>(db, tenant.id, "backscreen", key);
-  const price = { ...DEFAULT_SETTINGS.price, ...stored?.price };
+  const price = await getBackdropPrice(db, tenant.id, key);
   const credits = await getCreditSettings(db, tenant.id, key);
   const freeTries = (await getOps(db, tenant.id, key)).freeTries;
-  const paidPlans = (await db.select().from(plans).where(eq(plans.status, "active"))).filter((p) => p.priceAmount > 0).sort((a, b) => a.sortOrder - b.sortOrder);
+  const fmt = await getMoneyFormat(db, tenant.id);
+  const active = await db.select().from(plans).where(eq(plans.status, "active"));
+  const backdropPlan = pickBackdropPlan(active);
+  const sold = active.filter((p) => p.key !== "free" && p.id !== backdropPlan?.id).sort((a, b) => a.sortOrder - b.sortOrder);
   return (
     <SiteShell>
       <section className="mx-auto max-w-5xl px-6 py-16">
@@ -34,7 +38,7 @@ async function Pricing() {
         <div className="mt-10 grid gap-5 sm:grid-cols-2">
           <article className="rounded-md bg-card p-6 shadow-card">
             <h2 className="text-lg font-semibold">Free</h2>
-            <p className="mt-1 text-3xl font-semibold">{formatPrice(0, price.currency)}</p>
+            <p className="mt-1 text-3xl font-semibold">{formatPrice(0, price.currency, fmt)}</p>
             <ul className="mt-4 space-y-2 text-sm text-neutral-700">
               <li>Up to {freeTries} watermarked samples a day</li>
               <li>Live camera preview</li>
@@ -44,7 +48,7 @@ async function Pricing() {
           </article>
           <article className="rounded-md bg-card p-6 shadow-card ring-2 ring-(--accent)">
             <h2 className="text-lg font-semibold">One backdrop</h2>
-            <p className="mt-1 text-3xl font-semibold">{formatPrice(price.amount, price.currency)}<span className="ml-1 text-sm font-normal text-neutral-500">once</span></p>
+            <p className="mt-1 text-3xl font-semibold">{formatPrice(price.amount, price.currency, fmt)}<span className="ml-1 text-sm font-normal text-neutral-500">once</span></p>
             <ul className="mt-4 space-y-2 text-sm text-neutral-700">
               <li>Clean 1920×1080 JPG, no watermark</li>
               <li>Normal and mirror-corrected files</li>
@@ -54,14 +58,14 @@ async function Pricing() {
           </article>
         </div>
 
-        {paidPlans.length > 0 ? (
+        {sold.length > 0 ? (
           <div className="mt-12">
-            <h2 className="text-xl font-semibold">Subscriptions</h2>
+            <h2 className="text-xl font-semibold">Plans</h2>
             <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {paidPlans.map((p) => (
+              {sold.map((p) => (
                 <li key={p.id} className="rounded-md bg-card p-5 shadow-card">
                   <p className="font-medium">{p.name}</p>
-                  <p className="text-2xl font-semibold">{formatPrice(p.priceAmount, p.priceCurrency)}<span className="ml-1 text-sm font-normal text-neutral-500">per {p.billingInterval}</span></p>
+                  <p className="text-2xl font-semibold">{formatPrice(p.priceAmount, p.priceCurrency, fmt)}<span className="ml-1 text-sm font-normal text-neutral-500">{intervalPer(p.billingInterval)}</span></p>
                   <Link href="/signup" className={`${cta} mt-4`}>Choose {p.name}</Link>
                 </li>
               ))}
@@ -77,7 +81,7 @@ async function Pricing() {
               <li key={b.id} className="rounded-md bg-card p-5 shadow-card">
                 <p className="font-medium">{b.name}</p>
                 <p className="text-2xl font-semibold">{b.credits}<span className="ml-1 text-sm font-normal text-neutral-500">credits</span></p>
-                <p className="text-sm text-neutral-600">{formatPrice(b.amount, credits.currency)}</p>
+                <p className="text-sm text-neutral-600">{formatPrice(b.amount, credits.currency, fmt)}</p>
               </li>
             ))}
           </ul>

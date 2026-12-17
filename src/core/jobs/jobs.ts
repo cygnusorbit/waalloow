@@ -4,6 +4,7 @@ import type { MySql2Database } from "drizzle-orm/mysql2";
 import { bsProjects, jobs, tenants } from "../db/schema.ts";
 import { scoped } from "../db/scoped.ts";
 import { getOps } from "../ops/ops.ts";
+import { grantPlanCredits } from "../plans/plan-credits.ts";
 import { deliverDue } from "../webhooks/webhooks.ts";
 import type { TenantStorage } from "../storage/local.ts";
 
@@ -65,7 +66,7 @@ const run = async (db: Db, tenantId: string, type: JobType, key: Buffer, h: Hand
   throw new Error(`No handler for ${type}`);
 };
 
-export type RunSummary = { tenants: number; jobsRun: number; jobsFailed: number; webhooksTried: number };
+export type RunSummary = { tenants: number; jobsRun: number; jobsFailed: number; webhooksTried: number; creditsGranted: number };
 
 /**
  * One pass of the job runner (called by the cron address or "Run now"). Goes through the tenants one at a time and uses scoped() for
@@ -73,9 +74,10 @@ export type RunSummary = { tenants: number; jobsRun: number; jobsFailed: number;
  */
 export const runJobs = async (db: Db, key: Buffer, h: Handlers, now = new Date()): Promise<RunSummary> => {
   const all = await db.select({ id: tenants.id }).from(tenants).where(eq(tenants.status, "active"));
-  const sum: RunSummary = { tenants: all.length, jobsRun: 0, jobsFailed: 0, webhooksTried: 0 };
+  const sum: RunSummary = { tenants: all.length, jobsRun: 0, jobsFailed: 0, webhooksTried: 0, creditsGranted: 0 };
   for (const t of all) {
     sum.webhooksTried += await deliverDue(db, t.id, key, { now });
+    sum.creditsGranted += await grantPlanCredits(db, t.id, now);
     const s = scoped(db, { tenantId: t.id });
     const { retentionDays } = await getOps(db, t.id, key);
     if (retentionDays > 0) {

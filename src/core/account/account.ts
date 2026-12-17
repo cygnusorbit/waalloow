@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import { isMaster } from "../auth/master.ts";
-import { account, bsProjects, creditLedger, csAssets, emailOptins, orders, session, staffMembers, tenantUsers, twoFactor, user, userSubscriptions, workspaceBrandKits, workspaceInvites, workspaceMembers, workspaces } from "../db/schema.ts";
+import { account, bsProjects, creditLedger, csAssets, emailOptins, orders, session, staffMembers, tenantUsers, twoFactor, user, userSubscriptions, workspaceMembers, workspaces } from "../db/schema.ts";
 import { scoped } from "../db/scoped.ts";
 import type { TenantStorage } from "../storage/local.ts";
+import { deleteWorkspace } from "../workspaces/delete.ts";
 
 type Db = MySql2Database<Record<string, unknown>>;
 
@@ -53,15 +54,7 @@ export const deleteAccount = async (db: Db, storage: TenantStorage, tenantId: st
   await s.update(emailOptins, { userId: null, optedOutAt: new Date() }, eq(emailOptins.email, u.email.toLowerCase()));
   // Workspaces: leave every team, and take your own workspace (its members, invites, brand kit and logo) with you.
   const mine = await s.select(workspaces, eq(workspaces.ownerUserId, userId));
-  for (const w of mine) {
-    await storage.removeFolder(tenantId, `brand/${w.id}`);
-    for (const a of await s.select(csAssets, eq(csAssets.workspaceId, w.id))) await storage.removeFolder(tenantId, `cs/${a.id}`);
-    await s.remove(csAssets, eq(csAssets.workspaceId, w.id));
-    await s.remove(workspaceInvites, eq(workspaceInvites.workspaceId, w.id));
-    await s.remove(workspaceBrandKits, eq(workspaceBrandKits.workspaceId, w.id));
-    await s.remove(workspaceMembers, eq(workspaceMembers.workspaceId, w.id));
-    await s.remove(workspaces, eq(workspaces.id, w.id));
-  }
+  for (const w of mine) await deleteWorkspace(db, storage, tenantId, w.id);
   await s.remove(workspaceMembers, eq(workspaceMembers.userId, userId));
   await s.remove(staffMembers, eq(staffMembers.userId, userId));
   await s.remove(tenantUsers, eq(tenantUsers.userId, userId));

@@ -10,11 +10,13 @@ import { toExportJpeg } from "../../core/imaging/export.ts";
 import { cleanLogo, makeWordmark, validateLogoFile } from "../../core/imaging/logo.ts";
 import { writeAudit } from "../../core/audit/log.ts";
 import { getTenantConfig } from "../../core/config/tenant-config.ts";
-import { bsProjects, orders, payments, user } from "../../core/db/schema.ts";
+import { bsProjects, orders, payments, plans, user } from "../../core/db/schema.ts";
+import { pickBackdropPlan } from "../../core/plans/backdrop.ts";
 import { scoped } from "../../core/db/scoped.ts";
 import { getUserPlan, limitFor } from "../../core/subscriptions/service.ts";
 import { absoluteTarget, funnelTarget } from "../../core/engage/funnel.ts";
 import { composeDeliveryEmail, type Mailer } from "../../core/email/send.ts";
+import { generalVars } from "../../core/email/general-vars.ts";
 import { loadTemplate } from "../../core/email/templates.ts";
 import { computeTotals, type TaxMode } from "../../core/payments/money.ts";
 import { fulfillCreditOrder } from "../../core/payments/credit-packs.ts";
@@ -90,9 +92,18 @@ export const DEFAULT_SETTINGS: BackscreenSettings = {
   manualInstructions: "Pay by bank transfer, then we will release your file.",
 };
 
+/** The price of one backdrop: the first Active Single Payment plan (Plans and pricing, One-Time tab). Until there is one, the starting price is used. */
+export const getBackdropPrice = async (db: Db, tenantId: string, secretsKey: Buffer): Promise<{ amount: number; currency: string; fromPlan: boolean }> => {
+  const plan = pickBackdropPlan(await db.select().from(plans));
+  if (plan) return { amount: plan.priceAmount, currency: plan.priceCurrency, fromPlan: true };
+  const stored = await getTenantConfig<Partial<BackscreenSettings>>(db, tenantId, "backscreen", secretsKey);
+  return { ...DEFAULT_SETTINGS.price, ...stored?.price, fromPlan: false };
+};
+
 export const getSettings = async (deps: Deps, tenantId: string): Promise<BackscreenSettings> => {
   const stored = await getTenantConfig<Partial<BackscreenSettings>>(deps.db, tenantId, "backscreen", deps.secretsKey);
-  return { ...DEFAULT_SETTINGS, ...stored, price: { ...DEFAULT_SETTINGS.price, ...stored?.price } };
+  const { amount, currency } = await getBackdropPrice(deps.db, tenantId, deps.secretsKey);
+  return { ...DEFAULT_SETTINGS, ...stored, price: { amount, currency } };
 };
 
 /** Creates the project, generates the full-quality image (kept private) and a watermarked sample. */
@@ -286,7 +297,7 @@ export const markOrderPaid = async (deps: Deps, args: { tenantId: string; orderI
   }
   if (row && mailer) {
     try {
-      await mailer.send(composeDeliveryEmail({ to: row.email, brandName: row.brandName, projectUrl: `${deps.baseUrl}/app/backscreen/${row.projectId}`, template: await loadTemplate(deps.db, args.tenantId, "delivery", deps.secretsKey) }));
+      await mailer.send(composeDeliveryEmail({ to: row.email, brandName: row.brandName, projectUrl: `${deps.baseUrl}/app/backscreen/${row.projectId}`, template: await loadTemplate(deps.db, args.tenantId, "delivery", deps.secretsKey), general: await generalVars(deps.db, args.tenantId, { email: row.email, baseUrl: deps.baseUrl }) }));
       emailSent = true;
     } catch (e) {
       console.error("delivery email failed", e);

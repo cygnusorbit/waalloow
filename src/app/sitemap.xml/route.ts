@@ -12,5 +12,5 @@ export async function GET() {
   const db = getDb();
   if (!(await getSeo(db, tenant.id)).indexing) return new Response("Not found", { status: 404 });
   const pages = await scoped(db, { tenantId: tenant.id }).select(sitePages, eq(sitePages.published, true));
-  return new Response(sitemapXml(origin, [...PUBLIC_PATHS, ...pages.map((p) => `/p/${p.slug}`)]), { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=300" } });
+  return new Response(sitemapXml(origin, [...PUBLIC_PATHS, ...pages.filter((p) => p.slug !== "home").map((p) => `/${p.slug}`)]), { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=300" } });
 }

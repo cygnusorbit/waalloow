@@ -6,7 +6,7 @@ import { writeAudit } from "../audit/log.ts";
 import { getDb } from "../db/client.ts";
 import { removeStaff, setStaffRole, StaffError } from "./roles.ts";
 
-const back = (msg: string): never => redirect(`/admin/staff?msg=${encodeURIComponent(msg)}`);
+const back = (msg: string): never => redirect(`/admin/staff?tab=admin-roles&msg=${encodeURIComponent(msg)}`);
 
 /** Only the Master hands out admin roles. Every change is logged. */
 export async function setStaffRoleAction(form: FormData): Promise<void> {

@@ -43,7 +43,7 @@ export type SubscriptionCheckoutInput = {
   planName: string;
   amount: number;
   currency: string;
-  interval: "month" | "year";
+  interval: "month" | "year" | "one_time";
   customerEmail: string;
   successUrl: string;
   cancelUrl: string;

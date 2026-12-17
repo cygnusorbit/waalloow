@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
     turbopackPluginRuntimeStrategy: "workerThreads",
   },
   partialPrefetching: true,
+  // Pages used to open at /p/address. The page itself still lives at that internal path, so old links go to /address.
+  async redirects() {
+    return [{ source: "/p/:slug", destination: "/:slug", permanent: true }];
+  },
   // Only for addresses no page owns: look for a redirect the Master set in SEO and redirects (see src/core/site/redirect-response.ts).
   async rewrites() {
     return { beforeFiles: [], afterFiles: [], fallback: [{ source: "/:path*", destination: "/api/site-redirect/:path*" }] };

@@ -1,5 +1,6 @@
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import { getTenantConfig, setTenantConfig } from "../config/tenant-config.ts";
+import { GENERAL_KEYS, GENERAL_SAMPLE } from "./general-tags.ts";
 import type { Mail } from "./send.ts";
 
 type Db = MySql2Database<Record<string, unknown>>;
@@ -46,6 +47,9 @@ export const TEMPLATE_DEFS: Record<TemplateKind, Def> = {
   },
 };
 
+/** Sample values for the Preview button: the own tags of each email plus the general ones. */
+export const sampleFor = (kind: TemplateKind): Record<string, string> => ({ ...GENERAL_SAMPLE, ...TEMPLATE_DEFS[kind].sample });
+
 export const isTemplateKind = (k: string): k is TemplateKind => (TEMPLATE_KINDS as readonly string[]).includes(k);
 
 const PLACEHOLDER = /\{\{\s*([A-Za-z]+)\s*\}\}/g;
@@ -60,7 +64,7 @@ export const validateTemplate = (kind: TemplateKind, raw: Template): Template =>
   const text = raw.text.replace(/\r\n?/g, "\n").trim() + "\n";
   if (!subject || subject.length > 150 || subject.includes("\n")) throw new TemplateError("The subject is one line of up to 150 characters.");
   if (text.trim().length === 0 || text.length > 5000) throw new TemplateError("The message is required and can be up to 5000 characters.");
-  const allowed = Object.keys(def.placeholders);
+  const allowed = [...Object.keys(def.placeholders), ...GENERAL_KEYS.filter((k) => !(k in def.placeholders))];
   for (const part of [subject, text]) {
     for (const m of part.matchAll(PLACEHOLDER)) {
       if (!allowed.includes(m[1]!)) throw new TemplateError(`{{${m[1]}}} is not available here. You can use: ${allowed.map((a) => `{{${a}}}`).join(", ")}.`);

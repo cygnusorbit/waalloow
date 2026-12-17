@@ -16,9 +16,7 @@ export default async function PaymentsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Payments" description="Without a gateway switched on, customers pay by bank transfer and you mark orders paid by hand." />
-      <h2 className="font-medium">Stripe {s?.enabled ? `(on, ${s.mode} mode)` : "(off)"}</h2>
-      <StripeForm enabled={s?.enabled ?? false} hasKeys={Boolean(s?.config.secretKey)} webhookUrl={`${origin}/api/webhooks/stripe/${tenant.id}`} />
-      <h2 className="font-medium">Failed payments</h2>
+      <StripeForm title={`Stripe ${s?.enabled ? `(on, ${s.mode} mode)` : "(off)"}`} enabled={s?.enabled ?? false} hasKeys={Boolean(s?.config.secretKey)} webhookUrl={`${origin}/api/webhooks/stripe/${tenant.id}`} />
       <GraceForm graceDays={billing.graceDays} />
     </div>
   );

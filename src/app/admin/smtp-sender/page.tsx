@@ -59,7 +59,7 @@ export default async function SmtpSenderPage({ searchParams }: { searchParams: P
       <p className="max-w-xl text-sm text-neutral-600">Looks up the SPF, DKIM and DMARC records of your sending domain. These records help your email reach the inbox instead of spam. Nothing is changed.</p>
       <DomainCheckForm domain={(saved?.fromAddress ?? google?.address ?? "").split("@")[1] ?? ""} />
       <h2 className="pt-4 text-lg font-semibold">Connect to Gmail</h2>
-      {message ? <p role={message.ok ? "status" : "alert"} className={`max-w-xl text-sm ${message.ok ? "text-green-700" : "text-red-600"}`}>{message.text}</p> : null}
+      {message ? <p role={message.ok ? "status" : "alert"} className={`text-[0.9375rem] ${message.ok ? "text-success-ink" : "text-danger-ink"}`}>{message.text}</p> : null}
       <GmailConnectForm clientId={google?.clientId ?? ""} hasSecret={Boolean(google?.clientSecret)} address={google?.address ?? ""} redirectUri={oauthRedirectUri(origin)} />
     </div>
   );

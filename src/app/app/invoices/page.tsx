@@ -2,43 +2,37 @@ import Link from "next/link";
 import { requireCustomer } from "@/core/auth/request-context";
 import { listInvoicesFor } from "@/core/billing/invoices";
 import { formatDate, formatMoney, getLocale } from "@/core/settings/locale";
+import { DataList } from "@/components/ui/data-list";
+import { paramsOf } from "@/core/list-query";
 import { PageHeader } from "@/components/ui/page-header";
-import { TableCard } from "@/components/ui/table-card";
 import { StatusBadge } from "@/components/ui/status-badge";
 
-export default async function InvoicesPage() {
+export default async function InvoicesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { session, tenant, db } = await requireCustomer();
+  const search = paramsOf(await searchParams);
   const rows = await listInvoicesFor(db, tenant.id, session.user.id);
   const locale = await getLocale(db, tenant.id);
   return (
     <div className="space-y-6">
       <PageHeader title="Invoices" description="Every confirmed payment has an invoice you can print or download." />
-      <TableCard title="Your invoices">
-      {rows.length === 0 ? (
-        <p className="px-6 py-5 text-[0.9375rem] text-muted">You have no invoices yet. One appears here as soon as a payment is confirmed.</p>
-      ) : (
-        <table className="w-full text-start text-sm">
-          <thead><tr>
-            <th>Invoice</th><th>Date</th><th>Total</th><th>Status</th><th><span className="sr-only">Actions</span></th>
-          </tr></thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-b border-neutral-100">
-                <td>{r.number}</td>
-                <td>{formatDate(r.issuedAt, locale)}</td>
-                <td>{formatMoney(r.total, r.currency, locale)}</td>
-                <td><StatusBadge status={r.status === "void" ? "void" : "paid"} label={r.status === "void" ? "Void (refunded)" : "Paid"} /></td>
-                <td className="whitespace-nowrap">
-                  <a href={`/app/invoices/${r.id}/file`} target="_blank" rel="noopener" className="underline">Print invoice</a>
-                  <span aria-hidden="true"> · </span>
-                  <a href={`/app/invoices/${r.id}/file?download=1`} className="underline">Download invoice</a>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      </TableCard>
+      <DataList
+        base="/app/invoices" search={search} title="Your invoices" noun="invoices" searchLabel="Search invoices" filename="invoices"
+        empty="You have no invoices yet. One appears here as soon as a payment is confirmed."
+        rows={rows} rowKey={(r) => r.id} rowLabel={(r) => `invoice ${r.number}`} searchText={(r) => [r.number, r.status === "void" ? "Void refunded" : "Paid"]}
+        columns={[
+          { head: "Invoice", cell: (r) => r.number },
+          { head: "Date", cell: (r) => formatDate(r.issuedAt, locale) },
+          { head: "Total", cell: (r) => formatMoney(r.total, r.currency, locale) },
+          { head: "Status", cell: (r) => <StatusBadge status={r.status === "void" ? "void" : "paid"} label={r.status === "void" ? "Void (refunded)" : "Paid"} /> },
+          { head: "Actions", actions: true, className: "whitespace-nowrap", cell: (r) => (
+            <>
+              <a href={`/app/invoices/${r.id}/file`} target="_blank" rel="noopener" className="underline">Print invoice</a>
+              <span aria-hidden="true"> · </span>
+              <a href={`/app/invoices/${r.id}/file?download=1`} className="underline">Download invoice</a>
+            </>
+          ) },
+        ]}
+      />
       <p className="text-sm"><Link href="/app/plan" className="underline">Back to My plan</Link></p>
     </div>
   );

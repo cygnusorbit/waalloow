@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
-import { coupons } from "../db/schema.ts";
+import { coupons, orders } from "../db/schema.ts";
 import { scoped } from "../db/scoped.ts";
 import { toMinorUnits } from "../plans/price.ts";
 
@@ -58,6 +58,22 @@ export const createCoupon = async (db: Db, tenantId: string, input: ReturnType<t
 export const listCoupons = (db: Db, tenantId: string) => scoped(db, { tenantId }).select(coupons);
 
 export const setCouponActive = (db: Db, tenantId: string, id: string, active: boolean) => scoped(db, { tenantId }).update(coupons, { active }, eq(coupons.id, id));
+
+/** Why a coupon must stay, or null when it can go. A coupon that was ever used stays, so old orders keep their record of it. */
+export const couponDeleteBlock = (c: { used: number }, orderCount: number): string | null => {
+  const n = Math.max(c.used, orderCount);
+  return n > 0 ? `This coupon was used on ${n} order${n === 1 ? "" : "s"}. Turn it off instead; the orders keep their record of it.` : null;
+};
+
+/** Deletes a coupon nobody has used. */
+export const deleteCoupon = async (db: Db, tenantId: string, id: string): Promise<void> => {
+  const s = scoped(db, { tenantId });
+  const [c] = await s.select(coupons, eq(coupons.id, id)).limit(1);
+  if (!c) throw new CouponError("That coupon no longer exists. Reload the page.");
+  const block = couponDeleteBlock(c, (await s.select(orders, eq(orders.couponCode, c.code))).length);
+  if (block) throw new CouponError(block);
+  await s.remove(coupons, eq(coupons.id, id));
+};
 
 /** What a coupon takes off a price. Never more than the price, never negative. */
 export const discountFor = (c: { kind: "percent" | "fixed"; value: number }, subtotal: number): number =>

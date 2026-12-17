@@ -1,8 +1,11 @@
-import { and, count, eq, inArray, like, ne, or, sum } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, like, ne, notInArray, or, sql, sum } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import { isMaster } from "../auth/master.ts";
-import { bsProjects, creditLedger, session, tenantUsers, user } from "../db/schema.ts";
+import { bsProjects, creditLedger, session, tenantUsers, user, userSubscriptions } from "../db/schema.ts";
 import { scoped } from "../db/scoped.ts";
+import { listPlans } from "../plans/service.ts";
+import { type CurrentPlan, currentPlans, FREE_KEY, freePlanOf } from "./customer-plans.ts";
+import type { CustomerListQuery } from "./query.ts";
 
 type Db = MySql2Database<Record<string, unknown>>;
 
@@ -13,7 +16,7 @@ export type TenantRole = (typeof TENANT_ROLES)[number];
 
 export type Customer = { id: string; email: string; name: string; role: TenantRole; banned: boolean; createdAt: Date; credits: number; backdrops: number };
 
-const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+export const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 /** Everyone who belongs to this tenant, newest first, with their credit balance and backdrop count. */
 export const listCustomers = async (db: Db, tenantId: string, opts: { q?: string; roles?: TenantRole[]; limit?: number } = {}): Promise<Customer[]> => {
@@ -30,6 +33,13 @@ export const listCustomers = async (db: Db, tenantId: string, opts: { q?: string
     .where(where)
     .orderBy(user.createdAt)
     .limit(opts.limit ?? 200);
+  return attachTotals(db, tenantId, people);
+};
+
+type Person = { id: string; email: string; name: string; role: TenantRole; banned: boolean | null; createdAt: Date };
+
+/** Adds each person's credit balance and backdrop count. */
+const attachTotals = async (db: Db, tenantId: string, people: Person[]): Promise<Customer[]> => {
   if (people.length === 0) return [];
   const ids = people.map((p) => p.id);
   const balances = await db
@@ -45,6 +55,61 @@ export const listCustomers = async (db: Db, tenantId: string, opts: { q?: string
   const credit = new Map(balances.map((b) => [b.userId, Number(b.total ?? 0)]));
   const made = new Map(projects.map((p) => [p.userId, p.n]));
   return people.map((p) => ({ ...p, banned: Boolean(p.banned), credits: credit.get(p.id) ?? 0, backdrops: made.get(p.id) ?? 0 }));
+};
+
+export type CustomerRow = Customer & { plan: CurrentPlan };
+export type CustomerStats = { total: number; paid: number; active: number; suspended: number; newThisWeek: number };
+
+const WEEK = 7 * 86_400_000;
+
+/**
+ * One page of customers for the admin list, with the filters applied in the database, and the numbers for the cards on top (whole site, not just this page).
+ * With query.ids it returns exactly those people and no paging (for exporting a selection).
+ */
+export const queryCustomers = async (db: Db, tenantId: string, query: CustomerListQuery, now = new Date()) => {
+  const plans = await listPlans(db);
+  const subs = await scoped(db, { tenantId }).select(userSubscriptions, inArray(userSubscriptions.status, ["active", "past_due"])).limit(20000);
+  const current = currentPlans(subs, plans, now);
+  const free = freePlanOf(plans);
+  const q = query.q?.toLowerCase();
+  let byPlan;
+  if (query.plan === FREE_KEY) {
+    const others = [...current].filter(([, p]) => p.key !== FREE_KEY).map(([id]) => id);
+    byPlan = others.length ? notInArray(user.id, others) : undefined;
+  } else if (query.plan) {
+    const hits = [...current].filter(([, p]) => p.key === query.plan).map(([id]) => id);
+    byPlan = hits.length ? inArray(user.id, hits) : sql`1 = 0`;
+  }
+  const where = and(
+    eq(tenantUsers.tenantId, tenantId),
+    query.role ? eq(tenantUsers.role, query.role) : undefined,
+    query.status === "suspended" ? eq(user.banned, true) : query.status === "active" ? or(eq(user.banned, false), isNull(user.banned)) : undefined,
+    q ? or(like(user.email, `%${escapeLike(q)}%`), like(user.name, `%${escapeLike(q)}%`)) : undefined,
+    query.ids.length ? inArray(user.id, query.ids) : undefined,
+    byPlan,
+  );
+  const [match] = await db.select({ n: count() }).from(tenantUsers).innerJoin(user, eq(user.id, tenantUsers.userId)).where(where);
+  const total = match?.n ?? 0;
+  const exporting = query.ids.length > 0;
+  const pages = Math.max(1, Math.ceil(total / query.per));
+  const page = Math.min(query.page, pages);
+  const people = await db
+    .select({ id: user.id, email: user.email, name: user.name, role: tenantUsers.role, banned: user.banned, createdAt: user.createdAt })
+    .from(tenantUsers)
+    .innerJoin(user, eq(user.id, tenantUsers.userId))
+    .where(where)
+    .orderBy(desc(user.createdAt))
+    .limit(exporting ? 100000 : query.per)
+    .offset(exporting ? 0 : (page - 1) * query.per);
+  const rows: CustomerRow[] = (await attachTotals(db, tenantId, people)).map((c) => ({ ...c, plan: current.get(c.id) ?? free }));
+  const [all] = await db
+    .select({ total: count(), suspended: sql<string>`coalesce(sum(${user.banned} = true), 0)`, fresh: sql<string>`coalesce(sum(${user.createdAt} >= ${new Date(now.getTime() - WEEK)}), 0)` })
+    .from(tenantUsers)
+    .innerJoin(user, eq(user.id, tenantUsers.userId))
+    .where(eq(tenantUsers.tenantId, tenantId));
+  const suspended = Number(all?.suspended ?? 0);
+  const stats: CustomerStats = { total: all?.total ?? 0, paid: [...current.values()].filter((p) => p.paid).length, suspended, active: (all?.total ?? 0) - suspended, newThisWeek: Number(all?.fresh ?? 0) };
+  return { rows, total, page, pages, stats, planChoices: [{ key: FREE_KEY, name: free.name }, ...plans.filter((p) => p.key !== FREE_KEY).map((p) => ({ key: p.key, name: p.name }))] };
 };
 
 const membership = async (db: Db, tenantId: string, userId: string) =>

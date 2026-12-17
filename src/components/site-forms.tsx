@@ -1,24 +1,26 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useId, useState } from "react";
 import { addRedirectAction, saveAppearanceDefaultsAction, saveLegalPagesAction, saveSeoAction, saveUiLabelsAction, uploadBrandAction, type SiteFormState } from "@/core/site/actions";
+import type { Option } from "@/core/settings/options";
 import type { ShellPrefs } from "@/core/shell/prefs";
 import type { LegalKind } from "@/core/site/legal-pages";
 import type { SeoSettings } from "@/core/site/seo";
-import { UI_LABEL_FIELDS, type UiLabels } from "@/core/site/ui-labels";
-import { buttonClass, inputClass } from "./auth-form-styles";
-import { Field, SettingsForm } from "./platform-settings-forms";
+import { MAX_LABEL, UI_LABEL_FIELDS, type UiLabels } from "@/core/site/ui-labels";
+import { inputClass } from "./auth-form-styles";
+import { Field, SelectField, SettingsForm, SwitchRow, TextAreaField } from "./platform-settings-forms";
+import { buttonStyles } from "./ui/button";
+import { Field as FormRow, FormActions, FormGrid } from "./ui/field";
 import { ToggleSwitch } from "./toggle-switch";
+
+const NOTE = "text-[0.8125rem] text-muted md:col-span-2";
 
 export function LegalPagesForm({ pages }: { pages: { kind: LegalKind; title: string; text: string; custom: boolean }[] }) {
   return (
     <SettingsForm action={saveLegalPagesAction} formKey={JSON.stringify(pages)}>
       {pages.map((p) => (
-        <label key={p.kind} className="block text-sm font-medium">
-          {p.title} <span className="font-normal text-neutral-600">({p.custom ? "your text" : "starter text"})</span>
-          <textarea name={p.kind} defaultValue={p.text} rows={12} maxLength={30000} className={`${inputClass} mt-1 font-mono text-xs`} />
-        </label>
+        <TextAreaField key={p.kind} label={`${p.title} (${p.custom ? "your text" : "starter text"})`} name={p.kind} defaultValue={p.text} rows={12} maxLength={30000} mono />
       ))}
-      <p className="text-sm text-neutral-600">Plain text; a blank line starts a new paragraph. Empty a box and save to go back to the starter text. Have a lawyer review the wording before launch.</p>
+      <p className={NOTE}>Plain text; a blank line starts a new paragraph. Empty a box and save to go back to the starter text. Have a lawyer review the wording before launch.</p>
     </SettingsForm>
   );
 }
@@ -27,54 +29,74 @@ export function SeoForm({ values }: { values: SeoSettings }) {
   return (
     <SettingsForm action={saveSeoAction} formKey={JSON.stringify(values)}>
       <Field label="Site title" name="title" defaultValue={values.title} hint="Shown in browser tabs and search results. Blank uses the business name." />
-      <label className="block text-sm font-medium">Description
-        <textarea name="description" defaultValue={values.description} rows={3} maxLength={200} className={`${inputClass} mt-1`} />
-        <span className="mt-1 block text-xs font-normal text-neutral-600">Up to 200 characters, shown under the title in search results.</span>
-      </label>
       <Field label="Share image address" name="imageUrl" defaultValue={values.imageUrl} placeholder="https://example.com/share.jpg" hint="Shown when the site is shared. Starts with https:// or /." />
-      <ToggleSwitch name="indexing" defaultChecked={values.indexing} label="Let search engines list this site" />
+      <TextAreaField label="Description" name="description" defaultValue={values.description} rows={3} maxLength={200} hint="Up to 200 characters, shown under the title in search results." />
+      <SwitchRow><ToggleSwitch name="indexing" defaultChecked={values.indexing} label="Let search engines list this site" /></SwitchRow>
     </SettingsForm>
   );
 }
 
+/** One tab per group of words. Every tab stays in the page, so the one Save button keeps the words of all of them. */
 export function UiLabelsForm({ values }: { values: UiLabels }) {
   const groups = [...new Set(UI_LABEL_FIELDS.map((f) => f.group))];
+  const [active, setActive] = useState(groups[0]);
+  const uid = useId();
   return (
     <SettingsForm action={saveUiLabelsAction} formKey={JSON.stringify(values)}>
-      {groups.map((g) => (
-        <fieldset key={g} className="space-y-4">
-          <legend className="mb-3 text-base font-medium text-ink">{g}</legend>
-          {UI_LABEL_FIELDS.filter((f) => f.group === g).map((f) => (
-            <Field key={f.key} label={f.label} name={f.key} defaultValue={values[f.key]} placeholder={f.default} hint={[f.hint, `Default: ${f.default}.`, "Empty the box and save to use the default."].filter(Boolean).join(" ")} />
+      <div className="md:col-span-2">
+        <div role="tablist" aria-label="Groups of words" className="mb-5 flex flex-wrap gap-2">
+          {groups.map((g, i) => (
+            <button
+              key={g}
+              type="button"
+              role="tab"
+              id={`${uid}-tab-${i}`}
+              aria-selected={g === active}
+              aria-controls={`${uid}-panel-${i}`}
+              onClick={() => setActive(g)}
+              className={`inline-flex h-9.5 items-center rounded-md px-5 text-[0.9375rem] font-medium transition-colors motion-reduce:transition-none ${g === active ? "bg-primary text-primary-fg shadow-[0_2px_6px_0_color-mix(in_srgb,var(--accent)_30%,transparent)]" : "text-muted hover:bg-primary/10 hover:text-primary"}`}
+            >
+              {g}
+            </button>
           ))}
-        </fieldset>
-      ))}
+        </div>
+        {groups.map((g, i) => (
+          <div key={g} role="tabpanel" id={`${uid}-panel-${i}`} aria-labelledby={`${uid}-tab-${i}`} hidden={g !== active} className="overflow-x-auto">
+            <table className="w-full text-start text-sm">
+              <thead><tr><th>Where it shows</th><th>Default</th><th className="w-72">Your word</th></tr></thead>
+              <tbody>
+                {UI_LABEL_FIELDS.filter((f) => f.group === g).map((f) => (
+                  <tr key={f.key} className="align-middle">
+                    <td>
+                      <span className="block text-ink">{f.label}</span>
+                      {f.hint ? <span className="block text-[0.8125rem] text-muted">{f.hint}</span> : null}
+                    </td>
+                    <td className="whitespace-nowrap text-muted">{f.default}</td>
+                    <td><input name={f.key} defaultValue={values[f.key]} placeholder={f.default} maxLength={MAX_LABEL} aria-label={f.label} autoComplete="off" className={inputClass} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+      </div>
     </SettingsForm>
   );
 }
 
-function PickField({ label, name, value, options }: { label: string; name: string; value: string; options: [string, string][] }) {
-  return (
-    <label className="block text-sm font-medium">
-      {label}
-      <select name={name} defaultValue={value} className={`${inputClass} mt-1`}>
-        {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
-      </select>
-    </label>
-  );
-}
+const options = (pairs: [string, string][]): Option[] => pairs.map(([value, label]) => ({ value, label }));
 
-/** The platform's look for everyone who has not chosen their own. The option words come from the Interface labels. */
+/** The platform's look for everyone who has not chosen their own. The option words come from Menu & Labels. */
 export function AppearanceDefaultsForm({ values, labels }: { values: ShellPrefs; labels: UiLabels }) {
   return (
     <SettingsForm action={saveAppearanceDefaultsAction} formKey={JSON.stringify(values)}>
-      <PickField label={labels.themeMode} name="mode" value={values.mode} options={[["light", labels.modeLight], ["dark", labels.modeDark], ["system", labels.modeSystem]]} />
-      <PickField label={labels.skins} name="skin" value={values.skin} options={[["default", labels.skinDefault], ["bordered", labels.skinBordered]]} />
-      <PickField label={labels.semiDark} name="semiDark" value={values.semiDark === null ? "auto" : values.semiDark ? "on" : "off"} options={[["auto", "Follow the theme"], ["on", "On"], ["off", "Off"]]} />
-      <PickField label={labels.menuSetting} name="menu" value={values.menu} options={[["expanded", labels.menuExpanded], ["collapsed", labels.menuCollapsed]]} />
-      <PickField label={labels.navbarType} name="navbar" value={values.navbar} options={[["sticky", labels.navbarSticky], ["static", labels.navbarStatic], ["hidden", labels.navbarHidden]]} />
-      <PickField label={labels.contentSetting} name="content" value={values.content} options={[["compact", labels.contentCompact], ["wide", labels.contentWide]]} />
-      <PickField label={labels.direction} name="dir" value={values.dir} options={[["ltr", labels.dirLtr], ["rtl", labels.dirRtl]]} />
+      <SelectField label={labels.themeMode} name="mode" defaultValue={values.mode} options={options([["light", labels.modeLight], ["dark", labels.modeDark], ["system", labels.modeSystem]])} />
+      <SelectField label={labels.skins} name="skin" defaultValue={values.skin} options={options([["default", labels.skinDefault], ["bordered", labels.skinBordered]])} />
+      <SelectField label={labels.semiDark} name="semiDark" defaultValue={values.semiDark === null ? "auto" : values.semiDark ? "on" : "off"} options={options([["auto", "Follow the theme"], ["on", "On"], ["off", "Off"]])} />
+      <SelectField label={labels.menuSetting} name="menu" defaultValue={values.menu} options={options([["expanded", labels.menuExpanded], ["collapsed", labels.menuCollapsed]])} />
+      <SelectField label={labels.navbarType} name="navbar" defaultValue={values.navbar} options={options([["sticky", labels.navbarSticky], ["static", labels.navbarStatic], ["hidden", labels.navbarHidden]])} />
+      <SelectField label={labels.contentSetting} name="content" defaultValue={values.content} options={options([["compact", labels.contentCompact], ["wide", labels.contentWide]])} />
+      <SelectField label={labels.direction} name="dir" defaultValue={values.dir} options={options([["ltr", labels.dirLtr], ["rtl", labels.dirRtl]])} />
       <Field label={labels.primaryColour} name="primary" defaultValue={values.primary ?? ""} placeholder="#7367f0" hint="A colour like #7367f0. Empty keeps the colour of the theme." />
     </SettingsForm>
   );
@@ -83,27 +105,38 @@ export function AppearanceDefaultsForm({ values, labels }: { values: ShellPrefs;
 export function RedirectForm() {
   const [state, action, pending] = useActionState<SiteFormState, FormData>(addRedirectAction, undefined);
   return (
-    <form action={action} className="grid max-w-xl gap-3 sm:grid-cols-2">
-      <label className="text-sm font-medium">Old address<input name="fromPath" required placeholder="/old-page" autoComplete="off" className={`${inputClass} mt-1`} /></label>
-      <label className="text-sm font-medium">New address<input name="toUrl" required placeholder="/new-page or https://…" autoComplete="off" className={`${inputClass} mt-1`} /></label>
-      <div className="sm:col-span-2"><ToggleSwitch name="permanent" defaultChecked label="Permanent (tells search engines the page moved for good)" /></div>
-      <div className="sm:col-span-2">
-        {state?.error ? <p role="alert" className="mb-2 text-sm text-red-600">{state.error}</p> : null}
-        {state?.saved ? <p role="status" className="mb-2 text-sm text-green-700">Saved.</p> : null}
-        <button type="submit" disabled={pending} className={`${buttonClass} w-auto`}>Add redirect</button>
-      </div>
+    <form action={action} className="w-full">
+      <FormGrid>
+        <Field label="Old address" name="fromPath" defaultValue="" placeholder="/old-page" required />
+        <Field label="New address" name="toUrl" defaultValue="" placeholder="/new-page or https://…" required />
+        <SwitchRow><ToggleSwitch name="permanent" defaultChecked label="Permanent (tells search engines the page moved for good)" /></SwitchRow>
+      </FormGrid>
+      {state?.error ? <p role="alert" className="mt-4 text-[0.8125rem] text-danger-ink">{state.error}</p> : null}
+      <FormActions>
+        {state?.saved ? <p role="status" className="text-[0.8125rem] text-success-ink">Saved.</p> : null}
+        <button type="submit" disabled={pending} className={buttonStyles("primary", "md", "ml-auto")}>Add redirect</button>
+      </FormActions>
     </form>
   );
 }
 
+const FILE_INPUT = "block w-full text-[0.9375rem] text-ink file:me-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-primary/10 file:px-4 file:py-2 file:text-[0.9375rem] file:font-medium file:text-primary hover:file:bg-primary/20";
+
 export function BrandUploadForm({ kind, label, accept }: { kind: "logo" | "favicon"; label: string; accept: string }) {
   const [state, action, pending] = useActionState<SiteFormState, FormData>(uploadBrandAction.bind(null, kind), undefined);
+  const id = useId();
   return (
-    <form action={action} className="max-w-xl space-y-2">
-      <label className="block text-sm font-medium">{label}<input name="file" type="file" accept={accept} required className="mt-1 block text-sm" /></label>
-      {state?.error ? <p role="alert" className="text-sm text-red-600">{state.error}</p> : null}
-      {state?.saved ? <p role="status" className="text-sm text-green-700">Saved.</p> : null}
-      <button type="submit" disabled={pending} className={`${buttonClass} w-auto`}>Upload</button>
+    <form action={action}>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-1">
+          <FormRow label={label} htmlFor={id}>
+            <input id={id} name="file" type="file" accept={accept} required className={FILE_INPUT} />
+          </FormRow>
+        </div>
+        <button type="submit" disabled={pending} className={buttonStyles("primary", "md")}>Upload</button>
+      </div>
+      {state?.error ? <p role="alert" className="mt-3 text-[0.8125rem] text-danger-ink">{state.error}</p> : null}
+      {state?.saved ? <p role="status" className="mt-3 text-[0.8125rem] text-success-ink">Saved.</p> : null}
     </form>
   );
 }

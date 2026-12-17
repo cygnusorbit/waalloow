@@ -6,6 +6,10 @@ export const backscreenManifest: ModuleManifest = {
   version: "0.0.1",
   tablePrefix: "bs_",
   settingsTab: true,
+  unlocks: [
+    { key: "backscreen", label: "BackScreen (the whole module)" },
+    { key: "bs.samples_per_day", label: "BackScreen: samples per day", limit: true },
+  ],
   settingsLinks: [
     { label: "Free tries per day and backdrop retention", href: "/admin/platform-settings", note: "Storage, retention and free tries" },
     { label: "Credit costs", href: "/admin/credits", note: "What a loop video costs in credits" },

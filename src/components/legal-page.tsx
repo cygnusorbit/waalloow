@@ -7,13 +7,17 @@ import { Icon } from "@/components/ui/icons";
 
 type Section = { title: string; body: string[] };
 
+const LEAD = /^([^.\n]{3,38})\.\s+([\s\S]+)$/;
+
 /** A short line with no closing punctuation is a section title; the paragraphs after it belong to it. Nothing is hidden or dropped. */
 function toSections(paragraphs: string[]): Section[] {
   const out: Section[] = [];
   for (const p of paragraphs) {
     const isTitle = p.length <= 80 && !p.includes("\n") && !/[.:;,]$/.test(p);
     const last = out[out.length - 1];
+    const lead = isTitle ? null : LEAD.exec(p);
     if (isTitle) out.push({ title: p, body: [] });
+    else if (lead) out.push({ title: lead[1] ?? "", body: [lead[2] ?? ""] });
     else if (last) last.body.push(p);
     else out.push({ title: "", body: [p] });
   }
@@ -34,16 +38,20 @@ async function Body({ kind }: { kind: LegalKind }) {
         <h1 className="text-3xl/10 font-medium text-ink">{first.trim() || LEGAL_TITLES[kind]}</h1>
       </header>
       <div className="mx-auto max-w-3xl space-y-4 px-6 py-10">
-        {toSections(paragraphs).map((s, i) => (
+        {toSections(paragraphs).map((s, i) => s.title ? (
           <details key={i} open className="group rounded-md bg-card shadow-card">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-6 py-4 text-[1.0625rem] font-medium text-ink [&::-webkit-details-marker]:hidden">
-              {s.title || first.trim() || LEGAL_TITLES[kind]}
+              {s.title}
               <Icon name="chevron" className="h-5 w-5 shrink-0 text-muted transition-transform group-open:rotate-90 motion-reduce:transition-none" />
             </summary>
             <div className="space-y-3 border-t border-line px-6 py-4 text-[0.9375rem] text-muted">
               {s.body.map((p, j) => <p key={j} className="whitespace-pre-line">{p}</p>)}
             </div>
           </details>
+        ) : (
+          <div key={i} className="space-y-3 rounded-md bg-card px-6 py-4 text-[0.9375rem] text-muted shadow-card">
+            {s.body.map((b, j) => <p key={j} className="whitespace-pre-line">{b}</p>)}
+          </div>
         ))}
         {page.custom ? null : <p className="text-xs text-muted">This is starter wording and has not been reviewed by a lawyer.</p>}
       </div>

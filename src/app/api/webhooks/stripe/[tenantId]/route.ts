@@ -5,6 +5,7 @@ import { getDb } from "@/core/db/client";
 import { plans, user, userSubscriptions } from "@/core/db/schema";
 import { getGeneralSettings } from "@/core/settings/platform-settings";
 import { composePaymentFailedEmail } from "@/core/subscriptions/dunning";
+import { generalVars } from "@/core/email/general-vars";
 import { loadTemplate } from "@/core/email/templates";
 import { getGatewaySettings } from "@/core/payments/settings";
 import { createStripeGateway } from "@/core/payments/stripe";
@@ -39,7 +40,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ tenantId: stri
         const [plan] = sub ? await db.select({ name: plans.name }).from(plans).where(eq(plans.id, sub.planId)).limit(1) : [];
         if (mailer && who) {
           const general = await getGeneralSettings(db, tenantId);
-          await mailer.send(composePaymentFailedEmail({ to: who.email, siteName: general.businessName || "us", planUrl: `${deps.baseUrl}/app/payment-method`, graceUntil: p.graceUntil, planName: plan?.name ?? "paid", template: await loadTemplate(db, tenantId, "payment_failed", key) }));
+          await mailer.send(composePaymentFailedEmail({ to: who.email, siteName: general.businessName || "us", planUrl: `${deps.baseUrl}/app/payment-method`, graceUntil: p.graceUntil, planName: plan?.name ?? "paid", template: await loadTemplate(db, tenantId, "payment_failed", key), general: await generalVars(db, tenantId, { email: who.email, baseUrl: deps.baseUrl }) }));
         }
       } catch {
         // The plan is already marked past due; the email is a courtesy.

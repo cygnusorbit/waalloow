@@ -68,6 +68,53 @@ export const parseBundles = (text: string, currency: string): CreditBundle[] => 
   });
 };
 
+export type PackInput = { name: string; credits: string; price: string };
+export const MAX_PACKS = 8;
+
+/** One pack from its three form fields. Throws a plain sentence. */
+export const parsePack = (input: PackInput, currency: string): Omit<CreditBundle, "id"> => {
+  const name = input.name.trim();
+  if (!name || name.length > 40) throw new CreditPackError("The name must be 1 to 40 characters.");
+  const credits = input.credits.trim();
+  if (!/^\d{1,6}$/.test(credits) || Number(credits) < 1) throw new CreditPackError("Credits must be a whole number, 1 or more.");
+  let amount: number;
+  try {
+    amount = toMinorUnits(input.price.trim(), currency);
+  } catch (e) {
+    throw new CreditPackError((e as Error).message);
+  }
+  if (amount < 1) throw new CreditPackError("The price must be more than zero.");
+  return { name, credits: Number(credits), amount };
+};
+
+const noPack = () => new CreditPackError("That credit pack is gone. Reload the page and try again.");
+
+export const addPack = (bundles: CreditBundle[], input: PackInput, currency: string): CreditBundle[] => {
+  if (bundles.length >= MAX_PACKS) throw new CreditPackError(`At most ${MAX_PACKS} credit packs.`);
+  const pack = parsePack(input, currency);
+  const taken = new Set(bundles.map((b) => b.id));
+  let id = pack.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || `pack-${bundles.length + 1}`;
+  while (taken.has(id)) id += "-x";
+  return [...bundles, { id, ...pack }];
+};
+
+export const changePack = (bundles: CreditBundle[], id: string, input: PackInput, currency: string): CreditBundle[] => {
+  if (!bundles.some((b) => b.id === id)) throw noPack();
+  const pack = parsePack(input, currency);
+  return bundles.map((b) => (b.id === id ? { ...b, ...pack } : b));
+};
+
+export const removePack = (bundles: CreditBundle[], id: string): CreditBundle[] => {
+  if (!bundles.some((b) => b.id === id)) throw noPack();
+  if (bundles.length <= 1) throw new CreditPackError("Keep at least one credit pack.");
+  return bundles.filter((b) => b.id !== id);
+};
+
+export const reorderPacks = (bundles: CreditBundle[], ids: string[]): CreditBundle[] => {
+  if (ids.length !== bundles.length || new Set(ids).size !== ids.length || ids.some((i) => !bundles.some((b) => b.id === i))) throw new CreditPackError("The pack list changed. Reload the page and try again.");
+  return ids.map((id) => bundles.find((b) => b.id === id)!);
+};
+
 export const bundlesToText = (bundles: CreditBundle[], currency: string): string => bundles.map((b) => `${b.name}, ${b.credits}, ${fromMinorUnits(b.amount, currency)}`).join("\n");
 
 export const saveCreditSettings = async (db: Db, tenantId: string, key: Buffer, input: { currency: string; bundlesText: string; manualInstructions?: string }) => {

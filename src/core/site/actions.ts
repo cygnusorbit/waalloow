@@ -64,7 +64,7 @@ export async function saveAppearanceDefaultsAction(_p: SiteFormState, form: Form
     const prefs = validateAppearanceDefaults(Object.fromEntries(["mode", "skin", "semiDark", "menu", "navbar", "content", "dir", "primary"].map((k) => [k, text(form, k)])));
     await saveAppearanceDefaults(db, tenantId, prefs);
     return { ...prefs };
-  }, ["/admin/appearance-defaults", "/admin", "/app"]);
+  }, ["/admin/themes", "/admin", "/app"]);
 }
 
 export async function addRedirectAction(_p: SiteFormState, form: FormData): Promise<SiteFormState> {

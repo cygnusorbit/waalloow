@@ -73,14 +73,14 @@ export function StartWizard({ optinText, privacyUrl, termsUrl }: { optinText: st
   return (
     <form action={submit} onKeyDown={onKeyDown} className="space-y-6 rounded-md bg-card p-6 shadow-card">
       <p className="sr-only" aria-live="polite">Step {step} of 3</p>
-      <ol aria-label="Steps" className="flex items-center gap-3">
+      <ol aria-label="Steps" className="flex items-center gap-2">
         {STEPS.map((label, i) => {
           const n = i + 1;
           const done = step > n;
           return (
             <li key={label} aria-current={step === n ? "step" : undefined} className="flex flex-1 items-center gap-3 last:flex-none">
               <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[0.9375rem] font-medium ${step >= n ? "bg-primary text-primary-fg" : "bg-primary/16 text-primary"}`}>{done ? <Icon name="check" /> : n}</span>
-              <span className={`hidden text-[0.9375rem] font-medium sm:inline ${step === n ? "text-ink" : "text-muted"}`}>{label}</span>
+              <span className={`hidden whitespace-nowrap text-[0.9375rem] font-medium sm:inline ${step === n ? "text-ink" : "text-muted"}`}>{label}</span>
               {i < STEPS.length - 1 ? <span aria-hidden="true" className="h-px flex-1 bg-line" /> : null}
             </li>
           );
@@ -109,7 +109,7 @@ export function StartWizard({ optinText, privacyUrl, termsUrl }: { optinText: st
         </label>
         <label className="block text-sm font-medium">
           Brand colour
-          <input name="brandColor" type="color" value={color} onChange={(e) => setColor(e.target.value)} className="mt-1 h-10 w-20 rounded border border-neutral-300" />
+          <input name="brandColor" type="color" value={color} onChange={(e) => setColor(e.target.value)} className="mt-1 block h-10 w-20 rounded border border-neutral-300" />
         </label>
         {problem && step === 1 ? <p role="alert" className="text-sm text-red-600">{problem}</p> : null}
         <div className="flex flex-wrap gap-2">

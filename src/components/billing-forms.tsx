@@ -1,8 +1,13 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useId, useState } from "react";
 import { createCouponAction, saveGraceDaysAction, type BillingState } from "@/core/billing/actions";
 import type { RefundState } from "@/modules/backscreen/admin-actions";
-import { buttonClass, inputClass } from "./auth-form-styles";
+import { inputClass } from "./auth-form-styles";
+import { TextField } from "./platform-settings-forms";
+import { buttonStyles } from "./ui/button";
+import { Field } from "./ui/field";
+import { FormCard, FormMessage } from "./ui/form-card";
+import { MoneyInput } from "./ui/money-input";
 import { ToggleSwitch } from "./toggle-switch";
 
 export function RefundForm({ action }: { action: (state: RefundState, form: FormData) => Promise<RefundState> }) {
@@ -11,43 +16,56 @@ export function RefundForm({ action }: { action: (state: RefundState, form: Form
     <form action={run} className="space-y-2">
       <ToggleSwitch name="elsewhere" label="Already refunded in the payment provider" />
       <ToggleSwitch name="confirm" label="I understand a refund cannot be undone" />
-      <button type="submit" disabled={pending} className="rounded border border-neutral-300 px-2 py-1 text-sm hover:bg-neutral-100">Refund order</button>
-      {state?.error ? <p role="alert" className="text-sm text-red-600">{state.error}</p> : null}
-      {state?.done ? <p role="status" className="text-sm text-green-700">{state.done}</p> : null}
+      <button type="submit" disabled={pending} className={buttonStyles("secondary", "sm")}>Refund order</button>
+      {state?.error ? <FormMessage kind="error">{state.error}</FormMessage> : null}
+      {state?.done ? <FormMessage kind="saved">{state.done}</FormMessage> : null}
     </form>
   );
 }
 
-export function CouponForm() {
+export function CouponForm({ symbol, currency }: { symbol: string; currency: string }) {
   const [state, action, pending] = useActionState<BillingState, FormData>(createCouponAction, undefined);
+  const [kind, setKind] = useState("percent");
+  const uid = useId();
+  const messages = (
+    <>
+      {state?.error ? <FormMessage kind="error">{state.error}</FormMessage> : null}
+      {state?.done ? <FormMessage kind="saved">{state.done}</FormMessage> : null}
+    </>
+  );
   return (
-    <form action={action} className="grid max-w-xl gap-3 sm:grid-cols-2">
-      <label className="text-sm font-medium">Coupon code<input name="code" required maxLength={40} autoComplete="off" className={`${inputClass} mt-1`} /></label>
-      <label className="text-sm font-medium">Type
-        <select name="kind" defaultValue="percent" className={`${inputClass} mt-1`}><option value="percent">Percent off</option><option value="fixed">Fixed amount off</option></select>
-      </label>
-      <label className="text-sm font-medium">Value (percent, or an amount such as 5.00)<input name="value" required inputMode="decimal" className={`${inputClass} mt-1`} /></label>
-      <label className="text-sm font-medium">Currency (fixed amount only)<input name="currency" maxLength={3} placeholder="USD" className={`${inputClass} mt-1`} /></label>
-      <label className="text-sm font-medium">Uses allowed (empty for no limit)<input name="maxUses" inputMode="numeric" className={`${inputClass} mt-1`} /></label>
-      <label className="text-sm font-medium">Last day (empty for none)<input name="expires" type="date" className={`${inputClass} mt-1`} /></label>
-      <div className="sm:col-span-2">
-        {state?.error ? <p role="alert" className="mb-2 text-sm text-red-600">{state.error}</p> : null}
-        {state?.done ? <p role="status" className="mb-2 text-sm text-green-700">{state.done}</p> : null}
-        <button type="submit" disabled={pending} className={`${buttonClass} w-auto`}>Add coupon</button>
-      </div>
+    <form action={action}>
+      <FormCard button="Add coupon" pending={pending} messages={messages}>
+        <TextField label="Coupon code" name="code" required maxLength={40} defaultValue="" />
+        <Field label="Type" htmlFor={`${uid}-kind`}>
+          <select id={`${uid}-kind`} name="kind" value={kind} onChange={(e) => setKind(e.target.value)} className={inputClass}>
+            <option value="percent">Percent off</option>
+            <option value="fixed">Fixed amount off</option>
+          </select>
+        </Field>
+        <Field label="Value" htmlFor={`${uid}-value`} hint={kind === "percent" ? "A whole number from 1 to 100." : `An amount such as 5.00, in ${currency}.`}>
+          <MoneyInput key={kind} id={`${uid}-value`} name="value" defaultValue="" symbol={kind === "percent" ? "%" : symbol} />
+        </Field>
+        <TextField label="Uses allowed (empty for no limit)" name="maxUses" inputMode="numeric" defaultValue="" />
+        <TextField label="Last day (empty for none)" name="expires" type="date" defaultValue="" />
+      </FormCard>
     </form>
   );
 }
 
 export function GraceForm({ graceDays }: { graceDays: number }) {
   const [state, action, pending] = useActionState<BillingState, FormData>(saveGraceDaysAction, undefined);
+  const messages = (
+    <>
+      {state?.error ? <FormMessage kind="error">{state.error}</FormMessage> : null}
+      {state?.done ? <FormMessage kind="saved">{state.done}</FormMessage> : null}
+    </>
+  );
   return (
-    <form key={graceDays} action={action} className="max-w-xl space-y-3">
-      <label className="block text-sm font-medium">Grace period (days)<input name="graceDays" inputMode="numeric" defaultValue={String(graceDays)} className={`${inputClass} mt-1 w-28`} /></label>
-      <p className="text-sm text-neutral-600">After a renewal payment fails, the customer keeps their plan for this many days and is emailed once. Then the plan stops. 0 stops it at once.</p>
-      {state?.error ? <p role="alert" className="text-sm text-red-600">{state.error}</p> : null}
-      {state?.done ? <p role="status" className="text-sm text-green-700">{state.done}</p> : null}
-      <button type="submit" disabled={pending} className={`${buttonClass} w-auto`}>Save</button>
+    <form key={graceDays} action={action}>
+      <FormCard title="Failed payments" pending={pending} messages={messages}>
+        <TextField label="Grace period (days)" name="graceDays" inputMode="numeric" defaultValue={String(graceDays)} hint="After a renewal payment fails, the customer keeps their plan for this many days and is emailed once. Then the plan stops. 0 stops it at once." />
+      </FormCard>
     </form>
   );
 }

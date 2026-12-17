@@ -1,48 +1,63 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useId, useState } from "react";
 import {
   chooseWinnerAction, createInboundSecretAction, createRuleAction, removeRuleAction, saveAlertsAction, saveFunnelAction, setRuleEnabledAction, type EngageState,
 } from "@/core/engage/stage5-actions";
-import { buttonClass, inputClass } from "./auth-form-styles";
 import { Form, Messages, RowForm, ShownOnce } from "./ops-forms";
+import { SelectField, TextField } from "./platform-settings-forms";
+import { FormGrid } from "./ui/field";
+import { FormCard } from "./ui/form-card";
+import { Icon } from "./ui/icons";
 
-const select = `${inputClass} mt-1`;
+const NOTE = "text-[0.8125rem] text-muted md:col-span-2";
+const toOptions = (pairs: [string, string][]) => pairs.map(([value, label]) => ({ value, label }));
+
+/**
+ * One message of a rule (A to D) as a box that opens and closes. The title is "Message A", and once Text is typed it follows: "Message A - <Text>".
+ * The body stays in the form while closed, so a closed message is still saved.
+ */
+function MessageBox({ n, defaultOpen }: { n: number; defaultOpen: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
+  const [text, setText] = useState("");
+  const bodyId = useId();
+  const letter = "ABCD"[n - 1];
+  return (
+    <div className="rounded-md border border-line md:col-span-2">
+      <button type="button" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-3 rounded-md px-4 py-3 text-start focus-visible:outline-2 focus-visible:outline-primary">
+        <span className="min-w-0 flex-1">
+          <span className="flex min-w-0 items-baseline gap-1.5 text-base font-medium text-ink">
+            <span className="shrink-0">Message {letter}</span>
+            {text.trim() ? <><span className="shrink-0 text-muted">-</span><span className="truncate font-normal">{text.trim()}</span></> : null}
+          </span>
+          {n === 1 ? null : <span className="mt-0.5 block text-[0.8125rem] font-normal text-muted">Optional, makes an A/B test</span>}
+        </span>
+        <Icon name="chevron" className={`h-5 w-5 shrink-0 text-muted transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
+      </button>
+      <div id={bodyId} hidden={!open} className="border-t border-line p-4">
+        <FormGrid>
+          <TextField label="Text" name={`text${n}`} wide maxLength={200} defaultValue="" value={text} onValue={setText} />
+          <TextField label="Button label" name={`cta${n}`} maxLength={40} defaultValue="" />
+          <TextField label="Button link" name={`href${n}`} placeholder="/app/plan" defaultValue="" />
+        </FormGrid>
+      </div>
+    </div>
+  );
+}
 
 export function RuleForm({ audiences, triggers }: { audiences: [string, string][]; triggers: [string, string][] }) {
   const [state, run, pending] = useActionState<EngageState, FormData>(createRuleAction, undefined);
   return (
-    <form key={state?.saved ? "saved" : "new"} action={run} className="max-w-xl space-y-4">
-      <label className="block text-sm font-medium">Rule name<input name="name" maxLength={80} autoComplete="off" className={`${inputClass} mt-1`} /></label>
-      <div className="grid grid-cols-2 gap-4">
-        <label className="block text-sm font-medium">Who sees it<select name="audience" defaultValue="free" className={select}>{audiences.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-        <label className="block text-sm font-medium">When it shows<select name="trigger" defaultValue="always" className={select}>{triggers.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-      </div>
-      <label className="block text-sm font-medium">
-        Number for the trigger
-        <input name="triggerValue" inputMode="numeric" defaultValue="0" autoComplete="off" className={`${inputClass} mt-1`} />
-        <span className="mt-1 block text-xs font-normal text-neutral-600">Credits are low: credits at or under this number. New account: account age in days. Not used for Always.</span>
-      </label>
-      <label className="block text-sm font-medium">
-        Show again after (hours)
-        <input name="frequencyHours" inputMode="numeric" defaultValue="24" autoComplete="off" className={`${inputClass} mt-1`} />
-        <span className="mt-1 block text-xs font-normal text-neutral-600">After a person closes the banner it stays hidden for this long.</span>
-      </label>
-      <div className="grid grid-cols-2 gap-4">
-        <label className="block text-sm font-medium">First day (optional)<input name="startsAt" type="date" className={`${inputClass} mt-1`} /></label>
-        <label className="block text-sm font-medium">Last day (optional)<input name="endsAt" type="date" className={`${inputClass} mt-1`} /></label>
-      </div>
-      {[1, 2, 3, 4].map((n) => (
-        <fieldset key={n} className="space-y-2 rounded border border-neutral-200 p-3">
-          <legend className="px-1 text-sm font-medium">{n === 1 ? "Message A" : `Message ${"ABCD"[n - 1]} (optional, makes an A/B test)`}</legend>
-          <label className="block text-sm">Text<input name={`text${n}`} maxLength={200} autoComplete="off" className={`${inputClass} mt-1`} /></label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block text-sm">Button label<input name={`cta${n}`} maxLength={40} autoComplete="off" className={`${inputClass} mt-1`} /></label>
-            <label className="block text-sm">Button link<input name={`href${n}`} autoComplete="off" placeholder="/app/plan" className={`${inputClass} mt-1`} /></label>
-          </div>
-        </fieldset>
-      ))}
-      <Messages state={state} savedText="Rule added. It is off until you turn it on." />
-      <button type="submit" disabled={pending} className={`${buttonClass} w-auto`}>Add rule</button>
+    <form key={state?.saved ? "saved" : "new"} action={run}>
+      <FormCard bare button="Add rule" pending={pending} messages={<Messages state={state} savedText="Rule added. It is off until you turn it on." />}>
+        <TextField label="Rule name" name="name" wide maxLength={80} defaultValue="" />
+        <SelectField label="Who sees it" name="audience" defaultValue="free" options={toOptions(audiences)} />
+        <SelectField label="When it shows" name="trigger" defaultValue="always" options={toOptions(triggers)} />
+        <TextField label="Number for the trigger" name="triggerValue" inputMode="numeric" defaultValue="0" hint="Credits are low: credits at or under this number. New account: account age in days. Not used for Always." />
+        <TextField label="Show again after (hours)" name="frequencyHours" inputMode="numeric" defaultValue="24" hint="After a person closes the banner it stays hidden for this long." />
+        <TextField label="First day (optional)" name="startsAt" type="date" defaultValue="" />
+        <TextField label="Last day (optional)" name="endsAt" type="date" defaultValue="" />
+        {[1, 2, 3, 4].map((n) => <MessageBox key={n} n={n} defaultOpen={n === 1} />)}
+      </FormCard>
     </form>
   );
 }
@@ -54,28 +69,21 @@ export const KeepVariant = ({ id, variantKey }: { id: string; variantKey: string
 export function FunnelForm({ rows }: { rows: { key: string; label: string; value: string }[] }) {
   return (
     <Form action={saveFunnelAction} formKey={JSON.stringify(rows)}>
-      {rows.map((r) => (
-        <label key={r.key} className="block text-sm font-medium">
-          {r.label}
-          <input name={r.key} defaultValue={r.value} autoComplete="off" placeholder="Leave empty for the normal page" className={`${inputClass} mt-1`} />
-        </label>
-      ))}
-      <p className="text-xs text-neutral-600">Use https://… for another site, or a path such as /app/plan for a page on this site.</p>
+      {rows.map((r) => <TextField key={r.key} label={r.label} name={r.key} defaultValue={r.value} placeholder="Leave empty for the normal page" />)}
+      <p className={NOTE}>Use https://… for another site, or a path such as /app/plan for a page on this site.</p>
     </Form>
   );
 }
 
-export function AlertsForm({ values }: { values: { aiBudgetPercent: number; failedWebhooks: number; failedJobs: number; failedAiCalls: number } }) {
-  const f = (name: string, label: string, v: number) => (
-    <label className="block text-sm font-medium">{label}<input name={name} inputMode="numeric" defaultValue={String(v)} autoComplete="off" className={`${inputClass} mt-1`} /></label>
-  );
+export function AlertsForm({ values, title }: { values: { aiBudgetPercent: number; failedWebhooks: number; failedJobs: number; failedAiCalls: number }; title?: string }) {
+  const f = (name: string, label: string, v: number) => <TextField key={name} label={label} name={name} inputMode="numeric" defaultValue={String(v)} />;
   return (
-    <Form action={saveAlertsAction} formKey={JSON.stringify(values)}>
+    <Form action={saveAlertsAction} formKey={JSON.stringify(values)} title={title}>
       {f("aiBudgetPercent", "AI budget used (%)", values.aiBudgetPercent)}
       {f("failedWebhooks", "Failed webhook deliveries", values.failedWebhooks)}
       {f("failedJobs", "Failed jobs", values.failedJobs)}
       {f("failedAiCalls", "Failed AI calls in 24 hours", values.failedAiCalls)}
-      <p className="text-xs text-neutral-600">An alert shows when the number reaches the value. 0 switches that alert off.</p>
+      <p className={NOTE}>An alert shows when the number reaches the value. 0 switches that alert off.</p>
     </Form>
   );
 }
@@ -83,10 +91,10 @@ export function AlertsForm({ values }: { values: { aiBudgetPercent: number; fail
 export function InboundSecretForm({ hasSecret }: { hasSecret: boolean }) {
   const [state, run, pending] = useActionState<EngageState, FormData>(createInboundSecretAction, undefined);
   return (
-    <form action={run} className="max-w-xl space-y-3">
-      <Messages state={state} savedText="Signing secret made." />
-      {state?.secret ? <ShownOnce label="Signing secret" value={state.secret} /> : null}
-      <button type="submit" disabled={pending} className={`${buttonClass} w-auto`}>{hasSecret ? "Make a new signing secret" : "Make signing secret"}</button>
+    <form action={run}>
+      <FormCard bare button={hasSecret ? "Make a new signing secret" : "Make signing secret"} pending={pending} messages={<Messages state={state} savedText="Signing secret made." />}>
+        {state?.secret ? <ShownOnce label="Signing secret" value={state.secret} /> : null}
+      </FormCard>
     </form>
   );
 }

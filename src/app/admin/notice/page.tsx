@@ -11,7 +11,7 @@ export default async function NoticePage() {
   const n = await getNotice(getDb(), tenant.id);
   return (
     <div className="space-y-4">
-      <PageHeader title="In-app banners" description="One message at the top of the customer app, shown to everyone. For a banner that targets some people, with several messages to compare, use Upgrade notifications." />
+      <PageHeader title="In-app banners" description="One message at the top of the customer app, shown to everyone. For a banner that targets some people, with several messages to compare, use A/B notifications." />
       <NoticeForm value={n} />
     </div>
   );

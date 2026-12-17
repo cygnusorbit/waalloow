@@ -11,8 +11,10 @@ test("Staff roles: each role opens only its own admin items; no role reaches set
   assert.equal(roleCanOpen("editor", "admin.pages"), true);
   assert.equal(roleCanOpen("editor", "admin.orders"), false);
   assert.equal(roleCanOpen("support", "admin.customers"), true);
-  assert.equal(roleCanOpen("support", "admin.refunds-coupons"), false);
-  assert.equal(roleCanOpen("finance", "admin.refunds-coupons"), true);
+  assert.equal(roleCanOpen("support", "admin.refunds"), false);
+  assert.equal(roleCanOpen("support", "admin.coupons"), false);
+  assert.equal(roleCanOpen("finance", "admin.refunds"), true);
+  assert.equal(roleCanOpen("finance", "admin.coupons"), true);
   assert.equal(roleCanOpen("finance", "admin.dashboard"), true);
   assert.equal(roleCanOpen(null, "admin.pages"), false);
   for (const k of ["admin.plans", "admin.payments", "admin.smtp-sender", "admin.staff", "admin.platform-settings", "admin.api-keys", "admin.tenants"]) {
