@@ -94,7 +94,7 @@ export async function setOptinListsAction(optinId: string, _prev: ListFormState,
   const session = await requireMaster();
   const { tenant } = await getRequestTenant();
   const db = getDb();
-  const lists = form.getAll("list").map(String);
+  const lists = form.getAll("list").map(String).filter(Boolean);
   try {
     await setOptinLists(db, tenant.id, optinId, lists);
   } catch (e) {

@@ -2,6 +2,17 @@
 
 All notable changes to WaallooW are listed here, newest first.
 
+## [0.0.36] - 2026-12-17
+
+- **Make Mine checks** (`src/components/landing/start-modal.tsx`, new `src/core/email/email-shape.ts`): the button first checks in the browser that the box is not empty and the address has a valid shape (shown at once as "Type your email address." or "Enter a valid email address.", box marked invalid, cursor returned, error clears on typing), then the server check, then the popup opens. The error line sits above the hero photo on a white pill in dark red (`--landing-error`, `landing.css`, `globals.css`).
+- **Popup fixes** (`start-modal.css`): the popup is centred (margin:auto, the Tailwind reset had removed it); "Find logo" previews stay inside their box.
+- **Subscribers** (`src/components/mailing-list-forms.tsx`, `mailing-list-actions.ts`): the subscriber popup's mailing list is one dropdown (one list per subscriber) instead of slide switches.
+- **Landing pictures from the owner's HTML** (`landing-impression.tsx`, `landing-how.tsx`, `defaults.ts`, `config.tsx`, assets `bubble-lumi.webp`, `icon-orbit.webp`): Lumi's speech bubble in "Landing impression" (new "Bubble" field = picture description) and the 3D orbit icon in "Landing how it works" replace the drawn vector (eight unused `--landing-orbit-*` tokens removed).
+- **Saved home page wording**: `.patch-backups/fix_home_copy.mjs` (dry run by default, `--apply`, `--live`) changes the old "website" wording saved in `site_pages` to the email wording; defaults in `defaults.ts` already say email.
+- **README deployment note**: the list of releases that add tables now names 0.0.35 (migrations 0018 mailing lists and 0019 `bs_backdrops`).
+- Not verified: the error line above the hero photo on a new build, the popup with a valid test address (server check, "Did you mean" hint), the subscriber dropdown and the logo preview fix in a browser, Safari, Firefox, phone width. No migration, no new package, no new environment variable.
+- Tests: typecheck and lint clean; email, magic-flow, free-style and pages unit tests pass.
+
 ## [0.0.35] - 2026-12-17
 
 - **Free backdrop flow** (plan difference 45): the homepage and landing email box checks the address (format, mail server lookup, "Did you mean" hint, blocked domains) and saves it on the default mailing list as pending; a 3-step popup (logo previews from the website or upload, Backdrop library pick, email, name and policy switch, "Create my Backdrop") makes the image with the logo placed by our code and emails a 24-hour link that downloads the free sample, confirms the opt-in and lands on a Welcome message. Files: `src/core/email/email-check.ts`, `blocked-domains.ts`, `src/core/auth/magic-flow.ts`, `auth.ts`, `index.ts`, `src/modules/backscreen/start-action.ts`, `free-backdrop.ts`, `email-vet.ts`, `scan.ts`, `src/core/intake/site.ts`, `src/components/landing/start-modal.tsx`, `src/app/welcome/route.ts`, `src/app/admin/blocked-email-domains/`. New email template "Free backdrop link"; new admin page "Blocked email domains". The old full-page wizard is removed; `/start` opens the same popup.

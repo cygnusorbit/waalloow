@@ -1,4 +1,7 @@
 import { promises as dns } from "node:dns";
+import { DOMAIN_SHAPE, domainOf, formatProblem, normaliseEmail } from "./email-shape.ts";
+
+export { domainOf, formatProblem, normaliseEmail };
 
 /** Starting list of throwaway-mail domains. The Master edits the real list on "Blocked email domains"; a saved list replaces this one. */
 export const DEFAULT_BLOCKED_EMAIL_DOMAINS: readonly string[] = [
@@ -12,24 +15,6 @@ const COMMON_DOMAINS = [
   "gmail.com", "googlemail.com", "yahoo.com", "yahoo.co.uk", "yahoo.co.th", "hotmail.com", "hotmail.co.uk", "outlook.com", "live.com", "msn.com",
   "icloud.com", "me.com", "aol.com", "proton.me", "protonmail.com", "gmx.com", "mail.com", "qq.com", "163.com", "naver.com",
 ];
-
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const DOMAIN_SHAPE = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
-
-export const normaliseEmail = (raw: string): string => raw.trim().toLowerCase();
-
-/** The text after the last @, or "" . */
-export const domainOf = (email: string): string => email.slice(email.lastIndexOf("@") + 1);
-
-/** A message when the address cannot be right, or null. Shape only: one @, a dotted domain, no spaces, a sane length. */
-export const formatProblem = (email: string): string | null => {
-  if (!email || email.length > 191 || !EMAIL_SHAPE.test(email) || email.split("@").length !== 2) return "Enter a valid email address.";
-  const [local, domain] = email.split("@") as [string, string];
-  if (local.length > 64 || local.startsWith(".") || local.endsWith(".") || local.includes("..")) return "Enter a valid email address.";
-  // internationalised domains are sent in their punycode form (xn--), which this shape accepts
-  if (!DOMAIN_SHAPE.test(domain)) return "Enter a valid email address.";
-  return null;
-};
 
 /** Edit distance between two short strings. */
 export const distance = (a: string, b: string): number => {

@@ -3,7 +3,6 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { inputClass } from "./auth-form-styles";
 import { createMailingListAction, deleteMailingListAction, moveOptinsToListAction, setDefaultMailingListAction, setOptinListsAction, updateMailingListAction, type ListFormState } from "@/core/email/mailing-list-actions";
 import { TextAreaField, TextField } from "./platform-settings-forms";
-import { ToggleSwitch } from "./toggle-switch";
 import { buttonStyles } from "./ui/button";
 import { ConfirmDelete } from "./ui/confirm-delete";
 import { FormMessage } from "./ui/form-card";
@@ -93,13 +92,17 @@ export function BulkMoveToList({ formId, lists }: { formId: string; lists: { id:
   );
 }
 
-/** One slide switch per mailing list, in a subscriber's details popup. */
+/** A subscriber's mailing list, chosen from a dropdown, in the details popup. Saving puts the subscriber on that one list only. */
 export function OptinListsForm({ optinId, lists, selected }: { optinId: string; lists: { id: string; name: string }[]; selected: string[] }) {
   const [state, action, pending] = useActionState<ListFormState, FormData>(setOptinListsAction.bind(null, optinId), undefined);
   return (
     <form action={action} className="mt-6 space-y-3 border-t border-line pt-5">
       <h3 className="text-[0.9375rem] font-medium text-ink">Mailing lists</h3>
-      {lists.map((l) => <ToggleSwitch key={l.id} name="list" value={l.id} label={l.name} defaultChecked={selected.includes(l.id)} />)}
+      <select name="list" aria-label="Mailing list" defaultValue={selected[0] ?? ""} className={inputClass}>
+        <option value="">No mailing list</option>
+        {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+      </select>
+      {selected.length > 1 ? <p className="text-[0.8125rem] text-muted">This subscriber is on {selected.length} mailing lists. Saving keeps only the one chosen here.</p> : null}
       {state?.error ? <FormMessage kind="error">{state.error}</FormMessage> : null}
       {state?.saved ? <FormMessage kind="saved">Saved.</FormMessage> : null}
       <div className="flex justify-end">

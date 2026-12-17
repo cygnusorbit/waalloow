@@ -241,10 +241,11 @@ export const pageConfig: Config<Props, RootProps> = {
         windowA: { type: "object", objectFields: { title: { type: "text" }, mark: { type: "text" }, caption: { type: "text" }, image: { type: "text" } } },
         windowB: { type: "object", objectFields: { title: { type: "text" }, mark: { type: "text" }, caption: { type: "text" }, image: { type: "text" } } },
         windowC: { type: "object", objectFields: { title: { type: "text" }, mark: { type: "text" }, caption: { type: "text" }, image: { type: "text" } } },
-        ledeName: { type: "text" }, ledeFirst: { type: "textarea" }, ledeSecond: { type: "textarea" }, ledeKora: { type: "text" },
+        ledeName: { type: "text" }, ledeFirst: { type: "textarea" }, ledeSecond: { type: "textarea" }, ledeKora: { type: "text" }, bubble: { type: "text" },
       },
       defaultProps: landingDefaults.LandingImpression,
-      render: (props) => <LandingImpression {...ownProps(props)} />,
+      // a page saved before the bubble existed has no `bubble` value, so it gets the default description
+      render: (props) => <LandingImpression {...{ bubble: landingDefaults.LandingImpression.bubble, ...ownProps(props) }} />,
     },
     LandingMeet: {
       label: "Landing meet",

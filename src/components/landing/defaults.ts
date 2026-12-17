@@ -42,6 +42,7 @@ export const landingDefaults = {
         ledeFirst: "I have watched your human\nmeetings through my night-vision eyes, and\nfrankly, the visual bar on Earth is on the floor!\nProspects, clients, and candidates spend hours\nstaring behind you. Yet! right now they see blurred\nbedrooms, generic stock offices, or empty walls.",
         ledeSecond: "When I try to show that to my people on\nPlanet Lumaria, they just whir-blip in\ndisbelief",
         ledeKora: "(kora-blim-no!)",
+        bubble: "I\u2019m Lumi, from Planet Lumaria",
       } satisfies LandingImpressionProps,
   LandingMeet: {
         heading: "MEET",

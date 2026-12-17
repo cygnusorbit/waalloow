@@ -59,7 +59,7 @@
 @media (prefers-reduced-motion:reduce){.wl-swgrp.wl-pop,.wl-cta-arrow{animation:none}}
 
 /* impression: three call windows and the creature's speech */
-.wl-z3{z-index:3}.wl-z5{z-index:5}
+.wl-z3{z-index:3}.wl-z5{z-index:5}.wl-z6{z-index:6}
 .wl-win{--k:calc(var(--w)*var(--u)/516)}
 .wl-win .wl-wf{position:absolute;left:0;top:0;width:100%;height:auto}
 .wl-wscreen{position:absolute;left:calc(19*var(--k));top:calc(69*var(--k));width:calc(375*var(--k));height:calc(262*var(--k));overflow:hidden;border-radius:calc(9*var(--k))}
@@ -154,8 +154,9 @@
 .wl-foot .wl-stage{margin-bottom:calc(var(--u)*164)}
 
 /* the line under the email box: the consent wording, or what is wrong with the address */
-.wl-cta .wl-note{font:400 calc(var(--fs,15)*var(--u))/1.3 var(--font-wl-source-sans),sans-serif;color:var(--landing-upload-ink);text-align:center}
+.wl-cta .wl-note{z-index:7;font:400 calc(var(--fs,15)*var(--u))/1.3 var(--font-wl-source-sans),sans-serif;color:var(--landing-upload-ink);text-align:center}
 .wl-cta.wl-on-dark .wl-note{color:var(--landing-white)}
-.wl-cta .wl-note .wl-bad{font-weight:700}
+.wl-cta .wl-note .wl-bad{font-weight:700;color:var(--landing-error)}
+.wl-cta .wl-note > span{display:inline-block;padding:.2em .75em;border-radius:999px;background:var(--landing-white);color:var(--landing-upload-ink)}
 .wl-cta .wl-note-btn{padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
 .wl-cta .wl-note-btn:focus-visible{outline:2px solid var(--landing-pink);outline-offset:2px}

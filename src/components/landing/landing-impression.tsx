@@ -11,6 +11,8 @@ export type LandingImpressionProps = {
   ledeFirst: string;
   ledeSecond: string;
   ledeKora: string;
+  /** What Lumi's speech bubble says. The words are part of the picture, so this is its description for screen readers. Optional because pages saved before it existed do not have it; the block render fills in the default. */
+  bubble?: string;
 };
 
 type Geometry = { x: number; y: number; w: number; h: number; rotate: number; crop: { left: number; top: number; width: number; rotate: number }; star?: boolean };
@@ -47,6 +49,7 @@ export function LandingImpression(p: LandingImpressionProps) {
       <div className="wl-a wl-t wl-anton" style={at({ y: 62.75, fs: 58.65, lh: 58.65, x: 259 }, { color: "var(--landing-white)" })}>{p.heading}</div>
       {WINDOWS.map((g, i) => <Window key={i} g={g} w={wins[i]} />)}
       <img className="wl-a wl-z5" src={`${ASSETS}creature-thinking.webp`} alt="" style={at({ x: -58, y: 325, w: 748 })} loading="lazy" decoding="async" />
+      <img className="wl-a wl-z6" src={`${ASSETS}bubble-lumi.webp`} alt={p.bubble ?? ""} style={at({ x: -16, y: 435, w: 196 })} loading="lazy" decoding="async" />
       <p className="wl-a wl-t wl-ssp wl-lede" style={at({ x: 592, y: 597.69, fs: 28.68, lh: 33.4 })}>
         <b><i>{p.ledeName}</i></b>, <Lines text={p.ledeFirst} />
         <br /><br />

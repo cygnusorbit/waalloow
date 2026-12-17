@@ -12,6 +12,7 @@
   /* Landing page theme (the Landing blocks). Colours from the approved landing design. */
   --landing-navy: #1f304c;
   --landing-magenta: #9f005c;
+  --landing-error: #9b1c1c;
   --landing-purple: #5f2f8c;
   --landing-pink: #b3239b;
   --landing-white: #ffffff;
@@ -43,14 +44,6 @@
   --landing-thought-ink: #27506b;
   --landing-flame-glow: rgb(90 200 255);
   --landing-ornament: #b9c9e6;
-  --landing-orbit-light: #e6d6ff;
-  --landing-orbit-mid: #8f6fd0;
-  --landing-orbit-deep: #3b2a7c;
-  --landing-orbit-glow: #6fe8f5;
-  --landing-orbit-rim: #c7b6ff;
-  --landing-orbit-ring: #9d8be4;
-  --landing-orbit-ring-hi: #b7a8f0;
-  --landing-orbit-dot: #cdbcff;
   --landing-badge-a: #e257b8;
   --landing-badge-b: #a8137f;
   --landing-badge-c: #640a57;

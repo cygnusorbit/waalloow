@@ -32,7 +32,7 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 
    Use straight quotes `'`, not curly quotes. Until both commands have run, every page fails with "Table ... doesn't exist" and the site shows a generic error page.
 
-   **Every release that adds a table** (0.0.11 `rate_limits`, 0.0.12 `bs_pending_starts`, 0.0.15 `coupons`, `redirects`, invoice numbers, past-due columns, 0.0.16 `ai_usage`, `email_suppressions`, 0.0.17 `webhook_endpoints`, `webhook_deliveries`, `api_keys`, `jobs`, 0.0.18 `notification_rules`, `notification_events`, `ghl_inbound_events`, 0.0.19 `workspace_members`, `workspace_invites`, `workspace_brand_kits`, `staff_members`; and 0.0.34, which changes existing tables: `plan_entitlements.duration_days` and the `one_time` billing interval on `plans`, migrations 0016 and 0017) needs the migrate step on the live database before the new code runs. Do not type the password into a command: run `python3 .patch-backups/migrate_live.py` from the project folder. It asks once for the host, database, user and a hidden password (and can save them in the git-ignored `.patch-backups/.live-db.env`), then runs `npm run db:migrate` and masks the password in its output.
+   **Every release that adds a table** (0.0.11 `rate_limits`, 0.0.12 `bs_pending_starts`, 0.0.15 `coupons`, `redirects`, invoice numbers, past-due columns, 0.0.16 `ai_usage`, `email_suppressions`, 0.0.17 `webhook_endpoints`, `webhook_deliveries`, `api_keys`, `jobs`, 0.0.18 `notification_rules`, `notification_events`, `ghl_inbound_events`, 0.0.19 `workspace_members`, `workspace_invites`, `workspace_brand_kits`, `staff_members`; and 0.0.34, which changes existing tables: `plan_entitlements.duration_days` and the `one_time` billing interval on `plans`, migrations 0016 and 0017; and 0.0.35, which adds the mailing list tables, migration 0018, and `bs_backdrops` for the Backdrop library, migration 0019) needs the migrate step on the live database before the new code runs. Do not type the password into a command: run `python3 .patch-backups/migrate_live.py` from the project folder. It asks once for the host, database, user and a hidden password (and can save them in the git-ignored `.patch-backups/.live-db.env`), then runs `npm run db:migrate` and masks the password in its output.
    **Stripe set-up (0.0.15):** in the Stripe dashboard add the webhook events `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed` and `customer.subscription.deleted`, and switch on the customer portal (Settings > Billing > Customer portal) so Payment method works. Refunds use the payment reference stored from the webhook; orders paid before 0.0.15 can only be refunded with "Already refunded in the payment provider" switched on.
 4. Sign in at `/admin` with the Master email and password, then change the password and rotate any secret that was ever pasted into a chat or terminal history.
 5. If a page shows an error, open Hostinger Runtime logs and look for `[db] ... failed: code=...`. `ER_ACCESS_DENIED_ERROR` means a wrong user, password or host; `ECONNREFUSED` or `ETIMEDOUT` means the host or port cannot be reached; `ER_NO_SUCH_TABLE` means `db:migrate` has not run.
@@ -59,7 +59,18 @@ DATABASE_URL='...' BETTER_AUTH_SECRET='same as the Hostinger form' SEED_MASTER_E
 <!-- changelog:start -->
 <!-- Generated from CHANGELOG.md by .patch-backups/sync_readme_changelog.py. Do not edit between these markers. -->
 
-Latest release: **0.0.35**. Full history: [CHANGELOG.md](CHANGELOG.md).
+Latest release: **0.0.36**. Full history: [CHANGELOG.md](CHANGELOG.md).
+
+### [0.0.36] - 2026-12-17
+
+- **Make Mine checks** (`src/components/landing/start-modal.tsx`, new `src/core/email/email-shape.ts`): the button first checks in the browser that the box is not empty and the address has a valid shape (shown at once as "Type your email address." or "Enter a valid email address.", box marked invalid, cursor returned, error clears on typing), then the server check, then the popup opens. The error line sits above the hero photo on a white pill in dark red (`--landing-error`, `landing.css`, `globals.css`).
+- **Popup fixes** (`start-modal.css`): the popup is centred (margin:auto, the Tailwind reset had removed it); "Find logo" previews stay inside their box.
+- **Subscribers** (`src/components/mailing-list-forms.tsx`, `mailing-list-actions.ts`): the subscriber popup's mailing list is one dropdown (one list per subscriber) instead of slide switches.
+- **Landing pictures from the owner's HTML** (`landing-impression.tsx`, `landing-how.tsx`, `defaults.ts`, `config.tsx`, assets `bubble-lumi.webp`, `icon-orbit.webp`): Lumi's speech bubble in "Landing impression" (new "Bubble" field = picture description) and the 3D orbit icon in "Landing how it works" replace the drawn vector (eight unused `--landing-orbit-*` tokens removed).
+- **Saved home page wording**: `.patch-backups/fix_home_copy.mjs` (dry run by default, `--apply`, `--live`) changes the old "website" wording saved in `site_pages` to the email wording; defaults in `defaults.ts` already say email.
+- **README deployment note**: the list of releases that add tables now names 0.0.35 (migrations 0018 mailing lists and 0019 `bs_backdrops`).
+- Not verified: the error line above the hero photo on a new build, the popup with a valid test address (server check, "Did you mean" hint), the subscriber dropdown and the logo preview fix in a browser, Safari, Firefox, phone width. No migration, no new package, no new environment variable.
+- Tests: typecheck and lint clean; email, magic-flow, free-style and pages unit tests pass.
 
 ### [0.0.35] - 2026-12-17
 
@@ -104,12 +115,6 @@ Latest release: **0.0.35**. Full history: [CHANGELOG.md](CHANGELOG.md).
 - No migration, no new package, no new environment variable.
 - Not verified: the card-in-card fix, the new account menu links and the new headings are built but not yet looked at in the browser; dark mode and the Bordered skin on the new cards; Safari and Firefox; the mobile drawer.
 - Tests: typecheck and lint clean; the full Mac check has not been run on this version.
-
-### [0.0.31] - 2026-12-16
-
-- **Record for 0.0.30, which was pushed without these notes.** The 0.0.30 push also carried the `/pricing` card restyle (`src/app/pricing/page.tsx`, patch `patch_0_0_30_pricing_cards.py`: plan, backdrop and credit cards use the shared card look, no new wording). The Mac check on that code passed on 2026-12-16 19:57: docker, migrate, seed, typecheck, licence check, lint, tests, `next build` and the sign-in smoke test.
-- Still not done: the `/pricing` monthly and annual switch and a Popular badge (names not in plan 3b), the `/start` wizard look, legal pages in the FAQ style, per-page migration of the other list and settings pages.
-- No code change, no migration, no new package, no new environment variable.
 <!-- changelog:end -->
 
 ## Known gaps

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useTransition, useId, useMemo, useRef, useState, type CSSProperties, type DragEvent, type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icons";
+import { formatProblem, normaliseEmail } from "@/core/email/email-shape";
 import { LOGO_ACCEPT, logoFileProblem, nameFromFileName } from "@/components/logo-file";
 import { ToggleSwitch } from "@/components/toggle-switch";
 import { useStartWizard } from "@/components/use-start-wizard";
@@ -40,10 +41,19 @@ export function StartLauncher({ className, style, mailingListId, noteClassName, 
     e.preventDefault();
     const submitter = (e.nativeEvent as SubmitEvent).submitter;
     const fd = new FormData(e.currentTarget, submitter instanceof HTMLElement ? submitter : null);
+    // 1 the box is not empty, 2 the address looks right (both instant, in the browser), 3 the server check, 4 the popup
+    const typed = normaliseEmail(String(fd.get("email") ?? ""));
+    const local = typed ? formatProblem(typed) : "Type your email address.";
+    if (local) {
+      setState({ error: local });
+      markBox(true);
+      return;
+    }
     if (mailingListId) fd.set("mailingListId", mailingListId);
     startCheck(async () => {
       const r = await startOptinAction(undefined, fd);
       setState(r);
+      markBox(!!r?.error);
       if (r?.ok) {
         setEmail(r.email ?? "");
         setOpen(true);
@@ -58,6 +68,12 @@ export function StartLauncher({ className, style, mailingListId, noteClassName, 
     setEmail("");
     setOpen(true);
   };
+  /** Flags the email box for assistive technology and, when it is wrong, puts the cursor back in it. */
+  const markBox = (bad: boolean) => {
+    const input = form.current?.elements.namedItem("email");
+    if (!(input instanceof HTMLInputElement)) return;
+    if (bad) { input.setAttribute("aria-invalid", "true"); input.focus(); } else input.removeAttribute("aria-invalid");
+  };
   const applySuggestion = (s: string) => {
     const input = form.current?.elements.namedItem("email");
     if (input instanceof HTMLInputElement) {
@@ -69,7 +85,7 @@ export function StartLauncher({ className, style, mailingListId, noteClassName, 
 
   return (
     <>
-      <form ref={form} className={className} style={style} action="/start" method="get" noValidate onSubmit={onSubmit} onClick={onClick}>
+      <form ref={form} className={className} style={style} action="/start" method="get" noValidate onSubmit={onSubmit} onClick={onClick} onInput={() => { if (state?.error) { setState(undefined); markBox(false); } }}>
         {children}
         <div className={noteClassName} style={noteStyle} aria-live="polite">
           {state?.error ? (
