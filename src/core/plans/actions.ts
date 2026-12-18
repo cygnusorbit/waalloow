@@ -8,7 +8,7 @@ import { getMoney } from "../settings/money-format.ts";
 import { modules } from "../../registry.ts";
 import { toMinorUnits } from "./price.ts";
 import { parseInterval } from "./interval.ts";
-import { CREDIT_KEYS, CREDIT_PERIODS } from "./plan-credits.ts";
+import { CREDIT_MODULES, CREDIT_PERIODS, EXPIRE_KEY, creditKey, isCreditKey } from "./plan-credits.ts";
 import { createPlan, deletePlan, PlanInUseError, parseUnlocks, reorderPlans, setEntitlements, updatePlan, type PlanStatus } from "./service.ts";
 
 export type PlanState = { error?: string; saved?: boolean; canForce?: boolean } | undefined;
@@ -45,13 +45,23 @@ export async function savePlanAction(planId: string, _p: PlanState, form: FormDa
       priceCurrency: currency,
       billingInterval: parseInterval(form.get("interval")),
     });
-    const rows = parseUnlocks(String(form.get("unlocks") ?? "[]"), modules.map((m) => m.key)).filter((r) => !CREDIT_KEYS.includes(r.key));
-    const total = String(form.get("creditsTotal") ?? "").trim();
-    if (total !== "") {
-      if (!/^\d{1,9}$/.test(total)) throw new Error("Total credits must be a whole number.");
-      const refill = CREDIT_PERIODS.find((c) => c.refill === String(form.get("creditsRefill") ?? "never"));
-      if (!refill) throw new Error("Refill every must be Never, Every week, Every month or Every year.");
-      if (Number(total) > 0) rows.push({ key: refill.key, limitValue: Number(total) });
+    const rows = parseUnlocks(String(form.get("unlocks") ?? "[]"), modules.map((m) => m.key)).filter((r) => !isCreditKey(r.key));
+    // Credits for any module, then one set per module: Total credits, Refill every and Credits expire after (days).
+    for (const scope of ["", ...CREDIT_MODULES]) {
+      const suffix = scope ? `:${scope}` : "";
+      const label = scope ? `${modules.find((m) => m.key === scope)?.name ?? scope} ` : "";
+      const total = String(form.get(`creditsTotal${suffix}`) ?? "").trim();
+      const days = String(form.get(`creditsExpire${suffix}`) ?? "").trim();
+      if (days !== "" && !/^\d{1,5}$/.test(days)) throw new Error(`${label}credits expire after must be a whole number of days.`);
+      if (total !== "") {
+        if (!/^\d{1,9}$/.test(total)) throw new Error(`${label}total credits must be a whole number.`);
+        const refill = CREDIT_PERIODS.find((c) => c.refill === String(form.get(`creditsRefill${suffix}`) ?? "never"));
+        if (!refill) throw new Error("Refill every must be Never, Every week, Every month or Every year.");
+        if (Number(total) > 0) {
+          rows.push({ key: creditKey(refill.key, scope), limitValue: Number(total) });
+          if (Number(days) > 0) rows.push({ key: creditKey(EXPIRE_KEY, scope), limitValue: Number(days) });
+        }
+      }
     }
     await setEntitlements(db, planId, rows);
     await audit("plan.save", planId);

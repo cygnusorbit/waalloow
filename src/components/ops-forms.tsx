@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, type ReactNode } from "react";
 import {
-  addWebhookAction, cancelJobAction, createApiKeyAction, createTenantAction, removeWebhookAction, retryJobAction, revokeApiKeyAction,
+  saveStaffTwoFactorAction, addWebhookAction, cancelJobAction, createApiKeyAction, createTenantAction, issueTenantInvoiceAction, markTenantInvoicePaidAction, voidTenantInvoiceAction, removeWebhookAction, retryJobAction, revokeApiKeyAction,
   runJobsNowAction, saveContractAction, saveFlagsAction, saveMaintenanceAction, saveModulesAction, saveOperationsAction, setTenantStatusAction,
   setWebhookActiveAction, type OpsState,
 } from "@/core/ops/stage4-actions";
@@ -165,14 +165,60 @@ export function CreateTenantForm({ types }: { types: [string, string][] }) {
   );
 }
 
-export function ContractForm({ tenantId, startsAt, termMonths, renewsAt, notes }: { tenantId: string; startsAt: string; termMonths: string; renewsAt: string; notes: string }) {
+export function ContractForm({ tenantId, startsAt, termMonths, renewsAt, notes, limits }: { tenantId: string; startsAt: string; termMonths: string; renewsAt: string; notes: string; limits: string }) {
   return (
-    <Form action={saveContractAction} formKey={[startsAt, termMonths, renewsAt, notes].join("|")}>
+    <Form action={saveContractAction} formKey={[startsAt, termMonths, renewsAt, notes, limits].join("|")}>
       <input type="hidden" name="tenantId" value={tenantId} />
       {field("Contract start", "startsAt", { defaultValue: startsAt, placeholder: "2026-12-31" })}
       {field("Contract term (months)", "termMonths", { defaultValue: termMonths })}
       {field("Renewal date", "renewsAt", { defaultValue: renewsAt, placeholder: "2027-12-31", hint: "Blank works it out from the start and term." })}
+      <TextAreaField label="Custom limits" name="limits" defaultValue={limits} rows={4} maxLength={4000} hint="One per line, like team.seats = 50 or bs.samples_per_day = unlimited. They replace the plan's limit for this tenant." />
       <TextAreaField label="Notes" name="notes" defaultValue={notes} rows={4} maxLength={2000} />
+    </Form>
+  );
+}
+
+export function IssueInvoiceForm({ tenantId, currency }: { tenantId: string; currency: string }) {
+  return (
+    <Form action={issueTenantInvoiceAction} formKey={tenantId} button="Issue invoice" savedText="Invoice issued.">
+      <input type="hidden" name="tenantId" value={tenantId} />
+      <TextField label="What it is for" name="description" wide defaultValue="" hint="Shown on the invoice, up to 300 characters." />
+      {field("Amount", "amount", { placeholder: "1200.00" })}
+      {field("Currency", "currency", { defaultValue: currency, hint: "A three-letter code such as USD." })}
+      {field("Due date", "dueAt", { placeholder: "2027-01-31", hint: "Blank means no due date." })}
+    </Form>
+  );
+}
+
+/** Mark paid (with a note such as the bank transfer reference) or void, on one issued invoice. */
+export function InvoiceActions({ tenantId, invoiceId }: { tenantId: string; invoiceId: string }) {
+  const [paidState, markPaid, paidPending] = useActionState<OpsState, FormData>(markTenantInvoicePaidAction, undefined);
+  const [voidState, voidIt, voidPending] = useActionState<OpsState, FormData>(voidTenantInvoiceAction, undefined);
+  const error = paidState?.error ?? voidState?.error;
+  return (
+    <div className="space-y-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <form action={markPaid} className="flex items-center gap-2">
+          <input type="hidden" name="tenantId" value={tenantId} />
+          <input type="hidden" name="invoiceId" value={invoiceId} />
+          <input name="note" aria-label="Payment note" placeholder="Bank reference" maxLength={200} className="h-8 w-40 rounded-md border border-line bg-card px-2 text-[0.8125rem] text-ink" />
+          <button type="submit" disabled={paidPending} className={secondary}>Mark paid</button>
+        </form>
+        <form action={voidIt}>
+          <input type="hidden" name="tenantId" value={tenantId} />
+          <input type="hidden" name="invoiceId" value={invoiceId} />
+          <button type="submit" disabled={voidPending} className={secondary}>Void</button>
+        </form>
+      </div>
+      {error ? <p role="alert" className="text-[0.8125rem] text-danger-ink">{error}</p> : null}
+    </div>
+  );
+}
+
+export function StaffTwoFactorForm({ required }: { required: boolean }) {
+  return (
+    <Form action={saveStaffTwoFactorAction} formKey={String(required)} title="Staff sign-in" subtitle="When this is on, editor, support and finance staff must set up two-factor sign-in before they can open an admin page.">
+      <SwitchRow><ToggleSwitch label="Require two-factor for staff" name="required" defaultChecked={required} /></SwitchRow>
     </Form>
   );
 }

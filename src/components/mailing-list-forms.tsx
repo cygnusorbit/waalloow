@@ -56,6 +56,7 @@ export function MailingListRowActions({ list }: { list: { id: string; name: stri
   return (
     <div className="flex flex-wrap items-center gap-1">
       {list.isDefault ? null : <button type="button" disabled={pending} onClick={makeDefault} className={buttonStyles("secondary", "sm")}>Set as default</button>}
+      <a href={`/admin/optins/export?list=${encodeURIComponent(list.id)}`} className={buttonStyles("secondary", "sm")} aria-label={`Export CSV of ${list.name}`}>Export CSV</a>
       {error ? <span role="alert" className="text-[0.8125rem] text-danger-ink">{error}</span> : null}
       <ModalButton icon="pencil" label={`Edit ${list.name}`} title="Edit mailing list"><EditMailingListForm list={list} /></ModalButton>
       {list.isDefault ? null : (

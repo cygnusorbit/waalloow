@@ -108,7 +108,9 @@ export const queryCustomers = async (db: Db, tenantId: string, query: CustomerLi
     .innerJoin(user, eq(user.id, tenantUsers.userId))
     .where(eq(tenantUsers.tenantId, tenantId));
   const suspended = Number(all?.suspended ?? 0);
-  const stats: CustomerStats = { total: all?.total ?? 0, paid: [...current.values()].filter((p) => p.paid).length, suspended, active: (all?.total ?? 0) - suspended, newThisWeek: Number(all?.fresh ?? 0) };
+  // A subscription whose person is gone (or belongs to another tenant) is not a customer, so it is not counted as a paid one.
+  const memberIds = new Set((await db.select({ id: tenantUsers.userId }).from(tenantUsers).where(eq(tenantUsers.tenantId, tenantId))).map((m) => m.id));
+  const stats: CustomerStats = { total: all?.total ?? 0, paid: [...current].filter(([id, p]) => memberIds.has(id) && p.paid).length, suspended, active: (all?.total ?? 0) - suspended, newThisWeek: Number(all?.fresh ?? 0) };
   return { rows, total, page, pages, stats, planChoices: [{ key: FREE_KEY, name: free.name }, ...plans.filter((p) => p.key !== FREE_KEY).map((p) => ({ key: p.key, name: p.name }))] };
 };
 

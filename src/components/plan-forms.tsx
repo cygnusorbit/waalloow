@@ -50,8 +50,8 @@ export type PlanRow = {
   symbol: string;
   summary: string;
   interval: string;
-  creditsTotal: string;
-  creditsRefill: string;
+  /** Credits for any module first (module ""), then one set per module. */
+  credits: { module: string; label: string; total: string; refill: string; expireDays: string }[];
   currencyNote: string;
   canDelete: boolean;
 };
@@ -133,14 +133,25 @@ function PlanEditor({ plan, handle, options }: { plan: PlanRow; handle: ReactNod
             <Field label="Billed" htmlFor={`${uid}-interval`}>
               <select id={`${uid}-interval`} name="interval" defaultValue={plan.interval} className={inputClass}><option value="month">Monthly</option><option value="year">Yearly</option><option value="one_time">Single Payment</option></select>
             </Field>
-            <Field label="Total credits" htmlFor={`${uid}-credits`} hint="Credits the customer gets with this plan. Leave empty for none.">
-              <input id={`${uid}-credits`} name="creditsTotal" defaultValue={plan.creditsTotal} inputMode="numeric" className={inputClass} />
-            </Field>
-            <Field label="Refill every" htmlFor={`${uid}-refill`} hint="After this time the total is added again, counting from the day they get the plan.">
-              <select id={`${uid}-refill`} name="creditsRefill" defaultValue={plan.creditsRefill} className={inputClass}>
-                <option value="never">Never</option><option value="week">Every week</option><option value="month">Every month</option><option value="year">Every year</option>
-              </select>
-            </Field>
+            {plan.credits.map((c) => {
+              const suffix = c.module ? `:${c.module}` : "";
+              const prefix = c.label ? `${c.label} ` : "";
+              return (
+                <div key={c.module || "any"} className="contents">
+                  <Field label={`${prefix}total credits`.replace(/^./, (x) => x.toUpperCase())} htmlFor={`${uid}-credits${suffix}`} hint={c.module ? `Credits for ${c.label} only, used before any other credits. Leave empty for none.` : "Credits the customer gets with this plan, for any module. Leave empty for none."}>
+                    <input id={`${uid}-credits${suffix}`} name={`creditsTotal${suffix}`} defaultValue={c.total} inputMode="numeric" className={inputClass} />
+                  </Field>
+                  <Field label={`${prefix}refill every`.replace(/^./, (x) => x.toUpperCase())} htmlFor={`${uid}-refill${suffix}`} hint="After this time the total is added again, counting from the day they get the plan.">
+                    <select id={`${uid}-refill${suffix}`} name={`creditsRefill${suffix}`} defaultValue={c.refill} className={inputClass}>
+                      <option value="never">Never</option><option value="week">Every week</option><option value="month">Every month</option><option value="year">Every year</option>
+                    </select>
+                  </Field>
+                  <Field label={`${prefix}credits expire after (days)`.replace(/^./, (x) => x.toUpperCase())} htmlFor={`${uid}-expire${suffix}`} hint="Unused plan credits are lost after this many days. Empty = they never expire. Bought credit packs never expire.">
+                    <input id={`${uid}-expire${suffix}`} name={`creditsExpire${suffix}`} defaultValue={c.expireDays} inputMode="numeric" className={inputClass} />
+                  </Field>
+                </div>
+              );
+            })}
             <UnlocksField options={options} initial={plan.unlocks} uid={uid} />
           </FormGrid>
           {state?.error ? <p role="alert" className="mt-4 text-[0.8125rem] text-danger-ink">{state.error}</p> : null}

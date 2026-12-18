@@ -46,11 +46,19 @@ test("Brand kit: validation, locks and applying to a backdrop", () => {
 
 test("Current workspace: the chosen one if the person belongs, else their own", () => {
   const list: Membership[] = [
-    { workspaceId: "w-other", name: "Other", role: "member", ownerUserId: "boss" },
-    { workspaceId: "w-mine", name: "Mine", role: "owner", ownerUserId: "me" },
+    { workspaceId: "w-other", name: "Other", role: "member", ownerUserId: "boss", personal: true },
+    { workspaceId: "w-mine", name: "Mine", role: "owner", ownerUserId: "me", personal: true },
   ];
   assert.equal(pickWorkspace(list, "w-other", "me")?.workspaceId, "w-other");
   assert.equal(pickWorkspace(list, "w-stranger", "me")?.workspaceId, "w-mine");
   assert.equal(pickWorkspace(list, undefined, "me")?.workspaceId, "w-mine");
   assert.equal(pickWorkspace([], undefined, "me"), null);
+});
+
+test("Current workspace: a person's personal workspace comes before one they created", () => {
+  const list: Membership[] = [
+    { workspaceId: "w-made", name: "Made", role: "owner", ownerUserId: "me", personal: false },
+    { workspaceId: "w-mine", name: "Mine", role: "owner", ownerUserId: "me", personal: true },
+  ];
+  assert.equal(pickWorkspace(list, undefined, "me")?.workspaceId, "w-mine");
 });

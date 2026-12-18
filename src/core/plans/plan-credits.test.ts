@@ -31,3 +31,15 @@ test("a plan's total and refill are read back for the form", () => {
   assert.deepEqual(readPlanCredits([{ key: "credits.once", limitValue: 5 }]), { total: "5", refill: "never" });
   assert.equal(periodsElapsed(d("2026-01-15"), d("2030-01-15"), "once"), 0, "once is always the first period");
 });
+
+test("credits of one module are read from their own keys, with the expiry days", async () => {
+  const { readScopeCredits } = await import("./plan-credits.ts");
+  const ents = [
+    { key: "credits.monthly", limitValue: 10 },
+    { key: "credits.monthly@backscreen", limitValue: 40 },
+    { key: "credits.expire_days@backscreen", limitValue: 30 },
+  ];
+  assert.deepEqual(readScopeCredits(ents, ""), { total: "10", refill: "month", expireDays: "" });
+  assert.deepEqual(readScopeCredits(ents, "backscreen"), { total: "40", refill: "month", expireDays: "30" });
+  assert.deepEqual(readScopeCredits(ents, "creativestudio"), { total: "", refill: "never", expireDays: "" });
+});

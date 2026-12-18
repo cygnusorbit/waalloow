@@ -6,6 +6,7 @@ import { getRequestTenant } from "@/core/auth/request-context";
 import { listHref, matchesSearch, paginate, parseListQuery } from "@/core/list-query";
 import { deleteTenantAction, deleteTenantAnywayAction } from "@/core/tenants/delete-actions";
 import { listTenants } from "@/core/tenants/tenants";
+import { renewalsDue } from "@/core/tenants/renewals";
 import { PersonCell } from "@/components/ui/avatar";
 import { buttonStyles } from "@/components/ui/button";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
@@ -40,6 +41,7 @@ export default async function TenantsPage({ searchParams }: { searchParams: Prom
   const [list, locale] = await Promise.all([listTenants(db), getLocale(db, tenant.id)]);
   const day = (d: Date | null | undefined) => (d ? formatDate(d, locale) : "—");
   const states = [...new Set(list.map((t) => t.status))];
+  const renewing = renewalsDue(list.map((t) => ({ tenantId: t.id, name: t.name, renewsAt: t.contract?.renewsAt ?? null, status: t.status })), new Date());
   const shown = list.filter((t) =>
     (!query.filters.type || t.type === query.filters.type) &&
     (!query.filters.state || t.status === query.filters.state) &&
@@ -49,10 +51,20 @@ export default async function TenantsPage({ searchParams }: { searchParams: Prom
     <div className="space-y-6">
       <PageHeader title="Tenants" description="Every business that runs on this platform. Open one to see its contract, domains and settings." />
       <dl className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon="building" tone="primary" label="Tenants" value={String(list.length)} note={`${list.filter((t) => t.type === "white_label").length} White Label`} />
+        <StatCard icon="building" tone="primary" label="Tenants" value={String(list.length)} note={`${list.filter((t) => t.type === "white_label").length} White Label · ${list.filter((t) => t.type === "enterprise").length} Enterprise`} />
         <StatCard icon="user-check" tone="success" label="Active" value={String(list.filter((t) => t.status === "active").length)} note="Running now" />
         <StatCard icon="user-x" tone="danger" label="Not active" value={String(list.filter((t) => t.status !== "active").length)} note="Suspended or closed" />
       </dl>
+      {renewing.length > 0 ? (
+        <section role="status" className="space-y-2 rounded-md border border-warning-ink/40 bg-warning-ink/10 p-4 text-[0.9375rem] text-ink">
+          <h2 className="font-medium">Renewing soon</h2>
+          <ul className="space-y-1">
+            {renewing.map((r) => (
+              <li key={r.tenantId}><Link href={`${BASE}/${r.tenantId}`} className="underline">{r.name}</Link> · {day(r.renewsAt)} · {r.daysLeft < 0 ? `${-r.daysLeft} days overdue` : r.daysLeft === 0 ? "today" : `in ${r.daysLeft} days`}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <TableCard
         title="Filters"
         filters={

@@ -8,7 +8,7 @@ import { loadSiteData } from "@/core/pages/site-data";
 
 export default async function EditPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { master } = await requireStaffAs("content");
+  const { master } = await requireStaffAs("admin.pages");
   const { tenant } = await getRequestTenant();
   const page = await getPage(getDb(), tenant.id, id);
   if (!page) notFound();

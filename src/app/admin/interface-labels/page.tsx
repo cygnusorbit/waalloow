@@ -1,12 +1,12 @@
 import { UiLabelsForm } from "@/components/site-forms";
-import { requireStaff } from "@/core/auth/require-staff";
+import { requireStaffView } from "@/core/auth/require-staff";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
 import { getUiLabels } from "@/core/site/ui-labels-store";
 import { PageHeader } from "@/components/ui/page-header";
 
 export default async function InterfaceLabelsPage() {
-  await requireStaff("content");
+  await requireStaffView("admin.interface-labels");
   const { tenant } = await getRequestTenant();
   const labels = await getUiLabels(getDb(), tenant.id);
   return (

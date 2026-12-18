@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
+import { parseLimitOverrides } from "./limit-overrides.ts";
 import { tenantContracts, tenantDomains, tenantSettings, tenants, tenantUsers, user } from "../db/schema.ts";
 import { scoped } from "../db/scoped.ts";
 import { getPlatformTenantId } from "../tenancy/platform.ts";
@@ -132,7 +133,7 @@ export const getTenantDetail = async (db: Db, id: string) => {
   return { tenant: t, contract: contract ?? null, settings: settings ?? null, domains };
 };
 
-export type ContractInput = { startsAt: string; termMonths: string; renewsAt: string; notes: string };
+export type ContractInput = { startsAt: string; termMonths: string; renewsAt: string; notes: string; limits?: string };
 
 export const saveContract = async (db: Db, tenantId: string, raw: ContractInput): Promise<void> => {
   const startsAt = parseDay(raw.startsAt, "Contract start");
@@ -141,6 +142,12 @@ export const saveContract = async (db: Db, tenantId: string, raw: ContractInput)
   const termMonths = termText ? Number(termText) : null;
   const notes = raw.notes.trim();
   if (notes.length > 2000) throw new TenantError("Notes can be up to 2000 characters.");
+  let limitOverrides: Record<string, number | null> | undefined;
+  try {
+    if (raw.limits !== undefined) limitOverrides = parseLimitOverrides(raw.limits);
+  } catch (e) {
+    throw new TenantError(e instanceof Error ? e.message : "Custom limits are not valid.");
+  }
   const s = scoped(db, { tenantId });
   const [existing] = await s.select(tenantContracts).limit(1);
   // A renewal date left as it was, while the start or term changed, is worked out again from the new start and term.
@@ -149,8 +156,9 @@ export const saveContract = async (db: Db, tenantId: string, raw: ContractInput)
   const termOrStartChanged = day(startsAt) !== day(existing?.startsAt) || termMonths !== (existing?.termMonths ?? null);
   const keepTyped = typed && !(termOrStartChanged && day(typed) === day(existing?.renewsAt));
   const renewsAt = keepTyped ? typed : startsAt && termMonths ? addMonths(startsAt, termMonths) : typed;
-  if (existing) await s.update(tenantContracts, { startsAt, termMonths, renewsAt, notes: notes || null }, eq(tenantContracts.id, existing.id));
-  else await s.insert(tenantContracts, { id: randomUUID(), startsAt, termMonths, renewsAt, notes: notes || null });
+  const limits = limitOverrides === undefined ? {} : { limitOverrides };
+  if (existing) await s.update(tenantContracts, { startsAt, termMonths, renewsAt, notes: notes || null, ...limits }, eq(tenantContracts.id, existing.id));
+  else await s.insert(tenantContracts, { id: randomUUID(), startsAt, termMonths, renewsAt, notes: notes || null, ...limits });
 };
 
 /** Suspending stops the tenant's addresses from opening (suspended tenants never resolve). The platform tenant cannot be changed. */

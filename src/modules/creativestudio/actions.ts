@@ -14,8 +14,7 @@ const readFile = async (f: FormData, name: string): Promise<{ fileName: string; 
   return { fileName: file.name, data: Buffer.from(await file.arrayBuffer()) };
 };
 
-const refuse = (s: { session: unknown; canEdit: boolean }) => {
-  if ((s.session as { impersonatedBy?: string | null }).impersonatedBy) throw new StudioError("invalid_input", "You are viewing as this customer, so changes are turned off.");
+const refuse = (s: { canEdit: boolean }) => {
   if (!s.canEdit) throw new StudioError("invalid_input", "You can look at this workspace's files but not change them.");
 };
 

@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ContractForm, StatusForm } from "@/components/ops-forms";
+import { ContractForm, InvoiceActions, IssueInvoiceForm, StatusForm } from "@/components/ops-forms";
+import { listTenantInvoices } from "@/core/tenants/tenant-invoices";
+import { getMoney } from "@/core/settings/money-format";
+import { getRequestTenant } from "@/core/auth/request-context";
+import { formatMoney, getLocale } from "@/core/settings/locale";
+import { formatLimitOverrides } from "@/core/tenants/limit-overrides";
 import { requireMaster } from "@/core/auth/require-master";
 import { getDb } from "@/core/db/client";
 import { getTenantDetail } from "@/core/tenants/tenants";
@@ -19,6 +24,8 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
   if (!UUID.test(id)) notFound();
   const d = await getTenantDetail(getDb(), id);
   if (!d || d.tenant.type === "platform") notFound();
+  const { tenant: platform } = await getRequestTenant();
+  const [invoices, money, locale] = await Promise.all([listTenantInvoices(getDb(), id), getMoney(getDb(), platform.id), getLocale(getDb(), platform.id)]);
   const pending = (d.settings?.extra as { firstAdminEmail?: string } | null)?.firstAdminEmail;
   return (
     <div className="space-y-6">
@@ -41,7 +48,26 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
       <div className="space-y-6">
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Contract</h2>
-        <ContractForm tenantId={id} startsAt={day(d.contract?.startsAt)} termMonths={d.contract?.termMonths ? String(d.contract.termMonths) : ""} renewsAt={day(d.contract?.renewsAt)} notes={d.contract?.notes ?? ""} />
+        <ContractForm tenantId={id} startsAt={day(d.contract?.startsAt)} termMonths={d.contract?.termMonths ? String(d.contract.termMonths) : ""} renewsAt={day(d.contract?.renewsAt)} notes={d.contract?.notes ?? ""} limits={formatLimitOverrides(d.contract?.limitOverrides)} />
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Invoices</h2>
+        <p className="max-w-xl text-sm text-muted">Invoices you send by hand to this tenant. Mark one paid when the money arrives.</p>
+        {invoices.length === 0 ? <p className="text-sm text-muted">No invoices yet.</p> : (
+          <ul className="space-y-3">
+            {invoices.map((i) => (
+              <li key={i.id} className="space-y-2 rounded-md border border-line bg-card p-3 text-[0.9375rem]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium text-ink">{i.number} · {formatMoney(i.amount, i.currency, locale)}</span>
+                  <StatusBadge status={i.status} />
+                </div>
+                <p className="text-muted">{i.description}{i.dueAt ? ` · due ${day(i.dueAt)}` : ""}{i.paidAt ? ` · paid ${day(i.paidAt)}${i.paidNote ? ` (${i.paidNote})` : ""}` : ""}</p>
+                {i.status === "issued" ? <InvoiceActions tenantId={id} invoiceId={i.id} /> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+        <IssueInvoiceForm tenantId={id} currency={money.currency} />
       </section>
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">State</h2>

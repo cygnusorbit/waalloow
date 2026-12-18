@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireCustomer } from "../auth/request-context.ts";
 import { writeAudit } from "../audit/log.ts";
+import { auditWho } from "../auth/viewing.ts";
 import { parseSecretsKey } from "../crypto/secrets.ts";
 import { resolveMailer } from "../email/settings.ts";
 import { STYLE_LABELS } from "../../modules/backscreen/styles.ts";
@@ -26,10 +27,6 @@ const guarded = async (work: () => Promise<TeamState>): Promise<TeamState> => {
   }
 };
 
-/** Someone viewing as a customer may look but not change team settings. */
-const refuseWhileViewing = (s: { session: unknown }) => {
-  if ((s.session as { impersonatedBy?: string | null }).impersonatedBy) throw new WorkspaceError("You are viewing as this customer, so changes are turned off.");
-};
 
 export async function switchWorkspaceAction(form: FormData): Promise<void> {
   const { session, tenant, db } = await requireCustomer();
@@ -41,7 +38,6 @@ export async function switchWorkspaceAction(form: FormData): Promise<void> {
 export async function inviteAction(_p: TeamState, form: FormData): Promise<TeamState> {
   const { session, tenant, origin, db } = await requireCustomer();
   return guarded(async () => {
-    refuseWhileViewing(session);
     const { current } = await currentWorkspace(db, tenant.id, session.user.id);
     const inv = await createInvite(db, { tenantId: tenant.id, workspaceId: current.workspaceId, actorId: session.user.id, email: text(form, "email"), role: text(form, "role") });
     const link = `${origin}/invite/${inv.token}`;
@@ -55,7 +51,7 @@ export async function inviteAction(_p: TeamState, form: FormData): Promise<TeamS
     } catch {
       note = "The email could not be sent, so copy the link and send it yourself.";
     }
-    await writeAudit(db, tenant.id, { actorId: session.user.id, action: "workspace.invite", target: inv.email, detail: { workspaceId: current.workspaceId } });
+    await writeAudit(db, tenant.id, { ...auditWho(session), action: "workspace.invite", target: inv.email, detail: { workspaceId: current.workspaceId } });
     revalidatePath("/app/team/invites");
     return { saved: true, link, note };
   });
@@ -64,10 +60,9 @@ export async function inviteAction(_p: TeamState, form: FormData): Promise<TeamS
 export async function revokeInviteAction(_p: TeamState, form: FormData): Promise<TeamState> {
   const { session, tenant, db } = await requireCustomer();
   return guarded(async () => {
-    refuseWhileViewing(session);
     const { current } = await currentWorkspace(db, tenant.id, session.user.id);
     await revokeInvite(db, tenant.id, current.workspaceId, session.user.id, text(form, "id"));
-    await writeAudit(db, tenant.id, { actorId: session.user.id, action: "workspace.invite_revoked", target: text(form, "id") });
+    await writeAudit(db, tenant.id, { ...auditWho(session), action: "workspace.invite_revoked", target: text(form, "id") });
     revalidatePath("/app/team/invites");
     return { saved: true };
   });
@@ -76,10 +71,9 @@ export async function revokeInviteAction(_p: TeamState, form: FormData): Promise
 export async function changeRoleAction(_p: TeamState, form: FormData): Promise<TeamState> {
   const { session, tenant, db } = await requireCustomer();
   return guarded(async () => {
-    refuseWhileViewing(session);
     const { current } = await currentWorkspace(db, tenant.id, session.user.id);
     await changeMemberRole(db, tenant.id, current.workspaceId, session.user.id, text(form, "userId"), text(form, "role"));
-    await writeAudit(db, tenant.id, { actorId: session.user.id, action: "workspace.role", target: text(form, "userId"), detail: { role: text(form, "role") } });
+    await writeAudit(db, tenant.id, { ...auditWho(session), action: "workspace.role", target: text(form, "userId"), detail: { role: text(form, "role") } });
     revalidatePath("/app/team/members");
     return { saved: true };
   });
@@ -88,10 +82,9 @@ export async function changeRoleAction(_p: TeamState, form: FormData): Promise<T
 export async function removeMemberAction(_p: TeamState, form: FormData): Promise<TeamState> {
   const { session, tenant, db } = await requireCustomer();
   return guarded(async () => {
-    refuseWhileViewing(session);
     const { current } = await currentWorkspace(db, tenant.id, session.user.id);
     await removeMember(db, tenant.id, current.workspaceId, session.user.id, text(form, "userId"));
-    await writeAudit(db, tenant.id, { actorId: session.user.id, action: "workspace.member_removed", target: text(form, "userId") });
+    await writeAudit(db, tenant.id, { ...auditWho(session), action: "workspace.member_removed", target: text(form, "userId") });
     revalidatePath("/app/team/members");
     return { saved: true };
   });
@@ -103,7 +96,7 @@ export async function acceptInviteAction(token: string): Promise<void> {
   try {
     const { workspaceId } = await acceptInvite(db, { tenantId: tenant.id, token, userId: session.user.id, userEmail: session.user.email });
     (await cookies()).set("ws", workspaceId, { path: "/", httpOnly: true, sameSite: "lax" });
-    await writeAudit(db, tenant.id, { actorId: session.user.id, action: "workspace.invite_accepted", target: workspaceId });
+    await writeAudit(db, tenant.id, { ...auditWho(session), action: "workspace.invite_accepted", target: workspaceId });
     ok = true;
   } catch (e) {
     if (!(e instanceof WorkspaceError)) throw e;
@@ -115,7 +108,6 @@ export async function acceptInviteAction(token: string): Promise<void> {
 export async function saveBrandKitAction(_p: TeamState, form: FormData): Promise<TeamState> {
   const { session, tenant, db } = await requireCustomer();
   return guarded(async () => {
-    refuseWhileViewing(session);
     const { current } = await currentWorkspace(db, tenant.id, session.user.id);
     if (!canManageWorkspace(current.role)) throw new WorkspaceError("Only a workspace owner or admin can change the brand kit.");
     const old = await getBrandKit(db, tenant.id, current.workspaceId);
@@ -137,7 +129,7 @@ export async function saveBrandKitAction(_p: TeamState, form: FormData): Promise
       kit.hasLogo = true;
     }
     await saveBrandKit(db, tenant.id, current.workspaceId, kit);
-    await writeAudit(db, tenant.id, { actorId: session.user.id, action: "workspace.brand_kit", target: current.workspaceId });
+    await writeAudit(db, tenant.id, { ...auditWho(session), action: "workspace.brand_kit", target: current.workspaceId });
     revalidatePath("/app/brand-kit");
     return { saved: true };
   });
@@ -146,7 +138,6 @@ export async function saveBrandKitAction(_p: TeamState, form: FormData): Promise
 export async function removeLogoAction(): Promise<TeamState> {
   const { session, tenant, db } = await requireCustomer();
   return guarded(async () => {
-    refuseWhileViewing(session);
     const { current } = await currentWorkspace(db, tenant.id, session.user.id);
     if (!canManageWorkspace(current.role)) throw new WorkspaceError("Only a workspace owner or admin can change the brand kit.");
     await removeKitLogo(db, getStorage(), tenant.id, current.workspaceId);

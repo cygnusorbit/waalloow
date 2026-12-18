@@ -1,5 +1,5 @@
 import { LegalPagesForm } from "@/components/site-forms";
-import { requireStaff } from "@/core/auth/require-staff";
+import { requireStaffView } from "@/core/auth/require-staff";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
 import { getGeneralSettings } from "@/core/settings/platform-settings";
@@ -7,7 +7,7 @@ import { getLegalPage, LEGAL_KINDS, LEGAL_TITLES } from "@/core/site/legal-pages
 import { PageHeader } from "@/components/ui/page-header";
 
 export default async function LegalPagesAdmin() {
-  await requireStaff("content");
+  await requireStaffView("admin.legal-pages");
   const { tenant } = await getRequestTenant();
   const db = getDb();
   const g = await getGeneralSettings(db, tenant.id);

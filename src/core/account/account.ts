@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import { isMaster } from "../auth/master.ts";
-import { account, bsProjects, creditLedger, csAssets, emailOptins, orders, session, staffMembers, tenantUsers, twoFactor, user, userSubscriptions, workspaceMembers, workspaces } from "../db/schema.ts";
+import { account, bsProjects, creditLedger, csAssets, emailOptins, orders, session, staffMembers, tenantUsers, twoFactor, user, userSubscriptions, shareLinks, workspaceLibrary, workspaceMembers, workspaces } from "../db/schema.ts";
 import { scoped } from "../db/scoped.ts";
 import type { TenantStorage } from "../storage/local.ts";
 import { deleteWorkspace } from "../workspaces/delete.ts";
@@ -46,6 +46,8 @@ export const deleteAccount = async (db: Db, storage: TenantStorage, tenantId: st
   const s = scoped(db, { tenantId });
   const projects = await s.select(bsProjects, eq(bsProjects.userId, userId));
   for (const p of projects) await storage.removeFolder(tenantId, `bs/${p.id}`);
+  await s.remove(workspaceLibrary, eq(workspaceLibrary.sharedBy, userId));
+  await s.remove(shareLinks, eq(shareLinks.createdBy, userId));
   await s.remove(bsProjects, eq(bsProjects.userId, userId));
   for (const a of await s.select(csAssets, eq(csAssets.userId, userId))) await storage.removeFolder(tenantId, `cs/${a.id}`);
   await s.remove(csAssets, eq(csAssets.userId, userId));

@@ -36,7 +36,7 @@ const LOOK: Record<string, { icon: IconName; tile: string; word: string; tone: B
 };
 
 export default async function OrdersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const admin = await requireStaffAs(["support", "finance"]);
+  const admin = await requireStaffAs("admin.orders");
   const { tenant } = await getRequestTenant();
   const db = getDb();
   const [locale, general] = await Promise.all([getLocale(db, tenant.id), getGeneralSettings(db, tenant.id)]);

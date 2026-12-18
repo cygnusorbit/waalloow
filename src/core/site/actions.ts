@@ -17,10 +17,12 @@ import { saveAppearanceDefaults } from "../shell/prefs-store.ts";
 
 export type SiteFormState = { error?: string; saved?: boolean } | undefined;
 const text = (form: FormData, name: string) => String(form.get(name) ?? "");
+/** The admin page whose "manage" right each save needs. Pictures and redirects belong to SEO and redirects. */
+const ITEM_FOR: Record<string, string> = { "legal-pages": "admin.legal-pages", seo: "admin.seo", "ui-labels": "admin.interface-labels", "appearance-defaults": "admin.themes", redirect: "admin.seo" };
 
 /** Runs one Master-only save. Known validation errors are shown on the form; every save is audited. */
 async function run(action: string, target: string, save: (ctx: { tenantId: string; tenant: { name: string }; db: ReturnType<typeof getDb> }) => Promise<Record<string, unknown> | void>, paths: string[]): Promise<SiteFormState> {
-  const session = await requireStaff("content");
+  const session = await requireStaff(ITEM_FOR[target] ?? "admin.seo");
   const { tenant } = await getRequestTenant();
   const db = getDb();
   try {

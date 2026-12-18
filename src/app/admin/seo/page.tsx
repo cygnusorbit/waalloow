@@ -1,5 +1,5 @@
 import { BrandUploadForm, RedirectForm, SeoForm } from "@/components/site-forms";
-import { requireStaff } from "@/core/auth/require-staff";
+import { requireStaffView } from "@/core/auth/require-staff";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
 import { getBrandFlags } from "@/core/site/brand";
@@ -14,7 +14,7 @@ import { TableCard } from "@/components/ui/table-card";
 const smallButton = buttonStyles("secondary", "sm");
 
 export default async function SeoPage() {
-  await requireStaff("content");
+  await requireStaffView("admin.seo");
   const { tenant } = await getRequestTenant();
   const db = getDb();
   const [seo, brand, redirects] = await Promise.all([getSeo(db, tenant.id), getBrandFlags(db, tenant.id), listRedirects(db, tenant.id)]);

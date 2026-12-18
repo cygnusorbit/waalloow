@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, lte } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
-import { bsProjects, jobs, tenants } from "../db/schema.ts";
+import { bsProjects, jobs, shareLinks, tenants, workspaceLibrary } from "../db/schema.ts";
 import { scoped } from "../db/scoped.ts";
 import { getOps } from "../ops/ops.ts";
 import { grantPlanCredits } from "../plans/plan-credits.ts";
@@ -54,6 +54,8 @@ export const cleanupBackdrops = async (db: Db, tenantId: string, storage: Tenant
   const old = (await scoped(db, { tenantId }).select(bsProjects, lte(bsProjects.createdAt, cutoff)).limit(100)).filter((p) => p.status === "draft" || p.status === "sample_ready");
   for (const p of old) {
     await storage.removeFolder(tenantId, `bs/${p.id}`);
+    await scoped(db, { tenantId }).remove(workspaceLibrary, eq(workspaceLibrary.projectId, p.id));
+    await scoped(db, { tenantId }).remove(shareLinks, eq(shareLinks.projectId, p.id));
     await scoped(db, { tenantId }).remove(bsProjects, and(eq(bsProjects.id, p.id), lte(bsProjects.createdAt, cutoff))!);
   }
   return old.length;

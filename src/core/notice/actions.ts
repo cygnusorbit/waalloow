@@ -9,7 +9,7 @@ import { saveNotice } from "./notice.ts";
 export type NoticeState = { error?: string; saved?: boolean } | undefined;
 
 export async function saveNoticeAction(_p: NoticeState, form: FormData): Promise<NoticeState> {
-  const session = await requireStaff("content");
+  const session = await requireStaff("admin.notice");
   const { tenant } = await getRequestTenant();
   try {
     await saveNotice(getDb(), tenant.id, {

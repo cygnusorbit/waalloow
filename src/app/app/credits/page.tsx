@@ -2,7 +2,8 @@ import { and, eq } from "drizzle-orm";
 import { requireCustomer } from "@/core/auth/request-context";
 import { orders } from "@/core/db/schema";
 import { getCreditSettings } from "@/core/payments/credit-packs";
-import { getBalance } from "@/core/payments/ledger";
+import { getBalance, getBalanceBreakdown } from "@/core/payments/ledger";
+import { modules } from "@/registry";
 import { formatPrice } from "@/core/plans/price";
 import { getMoneyFormat } from "@/core/settings/money-format";
 import { buildDeps } from "@/modules/backscreen/deps";
@@ -21,6 +22,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
   const settings = await getCreditSettings(db, tenant.id, deps.secretsKey);
   const fmt = await getMoneyFormat(db, tenant.id);
   const balance = await getBalance(db, tenant.id, session.user.id);
+  const split = (await getBalanceBreakdown(db, tenant.id, session.user.id)).filter((l) => l.module !== null);
   const costs = await getCreditCosts(db, tenant.id, deps.secretsKey);
   const [pending] = q.order
     ? await db.select().from(orders).where(and(eq(orders.id, q.order), eq(orders.tenantId, tenant.id), eq(orders.userId, session.user.id), eq(orders.kind, "credits"), eq(orders.status, "pending"))).limit(1)
@@ -37,7 +39,14 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
         <CardBody>
           <p className="text-[0.8125rem] text-muted">Your balance</p>
           <p className="text-3xl font-medium text-ink">{balance}</p>
-          <p className="mt-1 text-[0.9375rem] text-muted">Credits do not expire. What things cost: {CREDIT_ACTIONS.map((a) => `${a.module}, ${a.label}: ${costs[a.key] ?? a.defaultCost} credits`).join("; ")}. Crop is free.</p>
+          {split.length ? (
+            <ul className="mt-2 space-y-1 text-[0.9375rem] text-ink">
+              {split.map((l) => (
+                <li key={l.module}>{modules.find((m) => m.key === l.module)?.name ?? l.module} plan credits: {l.available}{l.nextExpiry ? <span className="text-muted"> (lapse on {l.nextExpiry.toISOString().slice(0, 10)})</span> : null}</li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="mt-1 text-[0.9375rem] text-muted">Credits you buy do not expire; credits from your plan lapse on the date shown. What things cost: {CREDIT_ACTIONS.map((a) => `${a.module}, ${a.label}: ${costs[a.key] ?? a.defaultCost} credits`).join("; ")}. Crop is free.</p>
         </CardBody>
       </Card>
 

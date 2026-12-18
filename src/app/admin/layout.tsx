@@ -5,7 +5,8 @@ import { menuRowClass } from "@/components/shell/menu-styles";
 import { Shell } from "@/components/shell/shell";
 import { SignOutButton } from "@/components/sign-out-button";
 import { requireAdminUser } from "@/core/auth/require-staff";
-import { areasOf, roleCanOpen } from "@/core/staff/roles";
+import { canOpenItem } from "@/core/staff/permissions";
+import { loadGrid } from "@/core/staff/permission-store";
 import { getDb } from "@/core/db/client";
 import { menuOrder } from "@/core/db/schema";
 import { buildMenu } from "@/core/menu/build";
@@ -29,10 +30,11 @@ async function AdminFrame({ children }: { children: ReactNode }) {
   const order = tenantId ? await scoped(db, { tenantId }).select(menuOrder) : [];
   const full = buildMenu({ manifests: [platformManifest, ...modules], surface: "admin", entitlements: new Map(), order });
   // Staff see only the items their role may open; the Master sees everything.
-  const showDashboard = master || areasOf(role).includes("finance");
+  const grid = tenantId ? await loadGrid(db, tenantId) : new Map();
+  const showDashboard = master || canOpenItem(grid, role, "admin.dashboard");
   // The Dashboard link sits on top, outside the groups, so it is left out of Overview (it was shown twice).
   const visible = showDashboard ? full.map((g) => ({ ...g, items: g.items.filter((i) => i.key !== "admin.dashboard") })) : full;
-  const menu = master ? visible : visible.map((g) => ({ ...g, items: g.items.filter((i) => roleCanOpen(role, i.key)) }));
+  const menu = master ? visible : visible.map((g) => ({ ...g, items: g.items.filter((i) => canOpenItem(grid, role, i.key)) }));
   const menuGroups = menu.filter((g) => g.items.length > 0);
   const labels = tenantId ? await getUiLabels(db, tenantId) : DEFAULT_UI_LABELS;
   const defaults = resolvePrefs(tenantId ? await getAppearanceDefaults(db, tenantId) : {}, {});

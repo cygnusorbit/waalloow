@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
-import { csAssets, workspaceBrandKits, workspaceInvites, workspaceMembers, workspaces } from "../db/schema.ts";
+import { csAssets, workspaceBrandKits, workspaceInvites, workspaceLibrary, workspaceMembers, workspaces } from "../db/schema.ts";
 import { scoped } from "../db/scoped.ts";
 import type { TenantStorage } from "../storage/local.ts";
 
@@ -16,6 +16,7 @@ export const deleteWorkspace = async (db: Db, storage: TenantStorage, tenantId: 
   await storage.removeFolder(tenantId, `brand/${w.id}`);
   for (const a of await s.select(csAssets, eq(csAssets.workspaceId, w.id))) await storage.removeFolder(tenantId, `cs/${a.id}`);
   await s.remove(csAssets, eq(csAssets.workspaceId, w.id));
+  await s.remove(workspaceLibrary, eq(workspaceLibrary.workspaceId, w.id));
   await s.remove(workspaceInvites, eq(workspaceInvites.workspaceId, w.id));
   await s.remove(workspaceBrandKits, eq(workspaceBrandKits.workspaceId, w.id));
   await s.remove(workspaceMembers, eq(workspaceMembers.workspaceId, w.id));

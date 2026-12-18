@@ -61,6 +61,8 @@ async function AppFrame({ children }: { children: ReactNode }) {
             items: [
               { key: "team-members", label: "Members and roles", href: "/app/team/members" },
               { key: "team-invites", label: "Invites", href: "/app/team/invites" },
+              { key: "team-library", label: "Shared library", href: "/app/team/library" },
+              { key: "team-workspaces", label: "Workspaces", href: "/app/team/workspaces" },
             ],
           },
         ]

@@ -15,6 +15,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardBody } from "@/components/ui/card";
 import { formatPrice } from "@/core/plans/price";
 import { getMoneyFormat } from "@/core/settings/money-format";
+import { ShareLinksPanel } from "@/components/share-links-panel";
+import { listShareLinks } from "@/modules/backscreen/share";
 
 export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ loop?: string; welcome?: string }> }) {
   const { id } = await params;
@@ -35,6 +37,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const credits = project.status === "purchased" ? await getBalance(db, tenant.id, session.user.id) : 0;
   const loopCost = await getCreditCost(db, tenant.id, deps.secretsKey, LOOP_ACTION);
   const makeLoop = createLoopAction.bind(null, project.id);
+  const day = (d: Date) => d.toISOString().slice(0, 10);
+  const shareLinks = (await listShareLinks(db, tenant.id, session.user.id, project.id)).map((l) => ({ id: l.id, created: day(l.createdAt), expires: l.expiresAt ? `${l.state === "expired" ? "ended" : "ends"} ${day(l.expiresAt)}` : "no end date", state: l.state }));
   const buy = buyBackdropAction.bind(null, project.id);
 
   return (
@@ -74,6 +78,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         </form>
       )}
       </CardBody></Card>
+
+      <ShareLinksPanel projectId={project.id} links={shareLinks} />
 
       {project.status === "purchased" ? (
         <section aria-labelledby="loop" className="space-y-2 rounded-lg border border-neutral-200 p-4">

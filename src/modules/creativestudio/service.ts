@@ -261,7 +261,7 @@ export const runTool = async (deps: Deps, args: { tenantId: string; workspaceId:
   const runId = randomUUID();
   if (cost > 0) {
     try {
-      await spendCredits(deps.db, { tenantId: args.tenantId, userId: args.userId, amount: cost, reason: `creativestudio_${tool.key}`, refType: "cs", refId: source?.asset.id ?? runId, idempotencyKey: `cs:${runId}` });
+      await spendCredits(deps.db, { tenantId: args.tenantId, userId: args.userId, amount: cost, reason: `creativestudio_${tool.key}`, refType: "cs", refId: source?.asset.id ?? runId, idempotencyKey: `cs:${runId}`, module: "creativestudio" });
     } catch (e) {
       if (e instanceof InsufficientCreditsError) throw new StudioError("limit", `${tool.label} costs ${cost} credits and you do not have enough.`);
       throw e;

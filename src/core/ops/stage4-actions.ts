@@ -10,9 +10,10 @@ import { ApiKeyError, createApiKey, revokeApiKey, SCOPE_KEYS } from "../apikeys/
 import { cancelJob, retryJob, runJobs } from "../jobs/jobs.ts";
 import { getStorage } from "../storage/local.ts";
 import { setTenantStatus, createTenant, getTenantDetail, saveContract, TenantError, validateTenant } from "../tenants/tenants.ts";
+import { issueTenantInvoice, markTenantInvoicePaid, voidTenantInvoice } from "../tenants/tenant-invoices.ts";
 import { setModuleSwitch } from "../tenants/modules.ts";
 import { addEndpoint, removeEndpoint, setEndpointActive, WebhookError } from "../webhooks/webhooks.ts";
-import { FLAG_KEYS, OpsError, saveFlags, saveMaintenance, saveOperations, validateOperations } from "./ops.ts";
+import { FLAG_KEYS, OpsError, saveFlags, saveMaintenance, saveOperations, saveStaffTwoFactor, validateOperations } from "./ops.ts";
 import { modules } from "../../registry.ts";
 
 export type OpsState = { error?: string; saved?: boolean; secret?: string } | undefined;
@@ -50,6 +51,11 @@ export async function saveFlagsAction(_p: OpsState, form: FormData): Promise<Ops
 export async function saveMaintenanceAction(_p: OpsState, form: FormData): Promise<OpsState> {
   const state = on(form, "on");
   return run("ops.maintenance.save", "maintenance", { on: state }, ["/admin/feature-flags", "/app", "/"], ({ db, tenantId, key }) => saveMaintenance(db, tenantId, { on: state, message: text(form, "message") }, key));
+}
+
+export async function saveStaffTwoFactorAction(_p: OpsState, form: FormData): Promise<OpsState> {
+  const required = on(form, "required");
+  return run("ops.staff_two_factor.save", "staff", { required }, ["/admin/security"], ({ db, tenantId, key }) => saveStaffTwoFactor(db, tenantId, required, key));
 }
 
 export async function saveOperationsAction(_p: OpsState, form: FormData): Promise<OpsState> {
@@ -147,8 +153,27 @@ export async function createTenantAction(_p: OpsState, form: FormData): Promise<
 export async function saveContractAction(_p: OpsState, form: FormData): Promise<OpsState> {
   const id = text(form, "tenantId");
   return run("tenant.contract.save", id, {}, [`/admin/tenants/${id}`, "/admin/tenants"], ({ db }) =>
-    saveContract(db, id, { startsAt: text(form, "startsAt"), termMonths: text(form, "termMonths"), renewsAt: text(form, "renewsAt"), notes: text(form, "notes") }),
+    saveContract(db, id, { startsAt: text(form, "startsAt"), termMonths: text(form, "termMonths"), renewsAt: text(form, "renewsAt"), notes: text(form, "notes"), limits: text(form, "limits") }),
   );
+}
+
+export async function issueTenantInvoiceAction(_p: OpsState, form: FormData): Promise<OpsState> {
+  const id = text(form, "tenantId");
+  return run("tenant.invoice.issue", id, {}, [`/admin/tenants/${id}`], async ({ db }) => {
+    await issueTenantInvoice(db, id, { description: text(form, "description"), amount: text(form, "amount"), currency: text(form, "currency"), dueAt: text(form, "dueAt") });
+  });
+}
+
+export async function markTenantInvoicePaidAction(_p: OpsState, form: FormData): Promise<OpsState> {
+  const id = text(form, "tenantId");
+  const invoiceId = text(form, "invoiceId");
+  return run("tenant.invoice.paid", invoiceId, { tenantId: id }, [`/admin/tenants/${id}`], ({ db }) => markTenantInvoicePaid(db, id, invoiceId, text(form, "note")));
+}
+
+export async function voidTenantInvoiceAction(_p: OpsState, form: FormData): Promise<OpsState> {
+  const id = text(form, "tenantId");
+  const invoiceId = text(form, "invoiceId");
+  return run("tenant.invoice.void", invoiceId, { tenantId: id }, [`/admin/tenants/${id}`], ({ db }) => voidTenantInvoice(db, id, invoiceId));
 }
 
 export async function setTenantStatusAction(_p: OpsState, form: FormData): Promise<OpsState> {

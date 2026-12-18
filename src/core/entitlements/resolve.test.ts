@@ -62,3 +62,11 @@ test("a feature key is not confused with a module that merely shares a prefix", 
   assert.ok(!can(ent, "back"));
   assert.ok(!can(ent, "backscreener"));
 });
+
+test("a contract's custom limit replaces the plan's limit, and never reaches a module the tenant may not have", () => {
+  const ent = resolveEntitlements({ ...base, limitOverrides: { "creativestudio.generate": 500, "other.thing": 3 } });
+  assert.equal(limitFor(ent, "creativestudio.generate"), 500);
+  assert.equal(ent.has("other.thing"), false, "a module the platform does not offer is not granted by a contract");
+  assert.equal(limitFor(resolveEntitlements({ ...base, limitOverrides: { "creativestudio.generate": null } }), "creativestudio.generate"), null, "null means unlimited");
+  assert.equal(resolveEntitlements({ ...base, tenantStatus: "suspended", limitOverrides: { "creativestudio.generate": 5 } }).size, 0);
+});

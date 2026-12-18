@@ -30,10 +30,15 @@ export const ITEM_AREAS: Record<string, Area[]> = {
   "admin.subscriptions": ["support", "finance"],
   "admin.refunds": ["finance"],
   "admin.coupons": ["finance"],
+  // Every staff role can set up its own two-factor sign-in.
+  "admin.security": ["content", "support", "finance"],
 };
 
 export const areasOf = (role: StaffRole | null): readonly Area[] => (role ? STAFF_ROLES[role].areas : []);
 export const roleCanOpen = (role: StaffRole | null, itemKey: string): boolean => (ITEM_AREAS[itemKey] ?? []).some((a) => areasOf(role).includes(a));
+
+/** Staff are held at the Security page until they have two-factor, but only while the Master requires it. The Master is never held (the Master sets the rule). */
+export const staffMustSetUpTwoFactor = (a: { master: boolean; required: boolean; twoFactorEnabled: boolean }): boolean => !a.master && a.required && !a.twoFactorEnabled;
 
 export const getStaffRole = async (db: Db, tenantId: string, userId: string): Promise<StaffRole | null> => {
   const [row] = await scoped(db, { tenantId }).select(staffMembers, eq(staffMembers.userId, userId)).limit(1);

@@ -3,6 +3,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import { parseSecretsKey } from "../crypto/secrets.ts";
 import { planEntitlements, plans, userSubscriptions } from "../db/schema.ts";
+import { isMaster } from "../auth/master.ts";
 import { stillRunning } from "../entitlements/resolve.ts";
 import { emitEvent } from "../webhooks/webhooks.ts";
 
@@ -22,6 +23,8 @@ export type UserPlan = {
   subscription: typeof userSubscriptions.$inferSelect | null;
   /** key -> limit. A null limit means unlimited. */
   entitlements: Map<string, number | null>;
+  /** The Master account is not held to plan limits (plan section 6). Not set while the Master views as a customer: then the customer's own plan applies. */
+  master: boolean;
 };
 
 /** The plan a customer is on right now: their live subscription, or the free plan. */
@@ -37,11 +40,12 @@ export const getUserPlan = async (db: Db, tenantId: string, userId: string, now:
     ? await db.select().from(plans).where(eq(plans.id, live.planId)).limit(1)
     : await db.select().from(plans).where(eq(plans.key, FREE_PLAN_KEY)).limit(1);
   const rows = plan ? await db.select().from(planEntitlements).where(eq(planEntitlements.planId, plan.id)) : [];
-  return { plan: plan ?? null, subscription: live, entitlements: new Map(stillRunning(rows, live?.createdAt ?? null, now).map((r) => [r.key, r.limitValue])) };
+  return { master: await isMaster(db, userId), plan: plan ?? null, subscription: live, entitlements: new Map(stillRunning(rows, live?.createdAt ?? null, now).map((r) => [r.key, r.limitValue])) };
 };
 
 /** A numeric limit from the person's plan. Missing on the plan means `fallback`; present without a number means unlimited. */
 export const limitFor = (up: UserPlan, key: string, fallback: number): number => {
+  if (up.master) return Number.POSITIVE_INFINITY;
   if (!up.entitlements.has(key)) return fallback;
   const v = up.entitlements.get(key);
   return v === null || v === undefined ? Number.POSITIVE_INFINITY : v;

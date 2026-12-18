@@ -9,6 +9,7 @@ export const backscreenManifest: ModuleManifest = {
   unlocks: [
     { key: "backscreen", label: "Backdrop (the whole module)" },
     { key: "bs.samples_per_day", label: "Backdrop: samples per day", limit: true },
+    { key: "bs.bulk_rows", label: "Backdrop: bulk generation (rows per run)", limit: true },
   ],
   settingsLinks: [
     { label: "Free tries per day and backdrop retention", href: "/admin/platform-settings", note: "Storage, retention and free tries" },
@@ -22,5 +23,6 @@ export const backscreenManifest: ModuleManifest = {
     { key: "bs.create", label: "Create backdrop", href: "/app/backscreen/create", surface: "app", group: "Backdrop", defaultPosition: 10 },
     { key: "bs.free", label: "Free backgrounds", href: "/app/backscreen/free", surface: "app", group: "Backdrop", defaultPosition: 30 },
     { key: "bs.mine", label: "My backdrops", href: "/app/backscreen", surface: "app", group: "Backdrop", defaultPosition: 20 },
+    { key: "bs.bulk", label: "Bulk generation", href: "/app/backscreen/bulk", surface: "app", group: "Backdrop", defaultPosition: 40 },
   ],
 };

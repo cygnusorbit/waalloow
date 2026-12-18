@@ -2,7 +2,11 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "../db/client.ts";
 import { getPlatformTenantId } from "../tenancy/platform.ts";
-import { type Area, areasOf, getStaffRole, type StaffRole } from "../staff/roles.ts";
+import { getOps } from "../ops/ops.ts";
+import { parseSecretsKey } from "../crypto/secrets.ts";
+import { getStaffRole, staffMustSetUpTwoFactor, type StaffRole } from "../staff/roles.ts";
+import { allows, type Level } from "../staff/permissions.ts";
+import { loadGrid } from "../staff/permission-store.ts";
 import { getAuth } from "./index.ts";
 import { isMaster } from "./master.ts";
 
@@ -20,12 +24,26 @@ export const requireAdminUser = async (): Promise<AdminUser> => {
   return { session, master: false, role };
 };
 
-/** For a page or action that a staff role may use. The Master always passes; staff pass only for their own area. */
-export const requireStaffAs = async (area: Area | Area[]): Promise<AdminUser> => {
+/**
+ * For a page or action that a staff role may use. The Master always passes. Staff pass when the Roles and permissions grid gives their role
+ * the level `need` on the page (a key such as "admin.pages") or on any page of an area ("content", "support", "finance").
+ */
+export const requireStaffAs = async (target: string | string[], need: Level = "view"): Promise<AdminUser> => {
   const a = await requireAdminUser();
-  const wanted = Array.isArray(area) ? area : [area];
-  if (!a.master && !wanted.some((w) => areasOf(a.role).includes(w))) redirect("/admin");
+  if (!a.master) {
+    const tenantId = await getPlatformTenantId(getDb());
+    const grid = tenantId ? await loadGrid(getDb(), tenantId) : new Map();
+    if (!allows(grid, a.role, target, need)) redirect("/admin");
+  }
+  if (!a.master) {
+    const tenantId = await getPlatformTenantId(getDb());
+    const required = tenantId ? (await getOps(getDb(), tenantId, parseSecretsKey(process.env.SECRETS_KEY))).staffTwoFactor : false;
+    if (staffMustSetUpTwoFactor({ master: a.master, required, twoFactorEnabled: !!a.session.user.twoFactorEnabled })) redirect("/admin/security");
+  }
   return a;
 };
 
-export const requireStaff = async (area: Area | Area[]) => (await requireStaffAs(area)).session;
+/** To change something (an action): needs the manage level. */
+export const requireStaff = async (target: string | string[]) => (await requireStaffAs(target, "manage")).session;
+/** To look at a page: needs the view level. */
+export const requireStaffView = async (target: string | string[]) => (await requireStaffAs(target, "view")).session;

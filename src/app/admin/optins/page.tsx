@@ -46,6 +46,11 @@ export default async function OptinsPage({ searchParams }: { searchParams: Promi
     (!query.filters.list || (listsOf.get(r.id) ?? []).includes(query.filters.list)) &&
     matchesSearch(query.q, r.email, r.source));
   const { rows, total, page, pages, from, to } = paginate(shown, query);
+  // "Export CSV" gives every row for the filters and search on screen (all pages), not only the page shown
+  const exportParams = new URLSearchParams();
+  for (const k of ["status", "source", "list"]) if (query.filters[k]) exportParams.set(k, query.filters[k]);
+  if (query.q) exportParams.set("q", query.q);
+  const exportHref = exportParams.toString() ? `/admin/optins/export?${exportParams}` : "/admin/optins/export";
   const day = (d: Date | null | undefined) => (d ? formatDate(d, locale) : "—");
   const view = (r: (typeof all)[number]) => ({ id: r.id, email: r.email, source: r.source, consentText: r.consentText, hasAccount: Boolean(r.userId), state: stateOf(r), asked: day(r.createdAt), confirmed: day(r.confirmedAt), unsubscribed: day(r.optedOutAt) });
   return (
@@ -85,7 +90,7 @@ export default async function OptinsPage({ searchParams }: { searchParams: Promi
             <FilterSelect name="list" label="Mailing list" value={query.filters.list ?? ""} allLabel="All mailing lists" options={lists.map((l) => ({ value: l.id, label: l.name }))} />
           </div>
         }
-        toolbar={<ListToolbar per={query.per} q={query.q} searchLabel="Search subscribers" lead={<><BulkDelete formId="bulk" action={deleteOptinsAction} noun="subscriber" /><BulkMoveToList formId="bulk" lists={lists.map((l) => ({ id: l.id, name: l.name }))} /></>} actions={<a href="/admin/optins/export" className={buttonStyles("secondary", "md")}><Icon name="download" className="h-4.5 w-4.5" />Export CSV</a>} />}
+        toolbar={<ListToolbar per={query.per} q={query.q} searchLabel="Search subscribers" lead={<><BulkDelete formId="bulk" action={deleteOptinsAction} noun="subscriber" /><BulkMoveToList formId="bulk" lists={lists.map((l) => ({ id: l.id, name: l.name }))} /></>} actions={<a href={exportHref} className={buttonStyles("secondary", "md")}><Icon name="download" className="h-4.5 w-4.5" />Export CSV</a>} />}
         footer={<ListFooter from={from} to={to} total={total} noun="subscribers" page={page} pages={pages} hrefFor={(p) => listHref(BASE, query, p)} />}
       >
         {rows.length === 0 ? <p className="px-6 py-5 text-[0.9375rem] text-muted">{all.length === 0 ? "No sign-ups with consent yet." : "No subscribers found."}</p> : (

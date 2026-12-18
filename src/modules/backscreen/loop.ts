@@ -47,7 +47,7 @@ export const createLoop = async (deps: Deps, args: { tenantId: string; userId: s
     throw e;
   }
   const cost = await getCreditCost(db, args.tenantId, deps.secretsKey, LOOP_ACTION);
-  const entry = { tenantId: args.tenantId, userId: args.userId, reason: "loop_video", refType: "loop", refId: p.id };
+  const entry = { tenantId: args.tenantId, userId: args.userId, reason: "loop_video", refType: "loop", refId: p.id, module: "backscreen" };
   try {
     const spent = await spendCredits(db, { ...entry, amount: cost, idempotencyKey: `loop:${p.id}:${refunds}` });
     if (!spent.applied) throw new BackscreenError("limit", "A loop is already being made for this backdrop.");

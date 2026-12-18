@@ -3,7 +3,9 @@ import { count } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { requireAdminUser } from "@/core/auth/require-staff";
 import { platformManifest } from "@/core/modules/core";
-import { areasOf, roleCanOpen } from "@/core/staff/roles";
+import { canOpenItem } from "@/core/staff/permissions";
+import { loadGrid } from "@/core/staff/permission-store";
+import { getPlatformTenantId } from "@/core/tenancy/platform";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { parseSecretsKey } from "@/core/crypto/secrets";
 import { getDb } from "@/core/db/client";
@@ -19,9 +21,11 @@ import { getMoneyFormat } from "@/core/settings/money-format";
 
 export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const admin = await requireAdminUser();
-  if (!admin.master && !areasOf(admin.role).includes("finance")) {
-    // Staff without the finance role land on the first page their role may open.
-    const first = platformManifest.menu.find((i) => i.surface === "admin" && roleCanOpen(admin.role, i.key));
+  const platformId = await getPlatformTenantId(getDb());
+  const grid = platformId ? await loadGrid(getDb(), platformId) : new Map();
+  if (!admin.master && !canOpenItem(grid, admin.role, "admin.dashboard")) {
+    // Staff who may not open the Dashboard land on the first page their role may open.
+    const first = platformManifest.menu.find((i) => i.surface === "admin" && canOpenItem(grid, admin.role, i.key));
     redirect(first?.href ?? "/login?error=not-allowed");
   }
   const q = await searchParams;

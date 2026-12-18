@@ -24,9 +24,11 @@ export type Ops = {
   /** Free samples and drafts older than this many days are deleted by the job queue. 0 keeps everything. */
   retentionDays: number;
   freeTries: number;
+  /** When on, staff (editor, support, finance) must have two-factor sign-in before they can open an admin page. Off until the Master turns it on. */
+  staffTwoFactor: boolean;
 };
 
-export const DEFAULT_OPS: Ops = { flags: {}, maintenance: { on: false, message: "" }, retentionDays: 0, freeTries: DEFAULT_FREE_TRIES };
+export const DEFAULT_OPS: Ops = { flags: {}, maintenance: { on: false, message: "" }, retentionDays: 0, freeTries: DEFAULT_FREE_TRIES, staffTwoFactor: false };
 
 export const MAINTENANCE_DEFAULT_MESSAGE = "We are doing some maintenance. Please check back soon.";
 
@@ -39,6 +41,7 @@ export const getOps = async (db: Db, tenantId: string, key: Buffer): Promise<Ops
     maintenance: { on: Boolean(s.maintenance?.on), message: s.maintenance?.message ?? "" },
     retentionDays: Number.isInteger(s.retentionDays) ? (s.retentionDays as number) : DEFAULT_OPS.retentionDays,
     freeTries: Number.isInteger(s.freeTries) && (s.freeTries as number) > 0 ? (s.freeTries as number) : DEFAULT_FREE_TRIES,
+    staffTwoFactor: s.staffTwoFactor === true,
   };
 };
 
@@ -71,6 +74,8 @@ export const validateOperations = (raw: { retentionDays: string; freeTries: stri
 });
 
 export const saveOperations = (db: Db, tenantId: string, v: { retentionDays: number; freeTries: number }, key: Buffer) => update(db, tenantId, key, (o) => ({ ...o, ...v }));
+
+export const saveStaffTwoFactor = (db: Db, tenantId: string, required: boolean, key: Buffer) => update(db, tenantId, key, (o) => ({ ...o, staffTwoFactor: required }));
 
 /** The line customers see while maintenance is on; null when it is off. */
 export const maintenanceNotice = async (db: Db, tenantId: string, key: Buffer): Promise<string | null> => {

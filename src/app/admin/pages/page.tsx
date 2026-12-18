@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CreatePageForm } from "@/components/create-page-form";
-import { requireStaff } from "@/core/auth/require-staff";
+import { requireStaffView } from "@/core/auth/require-staff";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
 import { listHref, matchesSearch, paginate, parseListQuery } from "@/core/list-query";
@@ -22,7 +22,7 @@ import { TableCard } from "@/components/ui/table-card";
 const BASE = "/admin/pages";
 
 export default async function PagesAdmin({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireStaff("content");
+  await requireStaffView("admin.pages");
   const { tenant } = await getRequestTenant();
   const db = getDb();
   const raw = await searchParams;

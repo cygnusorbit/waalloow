@@ -29,7 +29,7 @@ const iconButton = "inline-flex h-8 w-8 items-center justify-center rounded-md t
 const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export default async function CustomersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const admin = await requireStaffAs("support");
+  const admin = await requireStaffAs("admin.customers");
   const { tenant } = await getRequestTenant();
   const raw = await searchParams;
   const params = new URLSearchParams();

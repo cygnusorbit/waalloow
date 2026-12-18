@@ -14,6 +14,8 @@ export type EntitlementInput = {
   parentModuleKeys?: string[];
   /** Modules the platform offers at all. Anything else is never granted. */
   platformModuleKeys: string[];
+  /** Custom limits from the tenant's contract (a number, or null for unlimited). They replace the plan's limit for that key. */
+  limitOverrides?: Record<string, number | null>;
 };
 
 const moduleOf = (key: string): string => key.split(".")[0] ?? key;
@@ -28,6 +30,10 @@ export const resolveEntitlements = (input: EntitlementInput): Entitlements => {
 
   for (const e of input.planEntitlements) {
     if (allowedByCeiling(moduleOf(e.key))) result.set(e.key, e.limitValue);
+  }
+
+  for (const [key, limit] of Object.entries(input.limitOverrides ?? {})) {
+    if (allowedByCeiling(moduleOf(key))) result.set(key, limit);
   }
 
   for (const sw of input.moduleSwitches) {

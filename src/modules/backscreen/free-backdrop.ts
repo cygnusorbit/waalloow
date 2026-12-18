@@ -47,6 +47,17 @@ export const savePendingBackdrop = async (storage: TenantStorage, tenantId: stri
 
 export const discardPendingBackdrop = (storage: TenantStorage, tenantId: string, email: string) => storage.removeFolder(tenantId, pendingFolder(email));
 
+/** Stores a made backdrop as a project with the status "sample_ready", so buying and downloading work as usual. Shared by the free sign-up flow and bulk generation. */
+export const saveFreeProject = async (db: Db, storage: TenantStorage, secretsKey: Buffer, args: { tenantId: string; userId: string; brandName: string; finalJpg: Buffer; sample: Buffer; logoPng: Buffer | null }): Promise<string> => {
+  const id = randomUUID();
+  await storage.put(args.tenantId, `bs/${id}/final.jpg`, args.finalJpg);
+  await storage.put(args.tenantId, `bs/${id}/sample.jpg`, args.sample);
+  if (args.logoPng) await storage.put(args.tenantId, `bs/${id}/logo.png`, args.logoPng);
+  await scoped(db, { tenantId: args.tenantId }).insert(bsProjects, { id, userId: args.userId, brandName: args.brandName.slice(0, 80), brandColor: "#000000", style: "library", status: "sample_ready" });
+  await emitEvent(db, args.tenantId, "backdrop.created", { projectId: id, userId: args.userId, brandName: args.brandName, style: "library" }, secretsKey);
+  return id;
+};
+
 /**
  * Turns the kept backdrop into the person's first project once the link is opened. Null when the files are gone (the folder is always removed afterwards).
  * The project has the status "sample_ready", like one made by the create form, so buying and downloading work as usual.
@@ -56,13 +67,7 @@ export const adoptPendingBackdrop = async (db: Db, storage: TenantStorage, secre
   try {
     const [finalJpg, sample, logo] = await Promise.all([storage.get(args.tenantId, `${f}/final.jpg`), storage.get(args.tenantId, `${f}/sample.jpg`), storage.get(args.tenantId, `${f}/logo.png`)]);
     if (!finalJpg || !sample) return null;
-    const id = randomUUID();
-    await storage.put(args.tenantId, `bs/${id}/final.jpg`, finalJpg);
-    await storage.put(args.tenantId, `bs/${id}/sample.jpg`, sample);
-    if (logo) await storage.put(args.tenantId, `bs/${id}/logo.png`, logo);
-    await scoped(db, { tenantId: args.tenantId }).insert(bsProjects, { id, userId: args.userId, brandName: args.brandName.slice(0, 80), brandColor: "#000000", style: "library", status: "sample_ready" });
-    await emitEvent(db, args.tenantId, "backdrop.created", { projectId: id, userId: args.userId, brandName: args.brandName, style: "library" }, secretsKey);
-    return id;
+    return await saveFreeProject(db, storage, secretsKey, { ...args, finalJpg, sample, logoPng: logo });
   } finally {
     await storage.removeFolder(args.tenantId, f);
   }

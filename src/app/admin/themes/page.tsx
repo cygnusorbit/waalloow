@@ -2,7 +2,7 @@ import { AppearanceDefaultsForm } from "@/components/site-forms";
 import { ThemeForm } from "@/components/theme-form";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
-import { requireStaff } from "@/core/auth/require-staff";
+import { requireStaffView } from "@/core/auth/require-staff";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
 import { resolvePrefs } from "@/core/shell/prefs";
@@ -16,7 +16,7 @@ const TABS = [
 ];
 
 export default async function ThemesPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  await requireStaff("content");
+  await requireStaffView("admin.themes");
   const { tab: asked } = await searchParams;
   const tab = TABS.find((t) => t.key === asked)?.key ?? "themes";
   const { tenant } = await getRequestTenant();

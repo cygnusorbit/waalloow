@@ -9,7 +9,7 @@ import { saveThemeChoice } from "./service.ts";
 export type ThemeState = { error?: string; saved?: boolean } | undefined;
 
 export async function saveThemeAction(_p: ThemeState, form: FormData): Promise<ThemeState> {
-  const session = await requireStaff("content");
+  const session = await requireStaff("admin.themes");
   const { tenant } = await getRequestTenant();
   const useCustom = form.get("useCustom") === "on";
   try {

@@ -35,7 +35,7 @@ export const landingDefaults = {
       } satisfies LandingHeroProps,
   LandingImpression: {
         heading: "EVERY CALL IS A BRAND IMPRESSION",
-        windowA: { title: "Amateur", mark: "\u{1F615}", caption: "Your logo on the wall.", image: "/landing/assets/call-hupseng-cafe.webp" },
+        windowA: { title: "Amateur", mark: "\u{1F615}", caption: "At outdoor, no brand", image: "/landing/assets/call-hupseng-cafe.webp" },
         windowB: { title: "Beginner", mark: "\u{1F642}", caption: "Blurred, still forgettable.", image: "/landing/assets/call-hupseng-blur.webp" },
         windowC: { title: "WaallooW Technology", mark: "\u2605", caption: "Your logo on the wall.", image: "/landing/assets/call-hupseng-office.webp" },
         ledeName: "Waa-llooow",

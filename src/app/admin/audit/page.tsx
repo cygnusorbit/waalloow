@@ -18,7 +18,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
     : [];
   return (
     <div className="space-y-6">
-      <PageHeader title="Audit log" description="The latest 100 recorded actions." />
+      <PageHeader title="Audit log" description={<>The latest 100 recorded actions. <a href="/admin/audit/export" className="underline">Export everything as CSV</a>. To export one tenant or a date range, add <code>?tenant=…&amp;from=2026-12-01&amp;to=2026-12-31</code> to the address.</>} />
       <DataList
         base="/admin/audit" search={search} title="Actions" noun="actions" searchLabel="Search actions" filename="audit-log" empty="Nothing recorded yet."
         rows={rows} rowKey={(r) => r.id} rowLabel={(r) => r.action} searchText={(r) => [r.actorId, r.action, r.target]}

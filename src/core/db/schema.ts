@@ -34,9 +34,11 @@ export const workspaces = mysqlTable(
     name: varchar("name", { length: 191 }).notNull(),
     /** The person whose own workspace this is. Their plan decides whether Team features are on. */
     ownerUserId: varchar("owner_user_id", { length: 191 }),
+    /** Set to the person's id on their own personal workspace (one per person, kept by the unique key); empty on workspaces they created later. */
+    personalFor: varchar("personal_for", { length: 191 }),
     createdAt: createdAt(),
   },
-  (t) => [index("workspaces_tenant_idx").on(t.tenantId), uniqueIndex("workspaces_owner_uq").on(t.tenantId, t.ownerUserId)],
+  (t) => [index("workspaces_tenant_idx").on(t.tenantId), index("workspaces_owner_idx").on(t.tenantId, t.ownerUserId), uniqueIndex("workspaces_personal_uq").on(t.tenantId, t.personalFor)],
 );
 
 export const tenantSettings = mysqlTable("tenant_settings", {
@@ -555,6 +557,10 @@ export const creditLedger = mysqlTable(
     refType: varchar("ref_type", { length: 32 }),
     refId: varchar("ref_id", { length: 64 }),
     idempotencyKey: varchar("idempotency_key", { length: 128 }).notNull(),
+    /** The module whose plan credits this row belongs to (for example "backscreen"); empty = the shared pool, which also holds bought credits. */
+    module: varchar("module", { length: 32 }),
+    /** When plan credits given by this row lapse; empty = never (bought credits). */
+    expiresAt: timestamp("expires_at", { mode: "date" }),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("credit_ledger_idem_uq").on(t.tenantId, t.idempotencyKey), index("credit_ledger_user_idx").on(t.tenantId, t.userId)],
@@ -739,6 +745,56 @@ export const workspaceMembers = mysqlTable(
   (t) => [uniqueIndex("workspace_members_uq").on(t.workspaceId, t.userId), index("workspace_members_user_idx").on(t.tenantId, t.userId)],
 );
 
+/** The Shared library of a workspace: backdrops a member chose to share with everyone in it (plan 14a, Team group). */
+export const workspaceLibrary = mysqlTable(
+  "workspace_library",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    workspaceId: varchar("workspace_id", { length: 36 }).notNull(),
+    sharedBy: varchar("shared_by", { length: 191 }).notNull(),
+    projectId: varchar("project_id", { length: 36 }).notNull(),
+    name: varchar("name", { length: 120 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("workspace_library_uq").on(t.workspaceId, t.projectId), index("workspace_library_ws_idx").on(t.tenantId, t.workspaceId, t.createdAt)],
+);
+
+/** A link that shows one backdrop's free sample to anyone who has it. Only a hash of the token is stored, so the link is shown once. */
+export const shareLinks = mysqlTable(
+  "share_links",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    projectId: varchar("project_id", { length: 36 }).notNull(),
+    createdBy: varchar("created_by", { length: 191 }).notNull(),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull(),
+    expiresAt: timestamp("expires_at", { mode: "date" }),
+    revokedAt: timestamp("revoked_at", { mode: "date" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("share_links_token_uq").on(t.tokenHash), index("share_links_project_idx").on(t.tenantId, t.projectId, t.createdAt)],
+);
+
+/** Manual invoices the platform sends to a White Label or Enterprise tenant. tenantId is the billed tenant. The Master marks them paid. */
+export const tenantInvoices = mysqlTable(
+  "tenant_invoices",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    number: varchar("number", { length: 32 }).notNull(),
+    description: varchar("description", { length: 300 }).notNull(),
+    amount: int("amount").notNull(),
+    currency: varchar("currency", { length: 3 }).notNull(),
+    dueAt: timestamp("due_at", { mode: "date" }),
+    status: mysqlEnum("status", ["issued", "paid", "void"]).notNull().default("issued"),
+    paidAt: timestamp("paid_at", { mode: "date" }),
+    paidNote: varchar("paid_note", { length: 200 }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("tenant_invoices_number_uq").on(t.number), index("tenant_invoices_tenant_idx").on(t.tenantId, t.createdAt)],
+);
+
 /** An invite link for one email address. Only a hash of the link's token is stored. */
 export const workspaceInvites = mysqlTable(
   "workspace_invites",
@@ -781,6 +837,20 @@ export const staffMembers = mysqlTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("staff_members_uq").on(t.tenantId, t.userId)],
+);
+
+/** What each staff role may do on each admin page (none, view, manage). A role with no rows follows the built-in defaults. Master only. */
+export const rolePermissions = mysqlTable(
+  "role_permissions",
+  {
+    id: id().primaryKey(),
+    tenantId: tenantId(),
+    role: mysqlEnum("role", ["editor", "support", "finance"]).notNull(),
+    itemKey: varchar("item_key", { length: 64 }).notNull(),
+    level: mysqlEnum("level", ["none", "view", "manage"]).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("role_permissions_uq").on(t.tenantId, t.role, t.itemKey)],
 );
 
 /* ---------------------------------------------------------------------------

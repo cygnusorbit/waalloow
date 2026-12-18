@@ -1,7 +1,7 @@
 import type { ModuleManifest, UnlockOption } from "./types.ts";
 
 /** What a plan can unlock that is not part of a module. */
-export const coreUnlocks: UnlockOption[] = [{ key: "team.seats", label: "Team seats", limit: true }];
+export const coreUnlocks: UnlockOption[] = [{ key: "team.seats", label: "Team seats", limit: true }, { key: "team.workspaces", label: "Extra workspaces", limit: true }];
 
 /** Platform-level admin pages (not a sellable module). */
 export const platformManifest: ModuleManifest = {
@@ -54,6 +54,7 @@ export const platformManifest: ModuleManifest = {
     { key: "admin.platform-settings", label: "Platform settings", href: "/admin/platform-settings", surface: "admin", group: "System", defaultPosition: 90 },
     { key: "admin.menu-order", label: "Menu and module order", href: "/admin/menu-order", surface: "admin", group: "System", defaultPosition: 91 },
     { key: "admin.audit", label: "Audit log", href: "/admin/audit", surface: "admin", group: "System", defaultPosition: 95 },
+    { key: "admin.roles-permissions", label: "Roles and permissions", href: "/admin/roles-permissions", surface: "admin", group: "System", defaultPosition: 91 },
     { key: "admin.security", label: "Security", href: "/admin/security", surface: "admin", group: "System", defaultPosition: 92 },
   ],
 };

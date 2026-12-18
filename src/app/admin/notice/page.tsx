@@ -1,12 +1,12 @@
 import { NoticeForm } from "@/components/notice-form";
-import { requireStaff } from "@/core/auth/require-staff";
+import { requireStaffView } from "@/core/auth/require-staff";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { getDb } from "@/core/db/client";
 import { getNotice } from "@/core/notice/notice";
 import { PageHeader } from "@/components/ui/page-header";
 
 export default async function NoticePage() {
-  await requireStaff("content");
+  await requireStaffView("admin.notice");
   const { tenant } = await getRequestTenant();
   const n = await getNotice(getDb(), tenant.id);
   return (

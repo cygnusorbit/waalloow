@@ -11,7 +11,7 @@ import { createPage, deletePage, getPage, savePage, setPageSlug } from "./servic
 export type PageFormState = { error?: string } | undefined;
 
 export async function createPageAction(_p: PageFormState, form: FormData): Promise<PageFormState> {
-  const session = await requireStaff("content");
+  const session = await requireStaff("admin.pages");
   const { tenant } = await getRequestTenant();
   let id: string;
   try {
@@ -24,7 +24,7 @@ export async function createPageAction(_p: PageFormState, form: FormData): Promi
 }
 
 export async function savePageAction(id: string, data: unknown, published: boolean): Promise<{ ok: boolean; error?: string }> {
-  const { session, master } = await requireStaffAs("content");
+  const { session, master } = await requireStaffAs("admin.pages", "manage");
   const { tenant } = await getRequestTenant();
   const db = getDb();
   const existing = await getPage(db, tenant.id, id);
@@ -44,7 +44,7 @@ export async function savePageAction(id: string, data: unknown, published: boole
 
 /** Changes the address of a page. A blank address is made from the title. */
 export async function renamePageAddressAction(id: string, address: string): Promise<{ ok: boolean; slug?: string; error?: string }> {
-  const session = await requireStaff("content");
+  const session = await requireStaff("admin.pages");
   const { tenant } = await getRequestTenant();
   let slug: string;
   try {
@@ -60,7 +60,7 @@ export async function renamePageAddressAction(id: string, address: string): Prom
 
 /** Deletes a page. The audit log keeps who did it. */
 export async function deletePageAction(id: string): Promise<{ error?: string } | undefined> {
-  const session = await requireStaff("content");
+  const session = await requireStaff("admin.pages");
   const { tenant } = await getRequestTenant();
   try {
     await deletePage(getDb(), tenant.id, id);

@@ -3,7 +3,7 @@ import { CreatePlanForm, PlanList, type PlanRow } from "@/components/plan-forms"
 import { requireMaster } from "@/core/auth/require-master";
 import { getDb } from "@/core/db/client";
 import { currencySymbol, formatPrice, fromMinorUnits } from "@/core/plans/price";
-import { CREDIT_KEYS, creditsLine, readPlanCredits } from "@/core/plans/plan-credits";
+import { CREDIT_MODULES, creditsLine, isCreditKey, readScopeCredits } from "@/core/plans/plan-credits";
 import { listPlans } from "@/core/plans/service";
 import { getRequestTenant } from "@/core/auth/request-context";
 import { staleNote } from "@/core/settings/stale-note";
@@ -40,9 +40,8 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
     symbol: currencySymbol(p.priceCurrency, money.format),
     summary: `${p.key} | ${intervalName(p.billingInterval)} | ${creditsLine(p.entitlements)}`,
     interval: p.billingInterval,
-    creditsTotal: readPlanCredits(p.entitlements).total,
-    creditsRefill: readPlanCredits(p.entitlements).refill,
-    unlocks: p.entitlements.filter((e) => !CREDIT_KEYS.includes(e.key)).map((e) => ({ key: e.key, limit: e.limitValue === null ? "" : String(e.limitValue), days: e.durationDays == null ? "" : String(e.durationDays) })),
+    credits: [{ module: "", label: "" }, ...CREDIT_MODULES.map((m) => ({ module: m, label: modules.find((x) => x.key === m)?.name ?? m }))].map((s) => ({ ...s, ...readScopeCredits(p.entitlements, s.module) })),
+    unlocks: p.entitlements.filter((e) => !isCreditKey(e.key)).map((e) => ({ key: e.key, limit: e.limitValue === null ? "" : String(e.limitValue), days: e.durationDays == null ? "" : String(e.durationDays) })),
     currencyNote: staleNote(p.priceCurrency, money.currency),
   }));
   const recurring = rows.filter((r) => r.interval !== "one_time");

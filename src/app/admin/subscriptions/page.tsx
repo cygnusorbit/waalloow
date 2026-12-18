@@ -25,7 +25,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 const BASE = "/admin/subscriptions";
 
 export default async function SubscriptionsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const admin = await requireStaffAs(["support", "finance"]);
+  const admin = await requireStaffAs("admin.subscriptions");
   const { tenant } = await getRequestTenant();
   const db = getDb();
   const locale = await getLocale(db, tenant.id);
@@ -38,7 +38,7 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
   const subs = await scoped(db, { tenantId: tenant.id }).select(userSubscriptions).orderBy(desc(userSubscriptions.createdAt)).limit(20000);
   const userIds = [...new Set(subs.map((s) => s.userId))];
   const emailOf = new Map(userIds.length ? (await db.select({ id: user.id, email: user.email }).from(user).where(inArray(user.id, userIds))).map((u) => [u.id, u.email]) : []);
-  const people = (userId: string) => emailOf.get(userId) ?? userId;
+  const people = (userId: string) => emailOf.get(userId) ?? "Deleted customer";
   const planOf = (planId: string) => allPlans.find((p) => p.id === planId);
   const shown = subs.filter((s) => matchesSearch(query.q, people(s.userId), planOf(s.planId)?.name));
   const { rows, total, page, pages, from, to } = paginate(shown, query);

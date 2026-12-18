@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
-import { planEntitlements, tenantModules, tenants, tenantSubscriptions } from "../db/schema.ts";
+import { planEntitlements, tenantContracts, tenantModules, tenants, tenantSubscriptions } from "../db/schema.ts";
 import { resolveEntitlements, stillRunning, type Entitlements } from "./resolve.ts";
 
 export const loadEntitlements = async (
@@ -27,6 +27,10 @@ export const loadEntitlements = async (
     : [];
   const switches = await db.select().from(tenantModules).where(eq(tenantModules.tenantId, tenantId));
 
+  const [contract] = await db.select({ limitOverrides: tenantContracts.limitOverrides }).from(tenantContracts).where(eq(tenantContracts.tenantId, tenantId)).limit(1);
+  const raw = contract?.limitOverrides;
+  const limitOverrides = raw && typeof raw === "object" ? Object.fromEntries(Object.entries(raw as Record<string, unknown>).filter(([, v]) => v === null || typeof v === "number")) as Record<string, number | null> : undefined;
+
   let parentModuleKeys: string[] | undefined;
   if (tenant.parentId) {
     const parent = await loadEntitlements(db, tenant.parentId, platformModuleKeys, now, depth + 1);
@@ -39,5 +43,6 @@ export const loadEntitlements = async (
     moduleSwitches: switches.map((s) => ({ moduleKey: s.moduleKey, enabled: s.enabled })),
     parentModuleKeys,
     platformModuleKeys,
+    limitOverrides,
   });
 };
